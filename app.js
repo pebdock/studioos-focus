@@ -15,7 +15,7 @@ function romeMin(ms){const s=new Intl.DateTimeFormat("it-IT",{timeZone:"Europe/R
 function closeSegAt(x,t){const s=x.segments[x.segments.length-1];if(s&&!s[1])s[1]=Math.max(s[0],t)}
 /* Pausa intelligente [Stima, regole euristiche dichiarate]:
    1 scaletta del blocco (pause pianificate, spostate del ritardo d'avvio); 2 stanchezza del giorno (oltre 300/450 min cicli più brevi);
-   3 interruzioni (≥2 → cicli da 35'); 4 pausa ≈ 1/5 del ciclo (5–15'), lunga ogni 3 cicli, +5' oltre 6 h; 5 niente pause a cavallo dei pasti;
+   3 interruzioni (≥2 → cicli da 35'); 4 pausa ≈ 1/5 del ciclo (5–15'), lunga ogni 3 cicli, +5' oltre 6 h; 5 niente pause a cavallo dei pasti (pranzo 12–13, cena 19–20);
    6 pause entro il margine del blocco (durata del blocco − netto rimanente); 7 nessuna pausa se il blocco o il netto finiscono entro il ciclo. */
 function planCycle(r,t){const c=r.cfg||{},net=workSec(r,t)/60,remain=Math.max(0,(r.plannedMin||0)-net);
   if(r.plannedMin&&remain<0.5)return {W:0,B:0,why:"Netto pianificato raggiunto"};
@@ -31,7 +31,7 @@ function planCycle(r,t){const c=r.cfg||{},net=workSec(r,t)/60,remain=Math.max(0,
   if(r.plannedMin&&remain<=W+10){W=Math.max(1,Math.ceil(remain));B=0;why="Ultimo ciclo: completa il netto pianificato";note="";last=true}
   if(!last&&B>0&&slack<B){const nb=Math.floor(slack);B=nb>=3?nb:0;note=B?` · pausa ridotta a ${B}′ per restare nel blocco`:""}
   if(!last&&c.smart&&B<5&&cont+W>=50){B=5;note=" · 5′ minime di pausa dopo 50′ di fila: il netto può sforare il blocco"}
-  if(c.smart){const lm=romeMin(t);for(const m of [780,1140])if(lm<m&&lm+W>m-3){const w2=Math.max(5,m-lm);if(last&&remain>w2+1)note=` · mancheranno ${Math.round(remain-w2)}′ di netto, da riprendere dopo il pasto`;W=w2;B=0;why="Il ciclo finisce all'ora del pasto"}}
+  if(c.smart){const lm=romeMin(t);for(const m of [720,1140])if(lm<m&&lm+W>m-3){const w2=Math.max(5,m-lm);if(last&&remain>w2+1)note=` · mancheranno ${Math.round(remain-w2)}′ di netto, da riprendere dopo il pasto`;W=w2;B=0;why="Il ciclo finisce all'ora del pasto"}}
   if(inBlock&&t+W*MIN>r.hardEnd){const w2=Math.max(5,Math.round((r.hardEnd-t)/MIN));note=remain>w2+1?` · mancheranno ${Math.round(remain-w2)}′ di netto`:"";W=w2;B=0;why="Ultimo ciclo prima della fine del blocco"}
   if(!inBlock&&r.hardEnd)note+=" · oltre la fine del blocco";
   return {W:Math.round(W),B:Math.round(B),why:why+note}}
@@ -42,7 +42,7 @@ function startCycle(x,t){const p=planCycle(x,t);x.lastPlan=p;
 function advance(r,now){let x=r,ch=false;
   for(let k=0;k<60&&x&&x.status==="active";k++){
     if(x.phase==="work"&&x.cfg.auto&&x.phaseEnd&&now>=x.phaseEnd){x=ch?x:clone(x);ch=true;const t=x.phaseEnd;closeSegAt(x,t);x.cycle=(x.cycle||0)+1;
-      const B=x.curBrk||0,lm=romeMin(t),meal=(lm>=780&&lm<840)||(lm>=1140&&lm<1200);
+      const B=x.curBrk||0,lm=romeMin(t),meal=(lm>=720&&lm<780)||(lm>=1140&&lm<1200);
       if(B>0){x.phase="break";x.phaseStart=t;x.phaseEnd=t+B*MIN;x.breaksDone=(x.breaksDone||0)+1}
       else if(x.plannedMin&&workSec(x,t)/60>=x.plannedMin-0.5){x.phase="await";x.phaseStart=t;x.phaseEnd=null;x.awaitWhy="target"}
       else if(meal){x.phase="await";x.phaseStart=t;x.phaseEnd=null;x.awaitWhy="meal"}

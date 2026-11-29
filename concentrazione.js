@@ -35,6 +35,8 @@
   const active = () => { const r = g("run"); return !!(r && r.status === "active"); };
   const phaseNow = () => { const r = g("run"), adv = g("advance"); if (!r || r.status !== "active") return ""; try { return typeof adv === "function" ? adv(r, Date.now()).phase : r.phase; } catch (e) { return r.phase || ""; } };
   const blocks = (ix) => Object.values(ix || g("index") || {}).filter((b) => b && b.date && b.from);
+  // La sessione aperta (cur) non porta la scaletta: il blocco completo sta in index con lo stesso id.
+  const curBlock = () => { const c = g("cur"); if (!c) return null; const ix = g("index") || {}; return ix[c.id] || c; };
   const todo = (b) => !b.stato || b.stato === "Da iniziare";
   const stepsOf = (b) => { const P = root.STUDIOOS_PROGRESS || g("PROGRESS"); try { return P ? P.steps(b.cons, b.min) : []; } catch (e) { return []; } };
   function firstStep(b) { const s = stepsOf(b).find((x) => !x.pause && !x.verify); return s ? { a: s.a || b.from, t: s.t || b.arg || "", open: s.open || "" } : { a: b.from, t: b.arg || "", open: "" }; }
@@ -80,7 +82,7 @@
     return blocks().filter((b) => b.date === d && todo(b) && tm(b.to) > m).sort((x, y) => tm(x.from) - tm(y.from))[0] || null;
   }
   function gateHtml() {
-    const now = new Date(), c0 = g("cur"), c = c0 && c0.date === romeIso(now) ? c0 : nextToday(now) || c0, st = c ? currentStep(c, now) || firstStep(c) : null;
+    const now = new Date(), c0 = curBlock(), c = c0 && c0.date === romeIso(now) ? c0 : nextToday(now) || c0, st = c ? currentStep(c, now) || firstStep(c) : null;
     const checks = [["c1", "Il telefono è in un’altra stanza, con le notifiche spente"], ["c2", "Social bloccati fino al prossimo pasto"], ["c3", "Sono alla scrivania, non sul letto"], ["c4", "Il materiale del primo passo è aperto"]];
     return '<span class="grab" aria-hidden="true"></span><h2 id="concGateT">Prima di partire</h2>' +
       (st ? '<p class="small"><b>Primo passo</b> ' + esc(st.t) + (st.open ? '<br><span class="mute">Apri: ' + esc(st.open) + "</span>" : "") + "</p>" : "") +
@@ -103,6 +105,18 @@
   }
   const needGate = () => load().gate !== romeIso() && !active();
   // Il blocco ferma l'avvio solo se la lista si è aperta davvero: con un errore qui, Avvia funziona come prima.
+  /* ---------- orari protetti (2.7.1): pasti 12–13 e 19–20, sonno dopo le 22:30 ---------- */
+  const MEALS = [[720, 780, "pranzo (12–13)"], [1140, 1200, "cena (19–20)"]], NIGHT = 1350;
+  // +10′ a un ciclo che finisce al minuto m (ora di Roma): motivo del rifiuto o "".
+  function extendBlock(m) { for (const [s, e, n] of MEALS) if ((m < s && m + 10 > s) || (m >= s && m < e)) return "toccherebbe l’ora di " + n; return m + 10 > NIGHT ? "andrebbe oltre le 22:30: prima il sonno" : ""; }
+  function timeWarn(m) { for (const [s, e, n] of MEALS) if (m >= s && m < e) return "È l’ora di " + n + ": il piano non prevede studio adesso."; return m >= NIGHT || m < 360 ? "Dopo le 22:30 il piano mette il sonno prima dello studio." : ""; }
+  const extReason = () => { const r = g("run"), adv = g("advance"); if (!r || r.status !== "active") return ""; let x = r; try { if (typeof adv === "function") x = adv(r, Date.now()); } catch (e) { } return x.phase === "work" && x.phaseEnd ? extendBlock(romeMin(new Date(x.phaseEnd))) : ""; };
+  const blockExt = (e) => { const why = extReason(); if (!why) return false; e.preventDefault(); e.stopImmediatePropagation(); say("+10′ no: il ciclo " + why + ". Chiudilo e riprendi dopo."); return true; };
+  doc.addEventListener("click", (e) => { const b = e.target && e.target.closest && e.target.closest("#bExt,#sbExt"); if (b) blockExt(e); }, true);
+  root.addEventListener("keydown", (e) => { if (e.key && e.key.toLowerCase() === "e" && !(e.target && e.target.closest && e.target.closest("input,textarea,select,button,a,[contenteditable=true],[role=tab]"))) blockExt(e); }, true);
+  let warnAt = 0;
+  doc.addEventListener("click", (e) => { const b = e.target && e.target.closest && e.target.closest("#bStart,#bStudy"); if (b && !b.disabled && !active() && Date.now() - warnAt > 30000) { const w = timeWarn(romeMin()); if (w) { warnAt = Date.now(); say(w); } } }, true);
+
   // «Avvia» (bStart) e «Inizia a studiare» (bStudy, che chiama startRun direttamente) passano dalla lista.
   const tryGate = (trigger) => { try { if (!needGate()) return false; openGate(trigger); return !!($("mConc") && $("mConc").classList.contains("on")); } catch (x) { return false; } };
   doc.addEventListener("click", (e) => {
@@ -120,7 +134,7 @@
 
   /* ---------- telefono ---------- */
   function backHtml() {
-    const st = currentStep(g("cur"), new Date());
+    const st = currentStep(curBlock(), new Date());
     return '<span class="grab" aria-hidden="true"></span><h2>Torna al passo</h2>' +
       '<p>Porta il telefono in un’altra stanza. Poi riparti da qui:</p>' +
       (st ? '<p class="conc-step"><b>' + esc(st.a || "") + "</b> " + esc(st.t) + (st.open ? '<br><span class="mute">Apri: ' + esc(st.open) + "</span>" : "") + "</p>" : "") +
@@ -146,9 +160,22 @@
   function syncControls() {
     const bi = $("bInt"), b = $("bPhone"), bar = $("concPause"); if (!bi || !b) return;
     b.hidden = bi.hidden; b.disabled = bi.disabled;
-    if (!bar) return; const ph = phaseNow();
-    const t = ph === "break" ? "Pausa senza schermo: alzati, bevi, guarda lontano. Il telefono resta dov’è." : ph === "paused" ? "In pausa. Quando torni, riparti dal passo in corso." : "";
+    if (!bar) return; const t = pauseText(stateNow(), Date.now());
     if (bar.textContent !== t) bar.textContent = t; bar.hidden = !t;
+  }
+  // Stato del timer adesso (fase, inizio fase, motivo dell'attesa), senza modificare la sessione.
+  const stateNow = () => { const r = g("run"), adv = g("advance"); if (!r || r.status !== "active") return null; let x = r; try { if (typeof adv === "function") x = adv(r, Date.now()); } catch (e) { } return { phase: x.phase, start: x.phaseStart || 0, why: x.awaitWhy || "" }; };
+  // Testo della fascia sopra i comandi. Richiamo libero nei primi 2′ di pausa (pratica di recupero), poi pausa senza schermo; avviso se la pausa è finita e non sei ripartito.
+  let lastPh = "", warned = 0;
+  function pauseText(s, now) {
+    if (!s) { lastPh = ""; return ""; }
+    if (s.phase !== lastPh) { if (s.phase === "break" && lastPh === "work") say("Ciclo finito. 1′ a libro chiuso: scrivi su carta 3 idee del ciclo, poi alzati."); lastPh = s.phase; warned = 0; }
+    const el = (now - s.start) / 60000;
+    if (s.phase === "break") return el < 2 ? "Richiamo libero (1′): a libro chiuso scrivi su carta 3 idee del ciclo appena finito. Poi alzati: pausa senza schermo." : "Pausa senza schermo: alzati, bevi, guarda lontano. Il telefono resta dov’è.";
+    if (s.phase === "paused") return "In pausa. Quando torni, riparti dal passo in corso.";
+    if (s.phase === "await" && s.why === "break") { if (el >= 3 && !warned) { warned = 1; say("Pausa finita da 3′: riparti dal passo in corso."); } return "Pausa finita" + (el >= 1 ? " da " + Math.floor(el) + "′" : "") + ": riparti dal passo in corso."; }
+    if (s.phase === "await" && s.why === "meal") return "Ora del pasto: stacca dallo schermo. Si riprende dopo.";
+    return "";
   }
 
   /* ---------- Oggi: prepara domani, revisione della domenica, regole ---------- */
@@ -183,11 +210,13 @@
   function start() {
     mountControls(); syncControls(); renderCards();
     setInterval(syncControls, 1500); setInterval(() => renderCards(), 60000);
+    // il tasto telefono segue subito «Interrompi» (stesso stato), senza aspettare il prossimo giro
+    const bi = $("bInt"); if (bi && root.MutationObserver) new root.MutationObserver(syncControls).observe(bi, { attributes: true, attributeFilter: ["hidden", "disabled"] });
     doc.addEventListener("visibilitychange", () => { if (doc.visibilityState === "visible") { syncControls(); renderCards(); } });
     // dopo il caricamento del piano l'app ridisegna Oggi: aggiorna anche le schede
     let pend = 0; const soon = () => { if (pend) return; pend = setTimeout(() => { pend = 0; renderCards(); }, 300); };
     const td = $("tdTodo"); if (td && root.MutationObserver) new root.MutationObserver(soon).observe(td, { childList: true });
   }
-  root.STUDIOOS_CONC = { openGate, phoneTaken, renderCards, cardsHtml, tomorrowFirst, weekStats, firstStep, currentStep, needGate, RULES, KEY };
+  root.STUDIOOS_CONC = { openGate, phoneTaken, renderCards, cardsHtml, tomorrowFirst, weekStats, firstStep, currentStep, needGate, extendBlock, timeWarn, pauseText, RULES, KEY };
   if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", start); else start();
 })(typeof window !== "undefined" ? window : globalThis);

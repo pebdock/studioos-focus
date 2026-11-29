@@ -48,6 +48,17 @@ assert.strictEqual(C.needGate(), false); delete store[C.KEY];
 const busy = context({ index, cur: index["R20-0002"], run: { status: "active", phase: "work" } }); assert.strictEqual(busy.STUDIOOS_CONC.needGate(), false);
 // 7. regole: le nove di INIZIA QUI
 assert.strictEqual(C.RULES.length, 9);
+// 7b. orari protetti: +10′ rifiutato se tocca pranzo, cena o le 22:30; avviso se si avvia durante un pasto
+assert.ok(/pranzo/.test(C.extendBlock(715)) && /cena/.test(C.extendBlock(1135)) && /22:30/.test(C.extendBlock(1345)), "+10′ rifiutati");
+assert.strictEqual(C.extendBlock(700), ""); assert.strictEqual(C.extendBlock(790), ""); assert.strictEqual(C.extendBlock(1330), "");
+assert.ok(/pranzo/.test(C.timeWarn(730)) && /cena/.test(C.timeWarn(1150)) && /22:30/.test(C.timeWarn(1360))); assert.strictEqual(C.timeWarn(600), "");
+// 7c. fascia del timer: richiamo libero nei primi 2′ di pausa, poi pausa senza schermo; pausa finita
+const t0 = 1e12;
+assert.strictEqual(C.pauseText({ phase: "work", start: t0 }, t0), "");
+assert.ok(/Richiamo libero/.test(C.pauseText({ phase: "break", start: t0 }, t0 + 30e3)));
+assert.ok(/senza schermo/.test(C.pauseText({ phase: "break", start: t0 }, t0 + 180e3)));
+assert.ok(/Pausa finita da 4′/.test(C.pauseText({ phase: "await", why: "break", start: t0 }, t0 + 240e3)));
+assert.ok(/pasto/.test(C.pauseText({ phase: "await", why: "meal", start: t0 }, t0)));
 // 8. piano reale (se presente): ogni giorno ha un primo passo con ora e orario coerente
 const fx = path.join(__dirname, "fixtures", "real", "programma.json");
 if (fs.existsSync(fx)) {

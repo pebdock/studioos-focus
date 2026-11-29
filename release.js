@@ -1,11 +1,12 @@
-/* STUDIOOS Focus · note della versione (2.7.0: concentrazione; 2.6.0: Ripasso rapido; 2.5.0: viaggi dinamici, solo Google Sheets).
+/* STUDIOOS Focus · note della versione (2.7.1: timer; 2.7.0: concentrazione; 2.6.0: Ripasso rapido; 2.5.0: viaggi dinamici, solo Google Sheets).
    Mostrate una sola volta dopo l'aggiornamento (mai durante una sessione attiva) e sempre
    disponibili in Opzioni › Informazioni. Nessun dato letto o scritto oltre a una chiave locale. */
 (function(root){
   "use strict";
   const doc=root.document;if(!doc)return;
-  const VERSION="2.7.0",KEY="sfocus_release_seen";
+  const VERSION="2.7.1",KEY="sfocus_release_seen";
   const NOTES=[
+    ["Timer (2.7.1)","Pranzo corretto alle 12–13: il ciclo si chiude all’inizio del pasto (prima usava le 13–14). +10′ rifiutato se tocca pranzo, cena o le 22:30. A fine ciclo 1′ di richiamo libero su carta, poi pausa senza schermo, con avviso se la pausa è finita e non sei ripartito. «Ho preso il telefono» compare subito e mostra il passo da cui ripartire."],
     ["Concentrazione (2.7.0)","Al primo Avvia del giorno compare «Prima di partire»: telefono in un’altra stanza, social bloccati, scrivania e materiale pronto, poi la regola dei due minuti. Durante la sessione «Ho preso il telefono» registra l’interruzione e ti riporta al passo in corso. Nelle pause il timer ricorda: senza schermo. In Oggi, la sera, «Prepara domani» mostra ora, file e pagina del primo passo, e la domenica la revisione della settimana. Focus ora legge PROGRAMMA anche oltre la riga 427."],
     ["Ripasso rapido (2.6.0)","Nuova sezione separata dal timer: tocca «Ripasso rapido» in Oggi o in Studio. Schede, quiz, domande aperte corrette direttamente nel sito ed esercizi numerici sempre nuovi, pesati su quanto ogni argomento esce agli esami. Modalità per pause, pasti e fine blocco; i progressi del ripasso restano su questo dispositivo e non toccano il piano."],
     ["Viaggi e piano (2.5.0)","Solo Google Sheets: niente più Google Calendar né file ICS. Il pannello Viaggi della settimana sposta solo i blocchi Da iniziare rispettando pasti, riposo e giorni d'esame, con anteprima e ripristino."],

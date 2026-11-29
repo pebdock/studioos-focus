@@ -4,4 +4,4 @@ Versione autonoma (PWA) di un timer di studio personale. Il sito contiene solo c
 
 La sezione **Ripasso** (`ripasso/`) è separata dal timer: quiz, schede, domande aperte corrette nel browser ed esercizi numerici generati, pesati sulla frequenza delle domande agli esami. Legge in sola lettura il piano già scaricato da Focus sul dispositivo e salva i propri progressi solo in `sfocus_rp_state`; nessuna richiesta di rete. Test: `node test/ripasso.test.js`.
 
-Versione funzionale 2.7.0 (concentrazione). Build 202611292345. Le note in-app 2.7.0 descrivono le regole di concentrazione: lista «Prima di partire», «Ho preso il telefono», pause senza schermo, «Prepara domani» e revisione della domenica (`concentrazione.js`, test: `node test/concentrazione.test.js`).
+Versione funzionale 2.7.1 (timer: pasti 12–13 e 19–20, +10′ protetto, richiamo libero a fine ciclo). Build 202611300030. Test del motore: `node test/engine.test.js`. Le note in-app 2.7.0 descrivono le regole di concentrazione: lista «Prima di partire», «Ho preso il telefono», pause senza schermo, «Prepara domani» e revisione della domenica (`concentrazione.js`, test: `node test/concentrazione.test.js`).
