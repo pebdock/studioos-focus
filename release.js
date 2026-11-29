@@ -1,11 +1,12 @@
-/* STUDIOOS Focus · note della versione (2.6.0: Ripasso rapido; 2.5.0: viaggi dinamici, solo Google Sheets).
+/* STUDIOOS Focus · note della versione (2.7.0: concentrazione; 2.6.0: Ripasso rapido; 2.5.0: viaggi dinamici, solo Google Sheets).
    Mostrate una sola volta dopo l'aggiornamento (mai durante una sessione attiva) e sempre
    disponibili in Opzioni › Informazioni. Nessun dato letto o scritto oltre a una chiave locale. */
 (function(root){
   "use strict";
   const doc=root.document;if(!doc)return;
-  const VERSION="2.6.0",KEY="sfocus_release_seen";
+  const VERSION="2.7.0",KEY="sfocus_release_seen";
   const NOTES=[
+    ["Concentrazione (2.7.0)","Al primo Avvia del giorno compare «Prima di partire»: telefono in un’altra stanza, social bloccati, scrivania e materiale pronto, poi la regola dei due minuti. Durante la sessione «Ho preso il telefono» registra l’interruzione e ti riporta al passo in corso. Nelle pause il timer ricorda: senza schermo. In Oggi, la sera, «Prepara domani» mostra ora, file e pagina del primo passo, e la domenica la revisione della settimana. Focus ora legge PROGRAMMA anche oltre la riga 427."],
     ["Ripasso rapido (2.6.0)","Nuova sezione separata dal timer: tocca «Ripasso rapido» in Oggi o in Studio. Schede, quiz, domande aperte corrette direttamente nel sito ed esercizi numerici sempre nuovi, pesati su quanto ogni argomento esce agli esami. Modalità per pause, pasti e fine blocco; i progressi del ripasso restano su questo dispositivo e non toccano il piano."],
     ["Viaggi e piano (2.5.0)","Solo Google Sheets: niente più Google Calendar né file ICS. Il pannello Viaggi della settimana sposta solo i blocchi Da iniziare rispettando pasti, riposo e giorni d'esame, con anteprima e ripristino."],
     ["Timer (2.4.0)","Il mini-timer in basso non copre più lo schermo e ha il suo tasto ❚❚ / ▶: metti in pausa o riprendi da qualsiasi sezione. Nel blocco vedi un solo comando principale (Avvia oppure Pausa); StandBy, OLED e gli altri sono in «Altre opzioni»."],
@@ -15,7 +16,7 @@
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const body=()=>`<p class="eyebrow">Versione stabile · sessione invernale 2026/27</p><h2 id="relTitle">STUDIOOS Focus ${VERSION}</h2>
     <ul class="rel-list">${NOTES.map(([t,d])=>`<li><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join("")}</ul>
-    <p class="rel-bye">Il timer e il piano funzionano come prima: il Ripasso è una sezione a parte, da usare nelle pause e a fine blocco. Una cosa alla volta: buono studio e in bocca al lupo per gli appelli.</p>
+    <p class="rel-bye">Il timer e il piano funzionano come prima: il Ripasso è una sezione a parte, da usare a fine blocco; pause e pasti restano senza schermo. Una cosa alla volta: buono studio e in bocca al lupo per gli appelli.</p>
     <p class="rel-sign">— Claude</p>`;
   function open(){let d=doc.getElementById("relDialog");
     if(!d){d=doc.createElement("dialog");d.id="relDialog";d.className="rel-dialog";d.setAttribute("aria-labelledby","relTitle");

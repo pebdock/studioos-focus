@@ -125,7 +125,7 @@
   /* ---------- contratto delle scritture ---------- */
   function int(x) { return typeof x === "number" ? (Number.isInteger(x) ? x : NaN) : (/^\d+$/.test(String(x)) ? Number(x) : NaN); }
   var WRITE_RULES = [
-    { file: "sheet", re: /^PROGRAMMA!J(\d+):K\1$/, ok: function (m, v) { var n = +m[1]; return n >= 6 && n <= 427 && v.length === 1 && v[0].length === 2 && STATES.indexOf(v[0][0]) >= 0 && int(v[0][1]) >= 0 && int(v[0][1]) <= 900; } },
+    { file: "sheet", re: /^PROGRAMMA!J(\d+):K\1$/, ok: function (m, v) { var n = +m[1]; return n >= 6 && n <= 1000 && v.length === 1 && v[0].length === 2 && STATES.indexOf(v[0][0]) >= 0 && int(v[0][1]) >= 0 && int(v[0][1]) <= 900; } },
     { file: "arch", re: /^FOCUS_LOG!A(\d+):X\1$/, ok: function (m, v) { return +m[1] >= 3 && +m[1] <= 400 && v.length === 1 && v[0].length <= 24 && /^\d{4}-\d{2}-\d{2}$/.test(v[0][0]); } },
     { file: "arch", re: /^PIANO_PROPOSTE!A(\d+):I\1$/, ok: function (m, v) { return +m[1] >= 3 && +m[1] <= 400 && v.length === 1 && v[0].length === 9 && v[0][3] === "RICHIESTA" && v[0][8] === "IN_ATTESA"; } },
     { file: "arch", re: /^UNIBO_STATO!B1$/, ok: function (m, v) { return v.length === 1 && v[0].length === 1 && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/.test(String(v[0][0])); } },
@@ -357,7 +357,7 @@
     out.push(t ? "Google collegato · accesso valido ancora per circa " + Math.max(0, Math.round((t.exp - Date.now()) / 60000)) + " min" : "Google non collegato");
     if (t) out.push("Autorizzazioni: " + (t.scope || []).map(function (s) { return s === S_FILE ? "solo i file scelti (drive.file)" : s.replace("https://www.googleapis.com/auth/", ""); }).join(", "));
     if (CFG.sheet) {
-      try { var a = await g(SH + enc(CFG.sheet) + "/values/" + enc("PROGRAMMA!L6:L427")); var ids = (a.values || []).filter(function (x) { return /^R20-\d{4}$/.test(x[0] || ""); }).length; out.push("Piano «" + (CFG.names && CFG.names.sheet || "D-035") + "»: " + ids + " blocchi letti ✓"); }
+      try { var a = await g(SH + enc(CFG.sheet) + "/values/" + enc("PROGRAMMA!L6:L1000")); var ids = (a.values || []).filter(function (x) { return /^R20-\d{4}$/.test(x[0] || ""); }).length; out.push("Piano «" + (CFG.names && CFG.names.sheet || "D-035") + "»: " + ids + " blocchi letti ✓"); }
       catch (e) { out.push("Piano: ✗ " + e.message); }
     } else out.push("Piano: non collegato");
     if (CFG.arch) {

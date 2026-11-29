@@ -101,7 +101,7 @@ async function call(server,tool,input){if(!mcp)throw new Error("connettori non d
 async function sheetGet(range){const p=await call("Google Sheets","get_values",{spreadsheetId:SHEET_ID,range});return (p&&p.values)||[]}
 async function loadIndex(){
   // A single consistent snapshot replaces the previous five separate requests.
-  const values=await sheetGet("PROGRAMMA!A6:L427"),idx={};
+  const values=await sheetGet("PROGRAMMA!A6:L1000"),idx={};
   for(let k=0;k<values.length;k++){const v=values[k]||[],id=v[11];
     if(!/^R20-\d{4}$/.test(id||"")||!okDate(v[0])||!okHM(v[1])||!okHM(v[2]))continue;
     idx[id]={id,row:k+6,date:v[0],from:v[1],to:v[2],mat:okMat(v[3]),arg:v[4]||"",cons:v[5]||"",min:Math.max(0,Math.min(900,Number(v[6]||0)||0)),mats:v[7]||"",apri:safeUrl(v[8]),stato:v[9]||"",fatti:Math.max(0,Number(v[10]||0)||0)};
@@ -662,7 +662,7 @@ function ambSync(){const live=run&&run.status==="active"&&advance(run,Date.now()
 setInterval(ambSync,1500);document.addEventListener("visibilitychange",ambSync);
 /* ---------- R13g · piano per la versione offline ---------- */
 $("bPlanOff").onclick=async()=>{if(!mcp){toast("Serve la connessione a Sheets");return}toast("Preparo il piano…");
-  try{const [a,e,f,g,h,i]=await Promise.all([sheetGet("PROGRAMMA!A6:D427"),sheetGet("PROGRAMMA!E6:E427"),sheetGet("PROGRAMMA!F6:F427"),sheetGet("PROGRAMMA!G6:G427"),sheetGet("PROGRAMMA!H6:H427"),sheetGet("PROGRAMMA!I6:L427")]);
+  try{const [a,e,f,g,h,i]=await Promise.all([sheetGet("PROGRAMMA!A6:D1000"),sheetGet("PROGRAMMA!E6:E1000"),sheetGet("PROGRAMMA!F6:F1000"),sheetGet("PROGRAMMA!G6:G1000"),sheetGet("PROGRAMMA!H6:H1000"),sheetGet("PROGRAMMA!I6:L1000")]);
     const blocks=[];for(let k=0;k<i.length;k++){const id=(i[k]||[])[3];if(!/^R20-\d{4}$/.test(id||""))continue;const A=a[k]||[];
       blocks.push({id,date:A[0],from:A[1],to:A[2],mat:A[3],arg:(e[k]||[])[0]||"",cons:(f[k]||[])[0]||"",min:Number((g[k]||[])[0]||0),mats:(h[k]||[])[0]||"",apri:(i[k]||[])[0]||"",stato:(i[k]||[])[1]||"",fatti:Number((i[k]||[])[2]||0)})}
     const txt=JSON.stringify({app:"STUDIOOS Focus R13g · piano",exportedAt:new Date().toISOString(),source:SHEET_ID,blocks});
