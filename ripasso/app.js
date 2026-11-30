@@ -53,12 +53,12 @@
     const ranked=pool.map(x=>{let p=C.priority(x,S.cards[x.id],now,daysTo(x.s),Math.random());if(o.match)p*=1+3*o.match(x);return {x,key:Math.pow(Math.random(),1/Math.max(1e-9,p))}}).sort((a,b)=>b.key-a.key);
     const out=[],cnt={};
     for(const {x} of ranked){const cap=o.caps&&o.caps[x.t];if(cap!=null&&(cnt[x.t]||0)>=cap)continue;out.push(x);cnt[x.t]=(cnt[x.t]||0)+1;if(out.length>=n)break}
-    return out}
+    return C.interleave?C.interleave(out,x=>x.s+"|"+((x.tags&&x.tags[0])||"")):out}
   const card=x=>{if(x.k!=="g")return x.it.opts?{x,perm:shuffle(x.it.opts.map((_,k)=>k))}:{x};const seed=(Date.now()^Math.floor(Math.random()*4294967296))>>>0;return {x,d:x.g.make(C.rng(seed))}};
   const activeSubj=()=>ORDER.filter(s=>open(s));
   const MODES={
-    pausa:{t:"Pausa breve",d:"5′ · 6 domande lampo sulle cose in scadenza",ico:"⏱",n:6,types:["flash","mcq","multi","gen"],caps:{gen:1},studied:true},
-    pasto:{t:"Pranzo o cena",d:"12′ · schede e quiz da fare con una mano",ico:"🍽",n:12,types:["flash","mcq","multi"],studied:true},
+    pausa:{t:"Avvio blocco",d:"5′ · 6 domande lampo su ciò che scade, prima di aprire il materiale (le pause restano senza schermo)",ico:"⏱",n:6,types:["flash","mcq","multi","gen"],caps:{gen:1},studied:true},
+    pasto:{t:"Ripasso serale",d:"12′ · schede e quiz a fine giornata, mai durante i pasti",ico:"☾",n:12,types:["flash","mcq","multi"],studied:true},
     fine:{t:"Fine blocco",d:"8′ · richiamo immediato del blocco appena finito",ico:"✓",n:8,types:["flash","mcq","multi","open","gen"],caps:{open:2,gen:2}},
     aperte:{t:"Domande aperte",d:"scrivi con parole tue: il sito controlla i concetti",ico:"✎",n:4,types:["open"],studied:true},
     esercizi:{t:"Esercizi infiniti",d:"numeri sempre nuovi, soluzione passo per passo",ico:"∑",n:8,types:["gen"],studied:true},

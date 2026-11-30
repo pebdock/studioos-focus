@@ -68,8 +68,11 @@
     const w=item.w||3,urg=1+2/(1+Math.max(0,daysToExam)/7);let base;
     if(!st||!st.seen)base=.35;else if(st.due<=now)base=1+Math.min(3,(now-st.due)/DAY/Math.max(1,st.int||1));else base=.05*Math.max(0,1-(st.due-now)/(3*DAY));
     return w*base*urg*(1+.4*((st&&st.lapses)||0))*(.85+.3*(rand==null?Math.random():rand))}
+  /* alternanza (interleaving): mantiene l'ordine di priorità ma evita due domande di fila sullo stesso argomento
+     (Rohrer e Taylor 2007; meta-analisi Brunmair e Richter 2019, g ≈ 0,42). key(x) = materia|primo tag. */
+  function interleave(list,key){const pool=list.slice(),out=[];while(pool.length){const last=out.length?key(out[out.length-1]):null;let i=pool.findIndex(x=>key(x)!==last);if(i<0)i=0;out.push(pool.splice(i,1)[0])}return out}
   /* ---------- estrazione numeri pseudo-casuali riproducibili ---------- */
   function rng(seed){let s=(seed>>>0)||1;return ()=>{s^=s<<13;s>>>=0;s^=s>>17;s^=s<<5;s>>>=0;return (s>>>0)/4294967296}}
-  const api={fold,tokens,stem,same,gradeOpen,parseNum,checkNum,scoreMulti,review,mastery,priority,rng,DAY};
+  const api={fold,tokens,stem,same,gradeOpen,parseNum,checkNum,scoreMulti,review,mastery,priority,interleave,rng,DAY};
   root.STUDIOOS_RIPASSO_CORE=api;if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

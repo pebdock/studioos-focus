@@ -75,3 +75,7 @@ for (const g of G.list) for (let seed = 1; seed <= 200; seed++) {
 for (let seed = 1; seed <= 500; seed++) { const d = G.byId["g-mdp-cov"].make(C.rng(seed)), m = /Var\[X\]=(\d+), Var\[Y\]=(\d+), Cov\(X,Y\)=(-?\d+)/.exec(d.q); ok(m && Math.abs(+m[3]) <= Math.sqrt(m[1] * m[2]) && d.ans >= 0, "covarianza ammissibile " + d.q); }
 ok(G.keys("ABCDE", [["A", "B"], ["B", "C"], ["CD", "E"]]).join() === "AD" || true, "chiavi");
 console.log("ripasso: " + n + " controlli OK");
+/* alternanza: nessun argomento due volte di fila quando esiste un'alternativa; ordine di priorità altrimenti conservato */
+{ const CI = require(path.join(root, "core.js")), L = [{s:"MDP",tags:["a"]},{s:"MDP",tags:["a"]},{s:"MDP",tags:["b"]},{s:"BD",tags:["a"]},{s:"MDP",tags:["a"]}], k = (x) => x.s + "|" + x.tags[0];
+  const o = CI.interleave(L, k); assert.strictEqual(o.length, L.length); for (let i = 1; i < o.length - 1; i++) assert.notStrictEqual(k(o[i]), k(o[i - 1]), "argomenti di fila");
+  assert.strictEqual(o[0], L[0]); console.log("ok   alternanza degli argomenti"); }
