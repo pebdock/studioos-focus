@@ -108,14 +108,17 @@
   /* ---------- orari protetti (2.7.1): pasti 12–13 e 19–20, sonno dopo le 22:30 ---------- */
   const MEALS = [[720, 780, "pranzo (12–13)"], [1140, 1200, "cena (19–20)"]], NIGHT = 1350;
   // +10′ a un ciclo che finisce al minuto m (ora di Roma): motivo del rifiuto o "".
-  function extendBlock(m) { for (const [s, e, n] of MEALS) if ((m < s && m + 10 > s) || (m >= s && m < e)) return "toccherebbe l’ora di " + n; return m + 10 > NIGHT ? "andrebbe oltre le 22:30: prima il sonno" : ""; }
-  function timeWarn(m) { for (const [s, e, n] of MEALS) if (m >= s && m < e) return "È l’ora di " + n + ": il piano non prevede studio adesso."; return m >= NIGHT || m < 360 ? "Dopo le 22:30 il piano mette il sonno prima dello studio." : ""; }
-  const extReason = () => { const r = g("run"), adv = g("advance"); if (!r || r.status !== "active") return ""; let x = r; try { if (typeof adv === "function") x = adv(r, Date.now()); } catch (e) { } return x.phase === "work" && x.phaseEnd ? extendBlock(romeMin(new Date(x.phaseEnd))) : ""; };
+  // fine: minuto di fine del blocco pianificato (il piano ha blocchi fino alle 23:30 quando il giorno dopo inizia più tardi)
+  function extendBlock(m, fine) { for (const [s, e, n] of MEALS) if ((m < s && m + 10 > s) || (m >= s && m < e)) return "toccherebbe l’ora di " + n; const lim = Math.max(NIGHT, Number.isFinite(fine) ? fine : 0); return m + 10 > lim ? "andrebbe oltre la fine prevista (" + hm(lim) + "): prima il sonno" : ""; }
+  function timeWarn(m, fine) { for (const [s, e, n] of MEALS) if (m >= s && m < e) return "È l’ora di " + n + ": il piano non prevede studio adesso."; if (Number.isFinite(fine) && m < fine && m >= 360) return ""; return m >= NIGHT || m < 360 ? "Fuori dagli orari del piano: prima il sonno." : ""; }
+  const hm = (x) => String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0");
+  const planEnd = () => { const b = curBlock(), now = new Date(); const blk = b && b.date === romeIso(now) ? b : nextToday(now); return blk ? tm(blk.to) : NaN; };
+  const extReason = () => { const r = g("run"), adv = g("advance"); if (!r || r.status !== "active") return ""; let x = r; try { if (typeof adv === "function") x = adv(r, Date.now()); } catch (e) { } return x.phase === "work" && x.phaseEnd ? extendBlock(romeMin(new Date(x.phaseEnd)), planEnd()) : ""; };
   const blockExt = (e) => { const why = extReason(); if (!why) return false; e.preventDefault(); e.stopImmediatePropagation(); say("+10′ no: il ciclo " + why + ". Chiudilo e riprendi dopo."); return true; };
   doc.addEventListener("click", (e) => { const b = e.target && e.target.closest && e.target.closest("#bExt,#sbExt"); if (b) blockExt(e); }, true);
   root.addEventListener("keydown", (e) => { if (e.key && e.key.toLowerCase() === "e" && !(e.target && e.target.closest && e.target.closest("input,textarea,select,button,a,[contenteditable=true],[role=tab]"))) blockExt(e); }, true);
   let warnAt = 0;
-  doc.addEventListener("click", (e) => { const b = e.target && e.target.closest && e.target.closest("#bStart,#bStudy"); if (b && !b.disabled && !active() && Date.now() - warnAt > 30000) { const w = timeWarn(romeMin()); if (w) { warnAt = Date.now(); say(w); } } }, true);
+  doc.addEventListener("click", (e) => { const b = e.target && e.target.closest && e.target.closest("#bStart,#bStudy"); if (b && !b.disabled && !active() && Date.now() - warnAt > 30000) { const w = timeWarn(romeMin(), planEnd()); if (w) { warnAt = Date.now(); say(w); } } }, true);
 
   // «Avvia» (bStart) e «Inizia a studiare» (bStudy, che chiama startRun direttamente) passano dalla lista.
   const tryGate = (trigger) => { try { if (!needGate()) return false; openGate(trigger); return !!($("mConc") && $("mConc").classList.contains("on")); } catch (x) { return false; } };
