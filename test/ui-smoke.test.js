@@ -10,9 +10,8 @@ const mk = (row, id, d, a, b, mat, unit) => {
     cons: "SCALETTA: " + a + "–" + b + " «" + unit + "» quota [0," + n + ") (" + n + "') — Apri: dispensa.pdf · pp. 1–5 — Fai: Studia e ripeti senza appunti.\n\nVerifica: consegna l’esito richiesto.\n\nTraccia delle quote D-065: " + id + ".\n\nORIGINI DELLA SCALETTA:\n1. " + n + " min netti — origine " + id + ", unità «" + unit + "», quota [0, " + n + ") di " + n + " min." };
 };
 const index = {};
-[mk(6, "S-1", "2026-12-14", "08:00", "10:00", "BD", "BD uno"), mk(7, "S-2", "2026-12-15", "08:00", "10:00", "BD", "BD due"),
- mk(8, "S-3", "2026-12-15", "14:00", "16:00", "MDP", "MDP uno"), mk(9, "S-4", "2026-12-16", "08:00", "10:00", "BD", "BD tre"),
- mk(10, "S-5", "2026-12-16", "14:00", "16:00", "MDP", "MDP due")].forEach(b => { index[b.id] = b; });
+[mk(6, "S-1", "2026-12-02", "08:00", "10:00", "BD", "BD uno"), mk(7, "S-2", "2026-12-02", "14:00", "16:00", "MDP", "MDP uno"),
+ mk(8, "S-4", "2026-12-03", "08:00", "10:00", "BD", "BD due"), mk(9, "S-3", "2026-12-03", "14:00", "16:00", "MDP", "MDP due")].forEach(b => { index[b.id] = b; });
 const store = {}, listeners = {}, downloads = [], toasts = [];
 const panel = { id: "", className: "", innerHTML: "", addEventListener: (t, f) => { listeners[t] = f; } };
 const view = { insertBefore: n => { }, firstChild: null };
@@ -26,7 +25,7 @@ vm.runInContext(fs.readFileSync(path.join(root, "travel-ui.js"), "utf8"), ctx);
 const click = a => listeners.click({ target: { closest: () => ({ getAttribute: () => a }) } });
 assert.ok(panel.innerHTML.includes("Viaggi della settimana"), "pannello non renderizzato");
 const ui = win.STUDIOOS_TRAVEL_UI;
-ui.state.wk = "2026-12-14"; ui.state.trips = [{ n: 1, dir: "andata", d: "2026-12-15", s: hm("13:30"), e: hm("16:30") }];
+ui.state.wk = "2026-12-02"; ui.state.trips = [{ n: 1, dir: "andata", d: "2026-12-03", s: hm("13:30"), e: hm("16:30") }];
 click("sim");
 setTimeout(() => {
   assert.ok(ui.state.res && ui.state.res.ok === true, "simulazione del viaggio sintetico non fattibile: " + JSON.stringify(ui.state.res && ui.state.res.unresolved));

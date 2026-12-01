@@ -16,7 +16,7 @@
   var MEALS = [[60, 60], [60, 60], [60, 60], [60, 60], [60, 60], [60, 60], [60, 60]];
   var LUNCH = [720, 780], DINNER = [1140, 1200], PAUSE = 7, MAXNET = 819, MAXSUBJ = 2, NODES = 1500;   /* pasti 12–13 e 19–20, 819′/giorno, intervallo minimo 7′ */
   function maxWeek(w) { return w === "2026-12-14" ? 5199 : 5120; }   /* 5.120′/settimana; settimana del 14/12 a 5.199′ (approvata) */
-  var LASTTRIP = "2026-12-18";   /* ultimo trasferimento il 18/12 (PASTI E VIAGGI); dopo, sede stabile */
+  var LASTTRIP = "2026-12-03";   /* ultimo trasferimento giovedì 03/12 la mattina presto (D-067; il 18/12 è annullato); dopo, sede stabile */
 
   function dow(d) { return (new Date(d + "T00:00:00Z").getUTCDay() + 6) % 7; }
   function addDays(d, n) { return new Date(new Date(d + "T00:00:00Z").getTime() + n * 864e5).toISOString().slice(0, 10); }
@@ -223,7 +223,7 @@
     for (i = 0; i < trips.length; i++) {
       t = trips[i];
       if (EXAM[t.d]) { res.unresolved.push({ trip: t.n, reason: "giorno esame: nessun viaggio" }); bad = true; }
-      else if (t.d > LASTTRIP) { res.unresolved.push({ trip: t.n, reason: "dopo l'ultimo viaggio (18/12): sede stabile, nessun viaggio da ripianificare" }); bad = true; }
+      else if (t.d > LASTTRIP) { res.unresolved.push({ trip: t.n, reason: "dopo l'ultimo viaggio (03/12): sede stabile, nessun viaggio da ripianificare" }); bad = true; }
       else if (t.d < W0 || t.d > LAST) { res.unresolved.push({ trip: t.n, reason: "data fuori dal piano (02/12-14/02)" }); bad = true; }
       else if (!(t.e > t.s)) { res.unresolved.push({ trip: t.n, reason: "intervallo non valido" }); bad = true; }
     }

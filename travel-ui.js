@@ -1,4 +1,4 @@
-/* STUDIOOS Focus - pannello "Viaggi della settimana" (D-065-R28: ultimo trasferimento il 18/12, poi sede stabile). Solo Google Sheets: nessun Calendar, nessun ICS.
+/* STUDIOOS Focus - pannello "Viaggi della settimana" (D-067-R28: ultimo trasferimento giovedì 03/12, poi sede stabile). Solo Google Sheets: nessun Calendar, nessun ICS.
  * Legge PROGRAMMA dall'indice gia' caricato da app.js, simula con STUDIOOS_TRAVEL, applica via Apps Script doPost
  * (action "applyTravelShift") oppure esporta la patch JSON/CSV. Nessun dato lascia il dispositivo se non verso il tuo script. */
 (function () {
@@ -25,7 +25,7 @@
     return [{ n: 1, dir: "andata", d: d1, s: 950, e: 1130 }, { n: 2, dir: "ritorno", d: d2, s: 360, e: 540 }];
   }
   function setWeek(wk) {
-    var first = C.W0, last = mon(C.LASTTRIP || C.LAST);   /* D-051: viaggi solo fino all'ultimo (15 o 18/12) */
+    var first = C.W0, last = mon(C.LASTTRIP || C.LAST);   /* viaggi solo fino all'ultimo (03/12) */
     wk = wk < first ? first : wk > last ? last : wk;
     state.wk = wk; state.res = null;
     var saved = jget(K, {})[wk];

@@ -101,7 +101,7 @@ test("nessun viaggio -> zero spostamenti", () => {
   const r = TRAVEL.simulate(clone(BASE), []);
   assert.strictEqual(r.moves.length, 0); assert.strictEqual(r.ok, true);
 });
-/* dopo l'ultimo trasferimento (18/12): sede stabile, rifiuto con piano invariato */
+/* dopo l'ultimo trasferimento (03/12): sede stabile, rifiuto con piano invariato */
 const AFTER = [
   ["S7  24/12 + 26/12 (festivi)", trip("2026-12-24", "15:50", "2026-12-26", "06:00")],
   ["S11 appello BD 20/01 + 23/01", trip("2027-01-20", "15:50", "2027-01-23", "06:00")],
@@ -122,9 +122,10 @@ test("infattibile (rifiuto sicuro) S9 tratte lunghe 07/12 + 08/12", () => {
   const r = TRAVEL.simulate(clone(BASE), trips);
   assert.strictEqual(r.ok, false); checkRefusal(BASE, r);
 });
-/* viaggi entro il 18/12 sul piano reale: esito sicuro (successo con tutti i vincoli oppure rifiuto senza modifiche) */
+/* viaggi sul piano reale: esito sicuro (successo con tutti i vincoli oppure rifiuto senza modifiche) */
 const REAL = [
-  ["ultimo trasferimento ven 18/12 15:50", trip("2026-12-18", "15:50", "2026-12-18", "15:50").slice(0, 1)],
+  ["ultimo trasferimento gio 03/12 mattina presto (studio dalle 09:00)", [{ n: 1, dir: "andata", d: "2026-12-03", s: hm("05:30"), e: hm("08:30") }]],
+  ["ex viaggio ven 18/12 15:50 (annullato, dopo l'ultimo)", trip("2026-12-18", "15:50", "2026-12-18", "15:50").slice(0, 1)],
   ["ven 04/12 + dom 06/12", trip("2026-12-04", "15:50", "2026-12-06", "06:00")],
   ["mar 15/12 pomeriggio", trip("2026-12-15", "15:50", "2026-12-15", "15:50").slice(0, 1)],
   ["ven 11/12 18:10-19:00 (nessuna collisione)", [{ n: 1, dir: "andata", d: "2026-12-11", s: hm("18:10"), e: hm("19:00") }]],
@@ -145,20 +146,19 @@ const SYN = (() => {
       f: "SCALETTA: " + a + "–" + b + " «" + unit + "» quota [0," + n + ") (" + n + "') — Apri: dispensa.pdf · pp. 1–5 — Fai: Studia e ripeti senza appunti.\n\nVerifica: consegna l’esito richiesto.\n\nTraccia delle quote D-065: " + id + ".\n\nORIGINI DELLA SCALETTA:\n1. " + n + " min netti — origine " + id + ", unità «" + unit + "», quota [0, " + n + ") di " + n + " min." };
   };
   return [
-    mk(6, "S-1", "2026-12-14", "08:00", "10:00", "BD", "BD uno"),
-    mk(7, "S-2", "2026-12-15", "08:00", "10:00", "BD", "BD due"),
-    mk(8, "S-3", "2026-12-15", "14:00", "16:00", "MDP", "MDP uno"),
-    mk(9, "S-4", "2026-12-16", "08:00", "10:00", "BD", "BD tre"),
-    mk(10, "S-5", "2026-12-16", "14:00", "16:00", "MDP", "MDP due"),
+    mk(6, "S-1", "2026-12-02", "08:00", "10:00", "BD", "BD uno"),
+    mk(7, "S-2", "2026-12-02", "14:00", "16:00", "MDP", "MDP uno"),
+    mk(8, "S-4", "2026-12-03", "08:00", "10:00", "BD", "BD due"),
+    mk(9, "S-3", "2026-12-03", "14:00", "16:00", "MDP", "MDP due"),
   ];
 })();
-const SYNTRIP = [{ n: 1, dir: "andata", d: "2026-12-15", s: hm("13:30"), e: hm("16:30") }];
-test("piano sintetico: viaggio 15/12 13:30-16:30 sposta il blocco in collisione rispettando tutti i vincoli", () => {
+const SYNTRIP = [{ n: 1, dir: "andata", d: "2026-12-03", s: hm("13:30"), e: hm("16:30") }];
+test("piano sintetico: viaggio 03/12 13:30-16:30 sposta il blocco in collisione rispettando tutti i vincoli", () => {
   const r = TRAVEL.simulate(clone(SYN), SYNTRIP);
   assert.strictEqual(r.ok, true, "ok=false: " + JSON.stringify(r.unresolved.slice(0, 2)) + " viol:" + r.violations.length);
   assert.ok(r.moves.length >= 1 && r.moves.some(m => m.id === "S-3"), "S-3 non spostato");
   const m3 = r.blocks.find(b => b.id === "S-3");
-  assert.ok(m3.d !== "2026-12-15" || m3.s >= SYNTRIP[0].e + 7 || m3.e + 7 <= SYNTRIP[0].s, "S-3 ancora sul viaggio: " + m3.d + " " + hh(m3.s));
+  assert.ok(m3.d !== "2026-12-03" || m3.s >= SYNTRIP[0].e + 7 || m3.e + 7 <= SYNTRIP[0].s, "S-3 ancora sul viaggio: " + m3.d + " " + hh(m3.s));
   checkSuccess(SYN, r, SYNTRIP);
   assert.strictEqual(JSON.stringify(TRAVEL.simulate(clone(SYN), SYNTRIP).moves), JSON.stringify(r.moves), "non deterministico");
 });

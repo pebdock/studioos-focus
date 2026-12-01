@@ -1,11 +1,12 @@
-/* STUDIOOS Focus · note della versione (2.7.5: regole viaggi; 2.7.4: data RETI; 2.7.3: orari serali; 2.7.2: Ripasso; 2.7.1: timer; 2.7.0: concentrazione; 2.6.0: Ripasso rapido; 2.5.0: viaggi dinamici, solo Google Sheets).
+/* STUDIOOS Focus · note della versione (2.7.6: ultimo viaggio 03/12; 2.7.5: regole viaggi; 2.7.4: data RETI; 2.7.3: orari serali; 2.7.2: Ripasso; 2.7.1: timer; 2.7.0: concentrazione; 2.6.0: Ripasso rapido; 2.5.0: viaggi dinamici, solo Google Sheets).
    Mostrate una sola volta dopo l'aggiornamento (mai durante una sessione attiva) e sempre
    disponibili in Opzioni › Informazioni. Nessun dato letto o scritto oltre a una chiave locale. */
 (function(root){
   "use strict";
   const doc=root.document;if(!doc)return;
-  const VERSION="2.7.5",KEY="sfocus_release_seen";
+  const VERSION="2.7.6",KEY="sfocus_release_seen";
   const NOTES=[
+    ["Viaggi (2.7.6)","L’ultimo trasferimento è giovedì 03/12 la mattina presto (il viaggio del 18/12 è annullato): da lì in poi il pannello Viaggi rifiuta i viaggi perché la sede è stabile."],
     ["Viaggi (2.7.5)","Il pannello Viaggi usa le regole attuali del piano: 819′ al giorno, intervalli di 7′, pasti 12–13 e 19–20, studio dalle 06:00 con 8 ore di riposo, venerdì entro le 19:00, al massimo 2 materie al giorno e ordine dei contenuti per data. Con il piano pieno un viaggio che non trova posto viene rifiutato senza toccare nulla, con il margine della settimana."],
     ["Ripasso (2.7.4)","La data di RETI usata dal Ripasso è quella del piano: 11/02/2027, ancora provvisoria finché AlmaEsami non pubblica l’appello (prima era il 01/02, un vecchio obiettivo interno)."],
     ["Orari (2.7.3)","Il limite serale segue la fine del blocco pianificato: i blocchi previsti fino alle 23:30 non danno più l’avviso «sonno» e +10′ resta possibile fino alla loro fine."],
