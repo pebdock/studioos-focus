@@ -1,11 +1,12 @@
-/* STUDIOOS Focus · note della versione (2.7.3: orari serali; 2.7.2: Ripasso; 2.7.1: timer; 2.7.0: concentrazione; 2.6.0: Ripasso rapido; 2.5.0: viaggi dinamici, solo Google Sheets).
+/* STUDIOOS Focus · note della versione (2.7.4: data RETI; 2.7.3: orari serali; 2.7.2: Ripasso; 2.7.1: timer; 2.7.0: concentrazione; 2.6.0: Ripasso rapido; 2.5.0: viaggi dinamici, solo Google Sheets).
    Mostrate una sola volta dopo l'aggiornamento (mai durante una sessione attiva) e sempre
    disponibili in Opzioni › Informazioni. Nessun dato letto o scritto oltre a una chiave locale. */
 (function(root){
   "use strict";
   const doc=root.document;if(!doc)return;
-  const VERSION="2.7.3",KEY="sfocus_release_seen";
+  const VERSION="2.7.4",KEY="sfocus_release_seen";
   const NOTES=[
+    ["Ripasso (2.7.4)","La data di RETI usata dal Ripasso è quella del piano: 11/02/2027, ancora provvisoria finché AlmaEsami non pubblica l’appello (prima era il 01/02, un vecchio obiettivo interno)."],
     ["Orari (2.7.3)","Il limite serale segue la fine del blocco pianificato: i blocchi previsti fino alle 23:30 non danno più l’avviso «sonno» e +10′ resta possibile fino alla loro fine."],
     ["Ripasso e regole di studio (2.7.2)","Le sessioni di Ripasso alternano gli argomenti invece di raggrupparli (pratica intercalata). «Pausa breve» diventa «Avvio blocco» e «Pranzo o cena» diventa «Ripasso serale»: pause e pasti restano senza schermo."],
     ["Timer (2.7.1)","Pranzo corretto alle 12–13: il ciclo si chiude all’inizio del pasto (prima usava le 13–14). +10′ rifiutato se tocca pranzo, cena o le 22:30. A fine ciclo 1′ di richiamo libero su carta, poi pausa senza schermo, con avviso se la pausa è finita e non sei ripartito. «Ho preso il telefono» compare subito e mostra il passo da cui ripartire."],
