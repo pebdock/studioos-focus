@@ -1,29 +1,29 @@
-/* STUDIOOS Focus - viaggi dinamici (regole D-053-R28). Solo Google Sheets, nessun Calendar.
+/* STUDIOOS Focus - viaggi dinamici (regole D-065-R28, 01/12/2026). Solo Google Sheets, nessun Calendar.
  * Riflusso deterministico: sposta solo blocchi "Da iniziare" (mai Completato/Parziale/Min fatti>0, mai lun 23/11),
- * conserva l'ordine per materia (propedeuticita), pasti, pause >=10', riposo, giorni esame e scadenze appello. */
+ * conserva l'ordine per materia (ordine per data del piano), pasti 12-13 e 19-20, intervalli >=7', riposo >=8 h,
+ * al massimo 2 materie al giorno, giorni esame e scadenze appello. */
 (function (root, factory) {
   var api = factory();
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.STUDIOOS_TRAVEL = api;
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
-  var W0 = "2026-11-23", LAST = "2027-02-14", FROZEN = { "2026-11-23": 1, "2026-11-24": 1 };   /* D-052: 23–24/11 febbre, nessuno studio */
+  var W0 = "2026-12-02", LAST = "2027-02-14", FROZEN = { "2026-11-23": 1, "2026-11-24": 1 };   /* D-064: avvio 02/12 alle 06:00 (23–24/11 febbre, D-052) */
   var EXAM = { "2027-01-11": 1, "2027-01-13": 1, "2027-01-19": 1, "2027-02-12": 1, "2027-02-15": 1 };
   var DEADLINE = { MDP: "2027-01-12", BD: "2027-01-18", RETI: "2027-02-10", OOP: "2027-02-11", MN: "2027-02-14" };   /* RETI: finestra d'esame fino all'11/02 */
-  /* D-051: studio 07:00–23:30 (weekend dalle 07:30), una serata libera a settimana */
-  var WIN = [[420, 1410], [420, 1410], [420, 1410], [420, 1410], [420, 1410], [450, 1410], [450, 1410]];
-  var MEALS = [[40, 40], [40, 40], [40, 40], [40, 40], [40, 40], [60, 60], [60, 60]];
-  var LUNCH = [690, 900], DINNER = [1080, 1290], PAUSE = 10, MAXNET = 720, NODES = 1500;   /* 720′/giorno (D-051); finestre pasti larghe per i giorni di viaggio */
-  function maxWeek(w) { return 4800; }   /* 4.800′/settimana; D-052: il piano tiene 4.710′ nella settimana del 07/12 perché i viaggi 09–11/12 e 11–13/12 restino fattibili */
-  var LASTTRIP = "2026-12-18";   /* ultimo viaggio il 15 o il 18/12; poi a Cesena solo nei giorni d'esame (andata e ritorno già nel piano) */
-  var VIGIL = { "2027-01-12": 1, "2027-01-18": 1, "2027-02-11": 1 };   /* esame del mattino il giorno dopo: fine entro le 21:30 */
+  /* D-058/D-065: studio dalle 06:00 (con riposo >=8 h) fino alle 23:30, venerdì entro le 19:00 */
+  var WIN = [[360, 1410], [360, 1410], [360, 1410], [360, 1410], [360, 1140], [360, 1410], [360, 1410]];
+  var MEALS = [[60, 60], [60, 60], [60, 60], [60, 60], [60, 60], [60, 60], [60, 60]];
+  var LUNCH = [720, 780], DINNER = [1140, 1200], PAUSE = 7, MAXNET = 819, MAXSUBJ = 2, NODES = 1500;   /* pasti 12–13 e 19–20, 819′/giorno, intervallo minimo 7′ */
+  function maxWeek(w) { return w === "2026-12-14" ? 5199 : 5120; }   /* 5.120′/settimana; settimana del 14/12 a 5.199′ (approvata) */
+  var LASTTRIP = "2026-12-18";   /* ultimo trasferimento il 18/12 (PASTI E VIAGGI); dopo, sede stabile */
 
   function dow(d) { return (new Date(d + "T00:00:00Z").getUTCDay() + 6) % 7; }
   function addDays(d, n) { return new Date(new Date(d + "T00:00:00Z").getTime() + n * 864e5).toISOString().slice(0, 10); }
   function monday(d) { return addDays(d, -dow(d)); }
-  function win(d) { var w = WIN[dow(d)], lo = w[0], hi = w[1]; if (EXAM[d]) lo = Math.max(lo, 1200); if (d === "2027-01-10") hi = 825; if (VIGIL[d]) hi = 1290; return [lo, hi]; }   /* giorni d'esame: dalle 20:00, dopo il rientro da Cesena */
+  function win(d) { var w = WIN[dow(d)], lo = w[0], hi = w[1]; if (EXAM[d]) lo = Math.max(lo, 840); return [lo, hi]; }   /* giorni d'esame: studio solo dalle 14:00, dopo la prova */
   function meals(d) { var m = MEALS[dow(d)]; return EXAM[d] && win(d)[0] >= 840 ? [0, m[1]] : m; }
-  function restNeed(a) { var k = dow(a); return k === 4 || k === 5 ? 480 : 435; }
+  function restNeed(a) { return 480; }   /* riposo minimo 8 h ogni notte (SISTEMA approved_min_rest_minutes) */
   function hh(t) { return (t < 600 ? "0" : "") + Math.floor(t / 60) + ":" + (t % 60 < 10 ? "0" : "") + (t % 60); }
 
   function shiftText(f, delta, lo, hi) {   /* lo/hi: sposta solo gli orari del blocco, non i riferimenti ad altri blocchi */
@@ -45,10 +45,11 @@
   }
   /* violazioni interne a un giorno; items = blocchi studio + viaggi (t:true), ordinati per s */
   function dayErrors(d, items) {
-    var out = [], w = win(d), m = meals(d), net = 0, i, x, y;
-    for (i = 0; i < items.length; i++) { x = items[i]; if (!x.t) { net += x.net; if (x.s < w[0] || x.e > w[1]) out.push("finestra"); if (x.e - x.s < x.net) out.push("durata"); } }
+    var out = [], w = win(d), m = meals(d), net = 0, mats = {}, i, x, y;
+    for (i = 0; i < items.length; i++) { x = items[i]; if (!x.t) { net += x.net; if (x.mat) mats[x.mat] = 1; if (x.s < w[0] || x.e > w[1]) out.push("finestra"); if (x.e - x.s < x.net) out.push("durata"); } }
     if (net > MAXNET) out.push("tetto_gg");
-    for (i = 1; i < items.length; i++) { x = items[i - 1]; y = items[i]; if (y.s < x.e) out.push("sovrapposizione"); else if (y.s < x.e + PAUSE) out.push("pausa<10"); }
+    if (Object.keys(mats).length > MAXSUBJ) out.push("materie>2");
+    for (i = 1; i < items.length; i++) { x = items[i - 1]; y = items[i]; if (y.s < x.e) out.push("sovrapposizione"); else if (y.s < x.e + PAUSE) out.push("pausa<7"); }
     if (m[0] && gapIn(items, LUNCH[0], LUNCH[1]) < m[0]) out.push("pranzo");
     if (m[1] && gapIn(items, DINNER[0], DINNER[1]) < m[1]) out.push("cena");
     return out;
@@ -76,11 +77,15 @@
     Object.keys(wk).forEach(function (k) { if (wk[k] > maxWeek(k)) v.push({ rule: "tetto_sett", d: k }); });
     return { violations: v, week: wk };
   }
+  /* ordine dei contenuti = ordine per data e ora del piano di partenza (dopo le ripianificazioni la riga non e' piu' cronologica) */
+  function chrono(a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : (a.s - b.s) || (a.row - b.row); }
+  function setOrder(blocks) { blocks.slice().sort(chrono).forEach(function (b, i) { b.ord = i; }); return blocks; }
+  function byOrd(a, b) { return a.ord != null && b.ord != null ? a.ord - b.ord : chrono(a, b); }
   function inversions(blocks) {
     var bad = 0, mats = {};
     blocks.forEach(function (b) { if (isActive(b) && b.d >= W0) (mats[b.mat] = mats[b.mat] || []).push(b); });
     Object.keys(mats).forEach(function (k) {
-      var q = mats[k].sort(function (a, b) { return a.row - b.row; });
+      var q = mats[k].sort(byOrd);
       for (var i = 1; i < q.length; i++) if (q[i].d + hh(q[i].s) < q[i - 1].d + hh(q[i - 1].s)) bad++;
     });
     return bad;
@@ -95,7 +100,7 @@
   /* riflusso: ripacchetta il giorno del viaggio e, se serve, sposta in coda (avanti) o in testa (indietro) i blocchi
      verso il giorno vicino, ripetendo. Ordine per materia = ordine di riga. */
   function plan(blocks, trips, mode) {
-    var T = tripItems(trips), mov = blocks.filter(function (b) { return isActive(b) && isMovable(b); }).sort(function (a, b) { return a.row - b.row; });
+    var T = tripItems(trips), mov = blocks.filter(function (b) { return isActive(b) && isMovable(b); }).sort(byOrd);
     var fixedMap = byDay(blocks.filter(function (b) { return isActive(b) && !isMovable(b) && b.d >= W0; }).concat(T)), P0 = {}, fail = [];
     mov.forEach(function (b) { P0[b.id] = { d: b.d, s: b.s }; });
     function F(d) { return fixedMap[d] || []; }
@@ -163,7 +168,7 @@
       var d = d0, spill = [], first = true;
       while (d <= LAST && d > W0) {
         if (EXAM[d] && !first) { d = addDays(d, dir); continue; }
-        var L = movOn(d, P).concat(spill).sort(function (a, b) { return a.row - b.row; }), tail = [], sol = null;
+        var L = movOn(d, P).concat(spill).sort(byOrd), tail = [], sol = null;
         while (true) {
           sol = fits(d, L) ? pack(d, L, P) : null;
           if (sol || !L.length) break;
@@ -212,14 +217,14 @@
   }
 
   function simulate(blocks, trips) {
-    trips = trips || [];
+    trips = trips || []; setOrder(blocks);
     var res = { ok: false, mode: null, moves: [], violations: [], unresolved: [], blocks: blocks, trips: trips };
     var i, t, bad = false;
     for (i = 0; i < trips.length; i++) {
       t = trips[i];
       if (EXAM[t.d]) { res.unresolved.push({ trip: t.n, reason: "giorno esame: nessun viaggio" }); bad = true; }
-      else if (t.d > LASTTRIP) { res.unresolved.push({ trip: t.n, reason: "dopo l'ultimo viaggio (15 o 18/12): rientro a Cesena solo nei giorni d'esame, già nel piano" }); bad = true; }
-      else if (t.d < W0 || t.d > LAST) { res.unresolved.push({ trip: t.n, reason: "data fuori dal piano (23/11-14/02)" }); bad = true; }
+      else if (t.d > LASTTRIP) { res.unresolved.push({ trip: t.n, reason: "dopo l'ultimo viaggio (18/12): sede stabile, nessun viaggio da ripianificare" }); bad = true; }
+      else if (t.d < W0 || t.d > LAST) { res.unresolved.push({ trip: t.n, reason: "data fuori dal piano (02/12-14/02)" }); bad = true; }
       else if (!(t.e > t.s)) { res.unresolved.push({ trip: t.n, reason: "intervallo non valido" }); bad = true; }
     }
     if (bad) { res.margins = []; return res; }
@@ -270,7 +275,7 @@
     });
   }
   function toPatch(moves, trips) {
-    return { action: "applyTravelShift", version: "D-053-R28", trips: trips || [], moves: moves.map(function (m) { return { id: m.id, row: m.row, d: m.to.d, s: hh(m.to.s), e: hh(m.to.e), f: m.f, from: { d: m.from.d, s: hh(m.from.s), e: hh(m.from.e) } }; }) };
+    return { action: "applyTravelShift", version: "D-065-R28", trips: trips || [], moves: moves.map(function (m) { return { id: m.id, row: m.row, d: m.to.d, s: hh(m.to.s), e: hh(m.to.e), f: m.f, from: { d: m.from.d, s: hh(m.from.s), e: hh(m.from.e) } }; }) };
   }
   function q(v) { return '"' + String(v).replace(/"/g, '""') + '"'; }
   function toCsv(moves) {
@@ -282,6 +287,6 @@
     var out = [], d = W0; while (d <= (lastDay || LAST)) { out.push({ start: d, end: addDays(d, 6) }); d = addDays(d, 7); } return out;
   }
   return { weekMargin: weekMargin, _plan: plan, _applyPos: applyPos, simulate: simulate, validate: validate, restore: restore, toPatch: toPatch, toCsv: toCsv, shiftText: shiftText,
-    inversions: inversions, deadlineBad: deadlineBad, weeksTo: weeksTo, addDays: addDays, hh: hh, isMovable: isMovable,
+    inversions: inversions, setOrder: setOrder, deadlineBad: deadlineBad, weeksTo: weeksTo, addDays: addDays, hh: hh, isMovable: isMovable,
     constants: { W0: W0, LAST: LAST, LASTTRIP: LASTTRIP, EXAM: EXAM, DEADLINE: DEADLINE, SLOT: 180, MAXNET: MAXNET, maxWeek: maxWeek } };
 });

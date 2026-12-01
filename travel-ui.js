@@ -1,4 +1,4 @@
-/* STUDIOOS Focus - pannello "Viaggi della settimana" (D-053-R28: viaggi fino al 18/12, poi Cesena solo nei giorni d'esame). Solo Google Sheets: nessun Calendar, nessun ICS.
+/* STUDIOOS Focus - pannello "Viaggi della settimana" (D-065-R28: ultimo trasferimento il 18/12, poi sede stabile). Solo Google Sheets: nessun Calendar, nessun ICS.
  * Legge PROGRAMMA dall'indice gia' caricato da app.js, simula con STUDIOOS_TRAVEL, applica via Apps Script doPost
  * (action "applyTravelShift") oppure esporta la patch JSON/CSV. Nessun dato lascia il dispositivo se non verso il tuo script. */
 (function () {
@@ -62,7 +62,7 @@
     }
     var chk = T.validate(r.blocks || [], state.trips), by = {};
     chk.violations.forEach(function (v) { by[v.rule] = (by[v.rule] || 0) + 1; });
-    var rules = ["sovrapposizione", "pausa<10", "pranzo", "cena", "riposo", "tetto_gg", "tetto_sett", "finestra"], inv = T.inversions(r.blocks || []), dl = T.deadlineBad(r.blocks || []).length;
+    var rules = ["sovrapposizione", "pausa<7", "pranzo", "cena", "riposo", "tetto_gg", "tetto_sett", "finestra", "materie>2"], inv = T.inversions(r.blocks || []), dl = T.deadlineBad(r.blocks || []).length;
     h += '<p class="small">Vincoli: ' + rules.map(function (k) { return k + " " + (by[k] || 0); }).join(" · ") + " · inversioni propedeutiche " + inv + " · scadenze appello " + dl + "</p>";
     if (r.moves && r.moves.length) {
       h += '<table class="trv-diff"><thead><tr><th>Blocco</th><th>Prima</th><th>Dopo</th></tr></thead><tbody>';
