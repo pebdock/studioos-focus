@@ -55,6 +55,9 @@
     for(const a of Object.values(subjects)){for(const k of ["preparation","theory","practice","exam"]){all[k].done+=a[k].done;all[k].total+=a[k].total}for(const k of ["unclassified","unparsed","legacy","blocks"])all[k]+=a[k];finish(a)}
     return {all:finish(all),subjects};
   }
-  const api={kind,steps,minutes,keys,planKey,resolve,category,calculate};root.STUDIOOS_PROGRESS=api;if(typeof module!=="undefined"&&module.exports)module.exports=api;
+  /* «↳ continua» solo se il passo ripete lo stesso compito del precedente (stessa unità, stesso Apri, stesso testo
+     a meno di «(continua)»): un'istruzione nuova resta sempre visibile, qualunque sia il pezzo che porta «(continua)». */
+  function continues(p,s){const nt=x=>String(x||"").replace(/\s*\(\d+['′]\)\s*$/,"").replace(/^«|»$/g,"").trim(),ct=x=>String(x||"").replace(/\s*\(continua\)\s*$/,"").trim();return !!(p&&s&&!p.pause&&!s.pause&&s.todo&&nt(p.t)===nt(s.t)&&p.open===s.open&&ct(p.todo)===ct(s.todo))}
+  const api={kind,steps,minutes,keys,planKey,resolve,category,calculate,continues};root.STUDIOOS_PROGRESS=api;if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);
 
