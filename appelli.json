@@ -1,8 +1,8 @@
 {
  "v": 1,
  "source": "Pagine pubbliche UniBo · GitHub Actions ogni 3 ore",
- "checkedAt": "2026-12-01T05:51:39.105Z",
- "changedAt": "2026-12-01T05:51:39.105Z",
+ "checkedAt": "2026-12-02T02:51:07.804Z",
+ "changedAt": "2026-12-02T02:51:07.804Z",
  "status": "ok",
  "error": null,
  "items": [
@@ -139,6 +139,25 @@
    ]
   },
   {
+   "code": "00405",
+   "name": "FISICA",
+   "teacher": "GUIDUCCI LUIGI",
+   "date": "2027-01-20",
+   "time": "09:30",
+   "type": "Scritto",
+   "from": "2026-12-01",
+   "to": "2027-01-18",
+   "room": "Aula 2.12 Piano terra (livello 2) Ex-Zuccherificio – Edificio 1, Ingresso Via Machiavelli Via dell’Università, 50, Cesena",
+   "notes": "",
+   "component": "",
+   "subject": "FIS",
+   "key": "00405|2027-01-20|09:30|scritto",
+   "sources": [
+    "https://corsi.unibo.it/laurea/IngegneriaScienzeInformatiche/appelli",
+    "https://www.unibo.it/sitoweb/luigi.guiducci3/didattica?tab=appelli"
+   ]
+  },
+  {
    "code": "77776",
    "name": "MATEMATICA DISCRETA E PROBABILITÀ",
    "teacher": "CASELLI FABRIZIO",
@@ -253,6 +272,44 @@
    ]
   },
   {
+   "code": "00405",
+   "name": "FISICA",
+   "teacher": "GUIDUCCI LUIGI",
+   "date": "2027-02-05",
+   "time": "09:00",
+   "type": "Altro - Iscrizione per verbalizzare",
+   "from": "2027-01-22",
+   "to": "2027-02-03",
+   "room": "Vedi note",
+   "notes": "Iscrizione a questa prova per confermare il voto dello scritto - non occorrerà fare altro.",
+   "component": "",
+   "subject": "FIS",
+   "key": "00405|2027-02-05|09:00|altro - iscrizione per verbalizzare",
+   "sources": [
+    "https://corsi.unibo.it/laurea/IngegneriaScienzeInformatiche/appelli",
+    "https://www.unibo.it/sitoweb/luigi.guiducci3/didattica?tab=appelli"
+   ]
+  },
+  {
+   "code": "00405",
+   "name": "FISICA",
+   "teacher": "GUIDUCCI LUIGI",
+   "date": "2027-02-05",
+   "time": "09:30",
+   "type": "Orale",
+   "from": "2027-01-22",
+   "to": "2027-02-03",
+   "room": "Aula 2.7 Piano terra (livello 2) Ex-Zuccherificio – Edificio 1, Ingresso Via Machiavelli Via dell’Università, 50, Cesena",
+   "notes": "",
+   "component": "",
+   "subject": "FIS",
+   "key": "00405|2027-02-05|09:30|orale",
+   "sources": [
+    "https://corsi.unibo.it/laurea/IngegneriaScienzeInformatiche/appelli",
+    "https://www.unibo.it/sitoweb/luigi.guiducci3/didattica?tab=appelli"
+   ]
+  },
+  {
    "code": "77776",
    "name": "MATEMATICA DISCRETA E PROBABILITÀ",
    "teacher": "CASELLI FABRIZIO",
@@ -288,6 +345,25 @@
    "sources": [
     "https://corsi.unibo.it/laurea/IngegneriaScienzeInformatiche/appelli",
     "https://www.unibo.it/sitoweb/fabrizio.caselli/didattica?tab=appelli"
+   ]
+  },
+  {
+   "code": "00405",
+   "name": "FISICA",
+   "teacher": "GUIDUCCI LUIGI",
+   "date": "2027-02-11",
+   "time": "09:30",
+   "type": "Scritto",
+   "from": "2026-12-01",
+   "to": "2027-02-09",
+   "room": "Aula Magna 3.4 Piano primo (livello 3) Ex-Zuccherificio – Edificio 1, Ingresso Via dell’Università 50 Via dell’Università, 50, Cesena",
+   "notes": "",
+   "component": "",
+   "subject": "FIS",
+   "key": "00405|2027-02-11|09:30|scritto",
+   "sources": [
+    "https://corsi.unibo.it/laurea/IngegneriaScienzeInformatiche/appelli",
+    "https://www.unibo.it/sitoweb/luigi.guiducci3/didattica?tab=appelli"
    ]
   },
   {
@@ -327,9 +403,159 @@
     "https://corsi.unibo.it/laurea/IngegneriaScienzeInformatiche/appelli",
     "https://www.unibo.it/sitoweb/damiana.lazzaro/didattica?tab=appelli"
    ]
+  },
+  {
+   "code": "00405",
+   "name": "FISICA",
+   "teacher": "GUIDUCCI LUIGI",
+   "date": "2027-02-19",
+   "time": "09:00",
+   "type": "Altro - Iscrizione per verbalizzare",
+   "from": "2027-02-12",
+   "to": "2027-02-17",
+   "room": "Vedi note",
+   "notes": "Iscrizione a questa prova per confermare il voto dello scritto - non occorrerà fare altro.",
+   "component": "",
+   "subject": "FIS",
+   "key": "00405|2027-02-19|09:00|altro - iscrizione per verbalizzare",
+   "sources": [
+    "https://corsi.unibo.it/laurea/IngegneriaScienzeInformatiche/appelli",
+    "https://www.unibo.it/sitoweb/luigi.guiducci3/didattica?tab=appelli"
+   ]
+  },
+  {
+   "code": "00405",
+   "name": "FISICA",
+   "teacher": "GUIDUCCI LUIGI",
+   "date": "2027-02-19",
+   "time": "09:30",
+   "type": "Orale",
+   "from": "2027-02-04",
+   "to": "2027-02-17",
+   "room": "Aula 2.7 Piano terra (livello 2) Ex-Zuccherificio – Edificio 1, Ingresso Via Machiavelli Via dell’Università, 50, Cesena",
+   "notes": "",
+   "component": "",
+   "subject": "FIS",
+   "key": "00405|2027-02-19|09:30|orale",
+   "sources": [
+    "https://corsi.unibo.it/laurea/IngegneriaScienzeInformatiche/appelli",
+    "https://www.unibo.it/sitoweb/luigi.guiducci3/didattica?tab=appelli"
+   ]
   }
  ],
  "eventi": [
+  {
+   "id": "nuova:00405|2027-01-20|09:30|scritto",
+   "kind": "nuova_data",
+   "subject": "FIS",
+   "code": "00405",
+   "date": "2027-01-20",
+   "time": "09:30",
+   "type": "Scritto",
+   "from": "2026-12-01",
+   "to": "2027-01-18",
+   "at": "2026-12-02T02:51:07.804Z",
+   "msg": "FIS: nuova data d'esame 20/01/2027 09:30 · Scritto",
+   "silent": false
+  },
+  {
+   "id": "aperta:00405|2027-01-20|09:30|scritto",
+   "kind": "iscrizioni_aperte",
+   "subject": "FIS",
+   "code": "00405",
+   "date": "2027-01-20",
+   "time": "09:30",
+   "type": "Scritto",
+   "from": "2026-12-01",
+   "to": "2027-01-18",
+   "at": "2026-12-02T02:51:07.804Z",
+   "msg": "FIS: iscrizioni aperte per il 20/01/2027 (fino al 18/01/2027)",
+   "silent": false
+  },
+  {
+   "id": "nuova:00405|2027-02-05|09:00|altro - iscrizione per verbalizzare",
+   "kind": "nuova_data",
+   "subject": "FIS",
+   "code": "00405",
+   "date": "2027-02-05",
+   "time": "09:00",
+   "type": "Altro - Iscrizione per verbalizzare",
+   "from": "2027-01-22",
+   "to": "2027-02-03",
+   "at": "2026-12-02T02:51:07.804Z",
+   "msg": "FIS: nuova data d'esame 05/02/2027 09:00 · Altro - Iscrizione per verbalizzare",
+   "silent": false
+  },
+  {
+   "id": "nuova:00405|2027-02-05|09:30|orale",
+   "kind": "nuova_data",
+   "subject": "FIS",
+   "code": "00405",
+   "date": "2027-02-05",
+   "time": "09:30",
+   "type": "Orale",
+   "from": "2027-01-22",
+   "to": "2027-02-03",
+   "at": "2026-12-02T02:51:07.804Z",
+   "msg": "FIS: nuova data d'esame 05/02/2027 09:30 · Orale",
+   "silent": false
+  },
+  {
+   "id": "nuova:00405|2027-02-11|09:30|scritto",
+   "kind": "nuova_data",
+   "subject": "FIS",
+   "code": "00405",
+   "date": "2027-02-11",
+   "time": "09:30",
+   "type": "Scritto",
+   "from": "2026-12-01",
+   "to": "2027-02-09",
+   "at": "2026-12-02T02:51:07.804Z",
+   "msg": "FIS: nuova data d'esame 11/02/2027 09:30 · Scritto",
+   "silent": false
+  },
+  {
+   "id": "aperta:00405|2027-02-11|09:30|scritto",
+   "kind": "iscrizioni_aperte",
+   "subject": "FIS",
+   "code": "00405",
+   "date": "2027-02-11",
+   "time": "09:30",
+   "type": "Scritto",
+   "from": "2026-12-01",
+   "to": "2027-02-09",
+   "at": "2026-12-02T02:51:07.804Z",
+   "msg": "FIS: iscrizioni aperte per il 11/02/2027 (fino al 09/02/2027)",
+   "silent": false
+  },
+  {
+   "id": "nuova:00405|2027-02-19|09:00|altro - iscrizione per verbalizzare",
+   "kind": "nuova_data",
+   "subject": "FIS",
+   "code": "00405",
+   "date": "2027-02-19",
+   "time": "09:00",
+   "type": "Altro - Iscrizione per verbalizzare",
+   "from": "2027-02-12",
+   "to": "2027-02-17",
+   "at": "2026-12-02T02:51:07.804Z",
+   "msg": "FIS: nuova data d'esame 19/02/2027 09:00 · Altro - Iscrizione per verbalizzare",
+   "silent": false
+  },
+  {
+   "id": "nuova:00405|2027-02-19|09:30|orale",
+   "kind": "nuova_data",
+   "subject": "FIS",
+   "code": "00405",
+   "date": "2027-02-19",
+   "time": "09:30",
+   "type": "Orale",
+   "from": "2027-02-04",
+   "to": "2027-02-17",
+   "at": "2026-12-02T02:51:07.804Z",
+   "msg": "FIS: nuova data d'esame 19/02/2027 09:30 · Orale",
+   "silent": false
+  },
   {
    "id": "aperta:77776|2027-01-11|09:00|scritto",
    "kind": "iscrizioni_aperte",
