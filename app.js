@@ -102,9 +102,9 @@ async function sheetGet(range){const p=await call("Google Sheets","get_values",{
 /* File dell'intervallo (2.8.0): su un PC Windows, se attivato nelle impostazioni, i nomi dei file in «Apri» diventano link.
    PDF -> Zotero alla pagina indicata; altri file -> copia di lavoro (cartella Esercizi) in VS Code; indirizzi web -> nuova scheda.
    La mappa sta nella scheda FILE_APRI (generata da zotero/mappa_apri.py); senza mappa resta il testo. Impostazione solo locale. */
-const FKEY="sfocus_files",FMAP="sfocus_files_map";let FILES={on:false,v:0,at:0,base:"",by:{}};
-function setFiles(v){const by={};for(const r of v.slice(1))if(r&&r[0]&&r[1]&&r[3])(by[r[0]]=by[r[0]]||[]).push({n:String(r[1]),tipo:String(r[2]||""),id:String(r[3])});FILES.by=by;FILES.base=String((v[1]||[])[6]||"").replace(/\\/g,"/");FILES.v++}
-function initFiles(){FILES.on=isWin&&localStorage.getItem(FKEY)==="1";if(FILES.on&&!Object.keys(FILES.by).length)try{const c=JSON.parse(localStorage.getItem(FMAP)||"null");if(Array.isArray(c))setFiles(c)}catch(_){}FILES.v++}
+const FKEY="sfocus_files",FMAP="sfocus_files_map";let FILES={on:false,v:0,at:0,sig:"",base:"",by:{}};
+function setFiles(v){const sig=JSON.stringify(v);if(sig===FILES.sig)return;FILES.sig=sig;const by={};for(const r of v.slice(1))if(r&&r[0]&&r[1]&&r[3])(by[r[0]]=by[r[0]]||[]).push({n:String(r[1]),tipo:String(r[2]||""),id:String(r[3])});FILES.by=by;FILES.base=String((v[1]||[])[6]||"").replace(/\\/g,"/");FILES.v++}
+function initFiles(){const on=isWin&&localStorage.getItem(FKEY)==="1";if(on!==FILES.on){FILES.on=on;FILES.v++}if(on&&!Object.keys(FILES.by).length)try{const c=JSON.parse(localStorage.getItem(FMAP)||"null");if(Array.isArray(c))setFiles(c)}catch(_){}}
 async function loadFiles(force){initFiles();if(!FILES.on||(!force&&Date.now()-FILES.at<18e5))return;FILES.at=Date.now();
   try{const v=await sheetGet("FILE_APRI!A1:H");if(v.length>1){setFiles(v);try{localStorage.setItem(FMAP,JSON.stringify(v))}catch(_){}}}catch(_){FILES.at=0}}
 function fileHref(p){const e=p.e;if(e.tipo==="zotero-pdf")return"zotero://open-pdf/library/items/"+encodeURIComponent(e.id)+(p.page?"?page="+p.page:"");if(e.tipo==="zotero")return"zotero://open/library/items/"+encodeURIComponent(e.id);
