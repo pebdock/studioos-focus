@@ -15,7 +15,7 @@
   var WIN = [[360, 1410], [360, 1410], [360, 1410], [360, 1410], [360, 1140], [360, 1410], [360, 1410]];
   var MEALS = [[60, 60], [60, 60], [60, 60], [60, 60], [60, 60], [60, 60], [60, 60]];
   var LUNCH = [720, 780], DINNER = [1140, 1200], PAUSE = 7, MAXNET = 819, MAXSUBJ = 2, NODES = 1500;   /* pasti 12–13 e 19–20, 819′/giorno, intervallo minimo 7′ */
-  function maxWeek(w) { return w === "2026-12-14" ? 5199 : 5120; }   /* 5.120′/settimana; settimana del 14/12 a 5.199′ (approvata) */
+  function maxWeek(w) { return w === "2026-12-14" ? 5199 : w === "2026-12-07" ? 5261 : 5120; }   /* 5.120′/settimana; settimane del 14/12 a 5.199′ e del 07/12 a 5.261′ (approvate; D-071: mattina del 02/12 recuperata) */
   var LASTTRIP = "2026-12-03";   /* ultimo trasferimento giovedì 03/12 la mattina presto (D-067; il 18/12 è annullato); dopo, sede stabile */
 
   function dow(d) { return (new Date(d + "T00:00:00Z").getUTCDay() + 6) % 7; }

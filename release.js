@@ -1,11 +1,12 @@
-/* STUDIOOS Focus · note della versione (2.7.7: «continua» solo sullo stesso compito; 2.7.6: ultimo viaggio 03/12; 2.7.5: regole viaggi; 2.7.4: data RETI; 2.7.3: orari serali; 2.7.2: Ripasso; 2.7.1: timer; 2.7.0: concentrazione; 2.6.0: Ripasso rapido; 2.5.0: viaggi dinamici, solo Google Sheets).
+/* STUDIOOS Focus · note della versione (2.7.8: recupero del 02/12, settimana del 07/12 a 5.261′; 2.7.7: «continua» solo sullo stesso compito; 2.7.6: ultimo viaggio 03/12; 2.7.5: regole viaggi; 2.7.4: data RETI; 2.7.3: orari serali; 2.7.2: Ripasso; 2.7.1: timer; 2.7.0: concentrazione; 2.6.0: Ripasso rapido; 2.5.0: viaggi dinamici, solo Google Sheets).
    Mostrate una sola volta dopo l'aggiornamento (mai durante una sessione attiva) e sempre
    disponibili in Opzioni › Informazioni. Nessun dato letto o scritto oltre a una chiave locale. */
 (function(root){
   "use strict";
   const doc=root.document;if(!doc)return;
-  const VERSION="2.7.7",KEY="sfocus_release_seen";
+  const VERSION="2.7.8",KEY="sfocus_release_seen";
   const NOTES=[
+    ["Piano (2.7.8)","Oggi si parte alle 14:00: la mattina del 02/12 è recuperata nel viaggio del 03/12 (06:00–08:53) e in quattro blocchi fra dicembre e gennaio. Il controllo dei viaggi accetta la settimana del 07/12 a 5.261′ (approvata)."],
     ["Scaletta (2.7.7)","«↳ continua» compare solo quando un passo ripete lo stesso compito del precedente: un’istruzione nuova resta sempre visibile (prima in 110 passi del piano restava nascosta)."],
     ["Viaggi (2.7.6)","L’ultimo trasferimento è giovedì 03/12 la mattina presto (il viaggio del 18/12 è annullato): da lì in poi il pannello Viaggi rifiuta i viaggi perché la sede è stabile."],
     ["Viaggi (2.7.5)","Il pannello Viaggi usa le regole attuali del piano: 819′ al giorno, intervalli di 7′, pasti 12–13 e 19–20, studio dalle 06:00 con 8 ore di riposo, venerdì entro le 19:00, al massimo 2 materie al giorno e ordine dei contenuti per data. Con il piano pieno un viaggio che non trova posto viene rifiutato senza toccare nulla, con il margine della settimana."],
