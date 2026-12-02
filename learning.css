@@ -93,3 +93,4 @@
 @media(prefers-reduced-motion:reduce){#steps li:is(.open,:focus-within) :is(.st-open,.st-do){animation:ui-glass-fade 100ms ease-out}}
 
 @media(forced-colors:active){#steps .kind{color:CanvasText}#steps li:is(.open,:focus-within){background:Canvas}}
+#steps .st-open a.fopen,.sbck .st-open a.fopen{color:var(--acc);text-decoration:underline;text-underline-offset:2px;font-weight:600}

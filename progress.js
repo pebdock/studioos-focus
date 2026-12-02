@@ -58,6 +58,16 @@
   /* «↳ continua» solo se il passo ripete lo stesso compito del precedente (stessa unità, stesso Apri, stesso testo
      a meno di «(continua)»): un'istruzione nuova resta sempre visibile, qualunque sia il pezzo che porta «(continua)». */
   function continues(p,s){const nt=x=>String(x||"").replace(/\s*\(\d+['′]\)\s*$/,"").replace(/^«|»$/g,"").trim(),ct=x=>String(x||"").replace(/\s*\(continua\)\s*$/,"").trim();return !!(p&&s&&!p.pause&&!s.pause&&s.todo&&nt(p.t)===nt(s.t)&&p.open===s.open&&ct(p.todo)===ct(s.todo))}
-  const api={kind,steps,minutes,keys,planKey,resolve,category,calculate,continues};root.STUDIOOS_PROGRESS=api;if(typeof module!=="undefined"&&module.exports)module.exports=api;
+  /* File dell'intervallo (2.8.0): nel testo «Apri» cerca i nomi della mappa FILE_APRI della materia, prima i più lunghi,
+     e gli indirizzi web. Restituisce i pezzi in ordine: {t} testo, {t,url} indirizzo, {t,e,page} file della mappa.
+     Pagina = primo numero dopo il nome, solo per i PDF. Stesse regole di zotero/mappa_apri.py (test/apri.test.js). */
+  function files(open,list){const s=String(open||""),hit=[],free=(i,j)=>hit.every(h=>j<=h.i||i>=h.j),U=/https?:\/\/[^\s,;»)]+/g;let m;
+    while((m=U.exec(s))){const u=m[0].replace(/\.+$/,"");hit.push({i:m.index,j:m.index+u.length,url:u})}
+    for(const e of [...(list||[])].sort((a,b)=>b.n.length-a.n.length))for(let i=e.n?s.indexOf(e.n):-1;i>=0;i=s.indexOf(e.n,i+1)){const j=i+e.n.length;
+      if(free(i,j)&&!/[\w\-\/.]/.test(s[i-1]||"")&&!/\w/.test(s[j]||"")){const p=/pdf$/.test(e.tipo)?/^\s*(?:·\s*)?(?:pp?\.\s*)?(\d+)/.exec(s.slice(j)):null;hit.push({i,j,e,page:p?+p[1]:null})}}
+    hit.sort((a,b)=>a.i-b.i);const out=[];let k=0;
+    for(const h of hit){if(h.i>k)out.push({t:s.slice(k,h.i)});out.push(h.url?{t:s.slice(h.i,h.j),url:h.url}:{t:s.slice(h.i,h.j),e:h.e,page:h.page});k=h.j}
+    if(k<s.length)out.push({t:s.slice(k)});return out}
+  const api={kind,steps,minutes,keys,planKey,resolve,category,calculate,continues,files};root.STUDIOOS_PROGRESS=api;if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);
 

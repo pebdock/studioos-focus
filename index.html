@@ -267,6 +267,8 @@
     <div class="row"><div class="sp"><label for="sAmb">Suono ambientale durante lo studio</label><select id="sAmb"><option value="none">Nessuno</option><option value="rain">Pioggia</option><option value="wind">Vento</option><option value="water">Acqua</option><option value="night">Notte</option><option value="pink">Rumore rosa</option></select></div>
       <div class="sp"><label for="sAmbVol">Volume ambientale</label><input id="sAmbVol" type="range" min="0" max="1" step="0.05"></div></div>
     <label><input id="sHaptic" type="checkbox"> Vibrazione (dove il dispositivo la consente)</label>
+    <label id="sFilesRow" hidden><input id="sFiles" type="checkbox"> Apri i file degli intervalli da Focus su questo PC (PDF in Zotero alla pagina indicata, esercizi nella copia di lavoro con VS Code)</label>
+    <p class="small mute" id="sFilesNote" hidden>Solo su Windows, con Zotero e VS Code installati. La prima volta il browser chiede se aprire Zotero o VS Code: puoi consentirlo sempre per questo sito. Gli esercizi si aprono dalla cartella Esercizi, così gli originali restano intatti.</p>
     <div class="row"><button class="btn" id="bTest">Prova il suono</button><button class="btn" id="bNotif">Attiva notifiche</button></div>
     <p class="small mute">Gli avvisi suonano solo con la pagina aperta. Se il telefono sospende la pagina, al ritorno il timer si ricalcola dagli orari reali, ma l'avviso perso non suona.</p>
   </article>
