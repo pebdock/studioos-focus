@@ -219,6 +219,16 @@ body.oled{background:#000;color:#f2f2f2}body.oled .top,body.oled #tabbar,body.ol
 /* Keep the applicable study controls together above the dock on phones. */
 @media(width <=979px){#focusCard>.controls:not(.minor):has(#bPause:not([hidden])){grid-template-columns:repeat(3,minmax(0,1fr))}#focusCard>.controls:not(.minor)>#bDone:not([hidden]){grid-column:auto}#focusCard>.controls:not(.minor):has(#bPause:not([hidden]))>.btn{padding-inline:6px;font-size:var(--font-13)}#focusCard>.controls>#bExt:not([hidden]){grid-column:1/-1}body:has(#v-focus.on #bPause:not([hidden])) #toasts{top:max(16px,env(safe-area-inset-top));bottom:auto}}
 
+@media (width <= 979px) {
+  #focusCard > .controls:not(.minor):has(#bPause:not([hidden])):has(#bPhone:not([hidden])) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  #focusCard > .controls #bPhone {
+    white-space: normal;
+  }
+}
+
 /* Responsive layout. */
 .ui-glass-setup{user-select:text}
 .ui-glass-setup main{max-width:620px;margin:clamp(28px,8vh,96px) auto;padding:32px;border:1px solid var(--line);border-radius:var(--radius-outer);background:var(--surface-card);box-shadow:var(--soft-shadow)}
@@ -290,41 +300,44 @@ body.rm .view.on,body.rm .sheet.on,body.rm .rel-dialog[open] .rel-card{animation
 }
 
 /* Glisse paints these surfaces inside the existing native control containers. */
-.glass body:not(.oled) :is(.top, #focusCard, #tabbar, #island):has(> .focus-glisse) {
-  isolation: isolate;
-  background: transparent;
-  box-shadow: var(--glass-shadow);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
-.glass :is(.top, #focusCard, #tabbar, #island):has(> .focus-glisse)::before {
-  content: none;
-}
-
-.glass .focus-glisse.lg-glass {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  border-radius: inherit;
-  corner-shape: inherit;
-  pointer-events: none;
-
-  --lg-glass: var(--glass-material-bg, var(--glass-bg));
-  --lg-blur: var(--glass-blur);
-  --lg-gain: var(--glass-brightness);
-  --lg-saturate: var(--glass-saturation);
-  --lg-edge: var(--glass-border);
-  --lg-rim-shine: .42;
-  --lg-glass-bend: .65;
-}
-
-.glass :is(.ui-glass-offscreen, #island:not(.on)) > .focus-glisse {
+.focus-glisse.lg-glass {
   display: none;
 }
 
-.glass[data-lg-phase="work"] .focus-glisse {
-  background-image: none;
+@media not ((prefers-reduced-transparency: reduce) or (prefers-contrast: more) or (forced-colors: active)) {
+  .glass body:not(.oled) :is(.top, #focusCard, #tabbar, #island.on):not(.ui-glass-offscreen):has(> .focus-glisse) {
+    isolation: isolate;
+    background: transparent;
+    box-shadow: var(--glass-shadow);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .glass body:not(.oled) :is(.top, #focusCard, #tabbar, #island.on):not(.ui-glass-offscreen):has(> .focus-glisse)::before {
+    content: none;
+  }
+
+  .glass body:not(.oled) :is(.top, #focusCard, #tabbar, #island.on):not(.ui-glass-offscreen) > .focus-glisse.lg-glass {
+    display: block;
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    border-radius: inherit;
+    corner-shape: inherit;
+    pointer-events: none;
+
+    --lg-glass: var(--glass-material-bg, var(--glass-bg));
+    --lg-blur: var(--glass-blur);
+    --lg-gain: var(--glass-brightness);
+    --lg-saturate: var(--glass-saturation);
+    --lg-edge: var(--glass-border);
+    --lg-rim-shine: .42;
+    --lg-glass-bend: .65;
+  }
+
+  .glass[data-lg-phase="work"] .focus-glisse {
+    background-image: none;
+  }
 }
 
 /* Five-exam presentation only. Do not mutate plan data, timer state or exam APIs.
