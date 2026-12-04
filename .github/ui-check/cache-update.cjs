@@ -146,7 +146,7 @@ async function installedUpgrade(browser, origin, engine, active) {
     check(!(await page.evaluate(expected => caches.has(expected), oldVersion)), engine + ': obsolete application cache removed');
     check(await cachedDigest(page, newVersion, 'index.html') === digest(fs.readFileSync(path.join(root, 'index.html'))), engine + ': upgraded HTML matches the release');
     check(await cachedDigest(page, newVersion, 'refinement.css') === digest(fs.readFileSync(path.join(root, 'refinement.css'))), engine + ': upgraded styles match the release');
-    for (const asset of ['tokens.css', 'ui-glass-effects.js', 'ui-glass-glisse.js', 'vendor/glisse.js']) {
+    for (const asset of ['tokens.css', 'ui-glass-effects.js', 'glisse.css', 'ui-glass-glisse.js', 'vendor/glisse.js']) {
       if (fs.existsSync(path.join(root, asset))) check(await cachedDigest(page, newVersion, asset) === digest(fs.readFileSync(path.join(root, asset))), engine + ': approved aesthetic asset is cached exactly: ' + asset);
     }
     const after = await preservedData(page);

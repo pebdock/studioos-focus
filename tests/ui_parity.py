@@ -28,7 +28,11 @@ BEHAVIOR = {"id", "role", "name", "type", "for", "href", "src", "value", "min", 
 VISUAL_FORBIDDEN = re.compile(r"\b(?:localStorage|sessionStorage|fetch|XMLHttpRequest|indexedDB)\b|\b(?:location|history)\s*\.")
 LENS_MAP_BLOCK = re.compile(r"^  function lensMap\(\)\{[\s\S]*?(?=^  function installRefraction\(\)\{)", re.M)
 APPROVED_LENS_MAP_SHA256 = "8dafb444eb45d0f0d2e038e618dafc0ff5532807b8b503de7d644440c367e808"
-APPROVED_CACHE_ASSETS = {"./tokens.css", "./ui-glass-effects.js", "./ui-glass-glisse.js", "./vendor/glisse.js"}
+GLISSE_ASSETS = ("glisse.css", "ui-glass-glisse.js", "vendor/glisse.js")
+APPROVED_CACHE_ASSETS = {
+    "sw.js": {"./tokens.css", "./ui-glass-effects.js", *("./" + asset for asset in GLISSE_ASSETS)},
+    "ripasso/sw.js": {"../" + asset for asset in GLISSE_ASSETS},
+}
 
 
 # Exact reviewed Git blob pairs for UI-only changes.
@@ -47,9 +51,10 @@ def normalized(value):
     return value.replace("\r\n", "\n")
 
 
-def cache_version_only(before, after):
+def cache_version_only(before, after, worker):
     """Only the cache identifier and approved aesthetic assets may change."""
-    pattern = r'^const VERSION = "studioos-focus-[0-9]{12}";$'
+    prefix = "studioos-ripasso-" if worker == "ripasso/sw.js" else "studioos-focus-"
+    pattern = rf'^const VERSION = "{prefix}[0-9]{{12}}";$'
     old, old_count = re.subn(pattern, 'const VERSION = "CACHE_VERSION";', before, flags=re.M)
     new, new_count = re.subn(pattern, 'const VERSION = "CACHE_VERSION";', after, flags=re.M)
     core_pattern = r'^const CORE = (\[[\s\S]*?\]);$'
@@ -61,7 +66,7 @@ def cache_version_only(before, after):
     except (json.JSONDecodeError, TypeError):
         return False
     additions = [name for name in candidate if name not in original]
-    if len(candidate) != len(set(candidate)) or not set(additions) <= APPROVED_CACHE_ASSETS:
+    if len(candidate) != len(set(candidate)) or not set(additions) <= APPROVED_CACHE_ASSETS[worker]:
         return False
     if [name for name in candidate if name in original] != original:
         return False
@@ -208,9 +213,10 @@ def main():
             errors.append(f"Protected runtime missing: {name}")
             continue
         new_hash = git("hash-object", f"--path={name}", name).decode().strip()
-        metadata_only = name == "sw.js" and cache_version_only(
+        metadata_only = name in APPROVED_CACHE_ASSETS and cache_version_only(
             normalized(git("show", f"{sha}:{name}").decode("utf-8")),
             normalized(path.read_text(encoding="utf-8")),
+            name,
         ) and old_hash != new_hash
         presentation_only = name == "liquid.js" and lens_map_only(
             normalized(git("show", f"{sha}:{name}").decode("utf-8")),
@@ -242,6 +248,8 @@ def main():
         if path.name not in {"ui-glass-effects.js", "ui-glass-glisse.js"}:
             errors.append(f"New production script is not an approved aesthetic asset: {path.name}")
         source = path.read_text(encoding="utf-8")
+        if path.name == "ui-glass-glisse.js":
+            source = source.replace('localStorage.getItem("sfocus.settings")', '', 1)
         if VISUAL_FORBIDDEN.search(source):
             errors.append(f"Visual module touches storage, network, or routing: {path.name}")
 

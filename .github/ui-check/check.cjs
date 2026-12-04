@@ -47,7 +47,7 @@ const reviewedFiveExamsUI = {
  'prerequisites.js':['f5be6d859eaa796dabceb180d416bc50b6d819b2','94886f2227c1bc6fdbc59956bac01150d300314e']
 };
 function gitBlobHash(buf){return crypto.createHash('sha1').update('blob '+buf.length+'\0').update(buf).digest('hex')}
-for(const name of Object.keys(beforeBuild.files).filter(name=>name.endsWith('.js')&&name!=='sw.js')){
+for(const name of Object.keys(beforeBuild.files).filter(name=>name.endsWith('.js')&&!['sw.js','ripasso/sw.js'].includes(name))){
  const candidate=fs.readFileSync(name),original=fs.readFileSync(path.join(baseline,name));
  const approved=reviewedFiveExamsUI[name],exactVisual=approved&&gitBlobHash(original)===approved[0]&&gitBlobHash(candidate)===approved[1];
  check(candidate.equals(original)||(name==='liquid.js'&&lensMapOnly(original.toString(),candidate.toString()))||exactVisual,'protected runtime: '+name+' (unchanged or exact reviewed display-only patch)');
@@ -57,7 +57,7 @@ const cacheVersion=/^const VERSION = "studioos-focus-([0-9]{12})";$/m;
 check(cacheVersion.test(sw)&&cacheVersion.test(oldSw),'worker cache identifiers are explicit build versions');
 const corePattern=/^const CORE = (\[[\s\S]*?\]);$/m;
 const originalCore=JSON.parse(corePattern.exec(oldSw)[1]),candidateCore=JSON.parse(corePattern.exec(sw)[1]);
-const glisseAssets = ['ui-glass-glisse.js', 'vendor/glisse.js'];
+const glisseAssets = ['glisse.css', 'ui-glass-glisse.js', 'vendor/glisse.js'];
 const hasGlisse = glisseAssets.some(name => candidateCore.includes('./' + name) || Object.hasOwn(build.files, name));
 const approvedCosmeticAssets=new Set(['./tokens.css','./ui-glass-effects.js',...glisseAssets.map(name => './' + name)]);
 const additions=candidateCore.filter(name=>!originalCore.includes(name));
@@ -68,6 +68,22 @@ if (hasGlisse) {
  for (const name of glisseAssets) {
   check(candidateCore.includes('./' + name) && Object.hasOwn(build.files, name), 'Glisse asset is versioned and cached: ' + name);
  }
+}
+const ripassoVersion = /^const VERSION = "studioos-ripasso-([0-9]{12})";$/m;
+const ripassoWorker = fs.readFileSync('ripasso/sw.js', 'utf8');
+const priorRipassoWorker = fs.readFileSync(path.join(baseline, 'ripasso/sw.js'), 'utf8');
+const ripassoCore = JSON.parse(corePattern.exec(ripassoWorker)[1]);
+const priorRipassoCore = JSON.parse(corePattern.exec(priorRipassoWorker)[1]);
+const ripassoAdditions = ripassoCore.filter(name => !priorRipassoCore.includes(name));
+const ripassoHandlers = source => source.replace(ripassoVersion, '').replace(corePattern, '');
+check(ripassoHandlers(ripassoWorker) === ripassoHandlers(priorRipassoWorker) &&
+ new Set(ripassoCore).size === ripassoCore.length &&
+ JSON.stringify(ripassoCore.filter(name => priorRipassoCore.includes(name))) === JSON.stringify(priorRipassoCore) &&
+ ripassoAdditions.every(name => glisseAssets.some(asset => name === '../' + asset)),
+ 'Ripasso keeps its worker handlers and existing cache entries');
+if (hasGlisse) {
+ check(glisseAssets.every(name => ripassoCore.includes('../' + name)), 'Ripasso precaches all shared Glisse assets');
+ check(ripassoVersion.exec(ripassoWorker)?.[1] === build.build, 'Ripasso cache version matches the shared build');
 }
 const release=fs.readFileSync('release.js','utf8'),oldRelease=fs.readFileSync(path.join(baseline,'release.js'),'utf8');
 check(release===oldRelease,'release source unchanged');
@@ -232,7 +248,8 @@ async function glassMaterial(page,engine,width,theme){
    };
   };
   const dock=document.getElementById('tabbar'),guide=document.getElementById('ui-glass-guide');
-  return {dock:inspect(dock,dock.querySelector('.tab[aria-selected=false]')),button:inspect(document.querySelector('.top .ui-glass-guide-open')),panel:inspect(guide,guide.querySelector('.small.mute')),focus:inspect(document.getElementById('focusCard'),document.getElementById('fTitle')),cardsOpaque:[...document.querySelectorAll('.card:not(#focusCard)')].every(el=>color(getComputedStyle(el).backgroundColor)[3]===1)};
+  const cards = [...document.querySelectorAll('.card:not(#focusCard)')].map(el => inspect(el));
+  return {dock:inspect(dock,dock.querySelector('.tab[aria-selected=false]')),button:inspect(document.querySelector('.top .ui-glass-guide-open')),panel:inspect(guide,guide.querySelector('.small.mute')),focus:inspect(document.getElementById('focusCard'),document.getElementById('fTitle')),cardsReadable:cards.every(card => card.alpha >= .83 && card.opacity === '1' && card.worstContrast >= 4.5)};
  });
  const visibleFocusSnapshot=async()=>{
   await page.locator('#t-focus').click();await page.locator('#focusCard').scrollIntoViewIfNeeded();
@@ -253,7 +270,7 @@ async function glassMaterial(page,engine,width,theme){
   check(sample.dock.blur.includes('blur('),'glass: floating controls blur the backdrop');
   check(sample.dock.opacity==='1'&&sample.dock.worstContrast>=4.5,'glass: text remains opaque and readable over black or white content');
   check(Math.abs(sample.button.alpha-sample.dock.alpha)<.01&&sample.button.blur.includes('blur('),'glass: header guide and dock use consistent material');
-  check(sample.cardsOpaque&&sample.focus.alpha<1&&sample.focus.alpha>0&&sample.focus.blur.includes('blur(')&&sample.focus.opacity==='1'&&sample.focus.worstContrast>=4.5,'glass: approved focus card uses readable glass; all other content cards stay opaque');
+  check(sample.cardsReadable&&sample.focus.alpha<1&&sample.focus.alpha>0&&sample.focus.blur.includes('blur(')&&sample.focus.opacity==='1'&&sample.focus.worstContrast>=4.5,'glass: focus and reading panels retain readable, dense materials');
  }
  const alphas=item.samples.map(x=>x.dock.alpha);
  check(alphas[0]<alphas[1]&&alphas[1]<alphas[2]&&alphas[2]-alphas[0]>=.20,'glass: slider produces a meaningful increasing tint range');
@@ -388,6 +405,27 @@ async function informationParity(browser,origin){
  }catch(error){report.errors.push({information:String(error)});}
  finally{await context.close();}
 }
+async function siteAppearance(browser, origin, engine) {
+ const context = await browser.newContext({viewport:{width:390,height:844}, colorScheme:'light', serviceWorkers:'block'});
+ await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+ const page = await context.newPage();
+ const pages = [['?norel#focus', 'focus'], ['setup.html', 'setup'], ['ripasso/index.html', 'ripasso']];
+ try {
+  for (const [url, name] of pages) {
+   await page.goto(origin+'/after/'+url, {waitUntil:'load'});
+   await page.locator('[data-glisse-surface] > .focus-glisse.lg-glass').first().waitFor({state:'visible', timeout:12000});
+   extraCheck(await page.locator('html').getAttribute('data-glisse-app') === name, engine+': Glisse loads by default on '+name);
+  }
+  await page.evaluate(() => localStorage.setItem('sfocus.settings', JSON.stringify({look:'std', theme:'dark', glass:100})));
+  for (const [url, name] of pages) {
+   await page.goto(origin+'/after/'+url, {waitUntil:'load'});
+   extraCheck(await page.locator('html.dark').count() === 1, engine+': saved theme follows the user to '+name);
+   extraCheck(await page.locator('html.glass').count() === 0 && await page.locator('.focus-glisse').count() === 0, engine+': saved Standard style applies on '+name);
+  }
+ } catch (error) {
+  report.errors.push({appearance:engine,error:String(error)});
+ } finally { await context.close(); }
+}
 async function run(){
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const origin='http://127.0.0.1:'+server.address().port;
  for(const [engine,launcher] of Object.entries({chromium,webkit})){
@@ -446,6 +484,7 @@ async function run(){
   }
   report.legacyChecks=report.checks-(report.additionalChecks||0);
   for(const theme of ['light','dark'])await touchTimer(browser,origin,engine,theme);
+  if (hasGlisse) await siteAppearance(browser, origin, engine);
   if(engine==='chromium')await informationParity(browser,origin);
   }finally{await browser.close();}
  }

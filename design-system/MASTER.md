@@ -6,13 +6,13 @@ Focus is a study workspace. The current block, timer and applicable actions have
 
 `tokens.css` owns the light/dark palette, six subject colors, study-type aliases, text roles, glass, radii 12/18/24/32, spacing 4/8/12/16/24/32, three depths, native type scale and 180/280/450 ms durations. Existing renderer aliases (`--ink`, `--mute`, `--MDP`, etc.) map to this system. Existing `motion.js` supplies sampled `linear()` springs, with cubic-bezier fallbacks.
 
-`refinement.css` owns layout, controls, material and accessibility modes. `learning.css` owns checklist/topic components. The three legacy CSS URLs remain cached compatibility stubs. `ui-glass-effects.js` owns pointer reflections, decorative checklist strokes, ring interpolation and offscreen blur suspension. `ui-glass-glisse.js` mounts decorative Glisse surfaces in the header, Focus card, island and dock. The existing controls retain focus, interaction and navigation.
+`glisse.css` defines the materials shared by Focus, Configurazione and Ripasso. `refinement.css` owns Focus layout and controls. `learning.css` owns checklist and topic components. The three legacy CSS URLs remain cached compatibility stubs. `ui-glass-glisse.js` mounts decorative Glisse layers on visible chrome and panels marked with `data-glisse-surface`. The existing controls retain focus, interaction and navigation. The standalone pages inherit saved appearance preferences from Focus.
 
 ## Material and contrast
 
 Compact glass has 60–86% surface coverage in light mode and 68–90% in dark mode, controlled by the original tint setting. Text-heavy block/sheet glass has 84–96% coverage. Light secondary ink is `#46536b`; dark secondary ink is `#b4c1d8`. Foreground opacity is never used as a tint control. The canvas uses restrained static lighting.
 
-The header, timer block, floating dock, island, chips and sheets share tint, blur, saturation, brightness and soft depth. Dense content elsewhere stays opaque. Glisse fits the rim to each enhanced surface and refracts the backdrop of the dock and island in Chromium. During a work phase or with reduced motion, those controls use blur without displacement. WebKit uses the Glisse rim and frost.
+Glisse fits a rim and a dense frost layer to each visible panel. The dock and island use a lighter material with backdrop refraction in Chromium. During a work phase or with reduced motion, those controls retain frost without displacement. WebKit uses the Glisse rim and frost. Individual rows, form fields and text-heavy nested content use solid surfaces for legibility.
 
 Standard remains opaque. Reduced transparency, increased contrast and unsupported backdrop filtering use opaque materials. Forced colors use system colors. Decorative layers never intercept pointer events. The Glisse bundle is served and cached with the app.
 

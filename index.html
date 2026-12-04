@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="it" data-glisse-app="focus">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="liquid.css">
 <link rel="stylesheet" href="learning.css">
 <link rel="stylesheet" href="concentrazione.css">
+<link rel="stylesheet" href="glisse.css">
 <!-- Fetch the original scripts together; their execution order and attributes stay intact. -->
 <link rel="preload" as="script" href="sync.js">
 <link rel="preload" as="script" href="picker-config.js">
@@ -46,14 +47,14 @@
 <div id="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="pwaTop" class="pwatop"></div>
 <main>
-<header class="top">
+<header class="top" data-glisse-surface="chrome">
   <div class="brand"><h1>STUDIOOS Focus</h1><span id="todayLbl">Sessione invernale 2026/27</span></div>
   <button type="button" class="btn ui-glass-guide-open" popovertarget="ui-glass-guide"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg><span>Guida</span></button>
   <div class="chips" aria-label="Stato dei collegamenti">
     <span id="cSh" class="pill">Sheets …</span><span id="cDb" class="pill">Archivio …</span><span id="cQ" class="pill warn" hidden></span><span id="cSync" class="pill"><i class="syncdot" id="syncDot"></i><span id="syncTxt">Sync</span></span>
   </div>
 </header>
-<nav id="tabbar" class="bar" role="tablist" aria-label="Sezioni">
+<nav id="tabbar" class="bar" data-glisse-surface="lens" role="tablist" aria-label="Sezioni">
   <span id="tabInd" aria-hidden="true"></span>
   <button class="tab" role="tab" data-v="focus" id="t-focus" aria-controls="v-focus"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg><span class="tlbl" data-short="Oggi">Oggi</span></button>
   <button class="tab" role="tab" data-v="giorno" id="t-giorno" aria-controls="v-giorno"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4M7 13h4M7 17h7"/></svg><span class="tlbl" data-short="Agenda">Calendario</span></button>
@@ -72,7 +73,7 @@
 <!-- ================= FOCUS ================= -->
 <section class="view" id="v-focus" role="tabpanel" aria-labelledby="t-focus">
   <div class="stack">
-    <article class="card today" id="todayCard" aria-labelledby="tdHead">
+    <article data-glisse-surface="panel" class="card today" id="todayCard" aria-labelledby="tdHead">
       <div class="daily-greeting"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 18h19v9a9 9 0 0 1-18 0v-9Zm19 2h3a4 4 0 0 1 0 8h-3M9 34h21M15 6c-4 4 4 4 0 8M23 4c-4 4 4 4 0 8"/></svg><span id="dailyGreeting">Il tuo spazio per studiare</span></div>
       <div class="row"><div class="sp"><div class="mute small" id="tdDate"></div><h2 id="tdHead">Oggi</h2></div><button class="pill" id="tdPend" hidden></button></div>
       <div class="tdkpi" id="tdKpi"></div>
@@ -83,7 +84,7 @@
       <div class="chips" id="tdExams" style="margin-top:8px"></div>
       <p class="small mute exam-focus-date"><strong>OOP · 12 febbraio 2027</strong> <span>Data comunicata a lezione; orario e iscrizione da verificare su AlmaEsami.</span></p>
     </article>
-    <article class="card" id="focusCard" aria-labelledby="fTitle">
+    <article data-glisse-surface="panel" class="card" id="focusCard" aria-labelledby="fTitle">
       <div class="hero-top hideable"><span id="fSub" class="pill">—</span><span id="fTime" class="mute small"></span><span class="sp"></span><span id="fFlag" class="flag"></span></div>
       <h2 id="fTitle" class="hideable">Nessuna sessione aperta</h2>
       <div class="ring-wrap">
@@ -114,7 +115,7 @@
       </div></details>
       <p class="center mute small hideable kbd-help"><span class="kbd">Spazio</span> avvia/pausa · <span class="kbd">C</span> concludi · <span class="kbd">S</span> StandBy · <span class="kbd">O</span> OLED · <span class="kbd">E</span> +10 min · <span class="kbd">F</span> schermo intero · <span class="kbd">1–6</span> sezioni</p>
     </article>
-    <article class="card study-checkin" id="studyCheckin" hidden>
+    <article data-glisse-surface="panel" class="card study-checkin" id="studyCheckin" hidden>
       <details id="studyCheckinDetails"><summary>Il punto dello studio <span class="small mute" id="studyCheckinHint">Argomento e come ti senti</span></summary>
         <label for="studyTopic">Argomento su cui stai lavorando</label><select id="studyTopic"></select>
         <label for="studyActivity">Attività di questo intervallo</label><select id="studyActivity"><option value="">Non classificata</option><option value="theory">Teoria e richiamo</option><option value="practice">Esercizi e laboratorio</option><option value="exam">Simulazione d'esame</option></select>
@@ -125,12 +126,12 @@
       </details>
       <div id="studyPrerequisites"></div>
     </article>
-    <article class="card" id="scalettaCard" hidden>
+    <article data-glisse-surface="panel" class="card" id="scalettaCard" hidden>
       <div class="row"><h3 class="sp">Scaletta del blocco</h3><span id="stepCount" class="mute small"></span></div>
       <ol class="steps" id="steps"></ol>
       <p class="mute small steps-hint">○ da iniziare · ◐ in corso · ✓ fatto · ◑ parziale · ↺ da recuperare. Tocca un passo per il testo completo. L'esito del blocco si conferma con «Concludi».</p>
     </article>
-    <article class="card" id="detail" hidden>
+    <article data-glisse-surface="panel" class="card" id="detail" hidden>
       <details><summary>Criterio di completamento</summary><pre class="cons" id="dCrit"></pre></details>
       <details><summary>Consegna completa</summary><pre class="cons" id="dCons"></pre></details>
       <details><summary>Materiali</summary><div id="dMatList" class="small"></div><pre class="cons" id="dMat" hidden></pre><p><a id="dOpen" href="#" target="_blank" rel="noopener">Apri la cartella o il file su Drive</a> <span class="mute small">(il timer continua)</span></p></details>
@@ -145,17 +146,17 @@
     </article>
   </div>
   <div class="stack side">
-    <article class="card" id="nextCard"><h3>Adesso</h3><div id="nextBody" class="small">—</div></article>
-    <article class="card"><div class="row"><h3 class="sp" id="miniLbl">Oggi</h3><button class="btn ghost" id="goDay">Tutta la giornata</button></div>
+    <article data-glisse-surface="panel" class="card" id="nextCard"><h3>Adesso</h3><div id="nextBody" class="small">—</div></article>
+    <article data-glisse-surface="panel" class="card"><div class="row"><h3 class="sp" id="miniLbl">Oggi</h3><button class="btn ghost" id="goDay">Tutta la giornata</button></div>
       <div class="tl" id="tlMini" aria-hidden="true"></div><div class="tl-ax"><span>07</span><span>10</span><span>13</span><span>16</span><span>19</span><span>22</span></div>
       <div id="mini" class="small"></div></article>
-    <article class="card" id="stats"><h3>Bilancio del giorno</h3><div id="statBody" class="small">—</div></article>
+    <article data-glisse-surface="panel" class="card" id="stats"><h3>Bilancio del giorno</h3><div id="statBody" class="small">—</div></article>
   </div>
 </section>
 
 <!-- ================= GIORNO ================= -->
 <section class="view" id="v-giorno" role="tabpanel" aria-labelledby="t-giorno">
-  <article class="card">
+  <article data-glisse-surface="panel" class="card">
     <div class="daynav"><button class="btn" id="dPrev" aria-label="Giorno precedente">‹</button><strong id="dLabel">—</strong><button class="btn" id="dToday">Oggi</button><button class="btn" id="dNext" aria-label="Giorno successivo">›</button></div>
     <div class="tl" id="tlDay" aria-hidden="true"></div><div class="tl-ax"><span>07:00</span><span>10:00</span><span>13:00</span><span>16:00</span><span>19:00</span><span>23:30</span></div>
     <div id="dayKpi" class="kpis"></div>
@@ -166,7 +167,7 @@
 
 <!-- ================= SETTIMANA ================= -->
 <section class="view" id="v-settimana" role="tabpanel" aria-labelledby="t-settimana">
-  <article class="card learning-card" aria-labelledby="learningTitle">
+  <article data-glisse-surface="panel" class="card learning-card" aria-labelledby="learningTitle">
     <div class="row"><div class="sp"><span class="eyebrow">Quello che hai fatto davvero</span><h2 id="learningTitle">Il tuo ritmo</h2></div><button class="btn ghost" id="studyContext">Copia contesto per il tutor</button></div>
     <p class="small mute" id="learningInfo"></p><div id="learningKpis" class="kpis"></div>
     <div id="learningDays" class="learning-days" aria-label="Studio confermato negli ultimi 14 giorni"></div>
@@ -174,12 +175,12 @@
     <details><summary>Le fasce in cui studi</summary><div id="learningHeat" class="learning-heat"></div><p class="small mute">Minuti misurati per ora di Roma. I suggerimenti richiedono almeno 5 sessioni e 3 giorni; concentrazione ed energia sono autovalutazioni.</p></details>
     <details><summary>Pesi basati sui tempi reali</summary><div id="learningWeights"></div><p class="small mute">Una proposta richiede almeno 5 blocchi verificati su 3 giorni, contenuti invariati e tempo misurato. Le correzioni suggerite restano entro ±20% e richiedono approvazione.</p></details>
   </article>
-  <article class="card topic-card" aria-labelledby="topicTitle">
+  <article data-glisse-surface="panel" class="card topic-card" aria-labelledby="topicTitle">
     <div class="row"><h2 id="topicTitle" class="sp">Argomento per argomento</h2><select id="topicSubject" aria-label="Materia degli argomenti"><option value="">Tutte</option><option>MDP</option><option>BD</option><option>MN</option><option>OOP</option><option>RETI</option></select></div>
     <input id="topicSearch" type="search" placeholder="Cerca un argomento" aria-label="Cerca un argomento"><div id="topicList"></div>
     <p class="small mute">Copertura dichiarata, tempo misurato, fiducia e prove autonome restano separati. Se la consegna non distingue le unità, il dato è a livello di blocco. I minuti di blocchi con più argomenti restano non attribuiti finché scegli l'argomento.</p>
   </article>
-  <article class="card progress-card" aria-labelledby="prTitle">
+  <article data-glisse-surface="panel" class="card progress-card" aria-labelledby="prTitle">
     <div class="row"><div class="sp"><span class="eyebrow">Un passo alla volta</span><h2 id="prTitle">La tua preparazione</h2></div><select id="prSubject" aria-label="Materia per le percentuali"><option value="">Tutte le materie</option><option>MDP</option><option>BD</option><option>MN</option><option>OOP</option><option>RETI</option></select></div>
     <p class="small mute">Copertura del piano attivo basata sui completamenti dichiarati. Il timer, da solo, non completa le attività.</p>
     <div id="prMetrics" class="progress-grid"></div><details class="ui-glass-details"><summary>Qualità e limiti dei dati</summary><p id="prQuality" class="small mute"></p></details>
@@ -191,45 +192,45 @@
       <p>Gli esiti Focus valgono per la versione dei contenuti verificata, senza sommare duplicati o minuti del registro. Le checklist precedenti senza riferimento ai contenuti vanno riconfermate dalla scaletta. Queste percentuali descrivono il piano: non sono un voto, una probabilità di superamento o l'esito ufficiale dell'esame.</p>
     </div></details>
   </article>
-  <article class="card career-card" id="careerCard" aria-labelledby="crTitle">
+  <article data-glisse-surface="panel" class="card career-card" id="careerCard" aria-labelledby="crTitle">
     <div class="row"><div class="sp"><span class="eyebrow" id="crProg">Università di Bologna</span><h2 id="crTitle">La tua carriera</h2></div><button class="btn ghost" id="crAsk" type="button">Aggiorna</button></div>
     <p class="small career-fresh" id="crFresh" role="status"></p>
     <div id="crBody"></div>
     <details class="formula-details" id="crAllBox"><summary>Tutti gli insegnamenti</summary><div id="crAll" class="career-all"></div></details>
     <p class="small mute">Letti in sola lettura da AlmaEsami e Studenti Online tramite UniBoh sul tuo PC; nessuna iscrizione è automatica. Medie solo sui voti verbalizzati (30 e lode vale 30, idoneità escluse). Un dato non letto resta «non disponibile», mai zero.</p>
   </article>
-  <article class="card"><div class="row"><h2 class="sp" id="wkLbl">Settimana</h2><button class="btn" id="wPrev" aria-label="Settimana precedente">‹</button><button class="btn" id="wNext" aria-label="Settimana successiva">›</button></div>
+  <article data-glisse-surface="panel" class="card"><div class="row"><h2 class="sp" id="wkLbl">Settimana</h2><button class="btn" id="wPrev" aria-label="Settimana precedente">‹</button><button class="btn" id="wNext" aria-label="Settimana successiva">›</button></div>
     <div id="wkKpi" class="kpis"></div>
     <div class="days7" id="days7"></div>
     <div id="wkSubj" style="display:grid;gap:8px"></div>
     <p class="mute small">Barra piena: minuti registrati in PROGRAMMA o confermati in Focus (il valore più alto, senza sommarli). Il tempo da solo non prova la preparazione.</p>
   </article>
-  <article class="card"><h2>Analisi del piano</h2><p class="small mute" id="anInfo"></p>
+  <article data-glisse-surface="panel" class="card"><h2>Analisi del piano</h2><p class="small mute" id="anInfo"></p>
     <h3>Ore per materia</h3><div class="bars" id="anHours"></div><p class="small mute">Barra chiara: pianificato nel piano attivo · barra piena: svolto (massimo tra registro e Focus confermato, mai sommati).</p>
     <h3>Carico settimanale</h3><div class="wkbars" id="anWeeks"></div><details class="ui-glass-details"><summary>Legenda del carico settimanale</summary><p class="small mute" id="anLimit">Colonna: minuti pianificati per settimana (lunedì-domenica). In rosso le settimane oltre il limite del piano.</p></details>
     <details class="ui-glass-details"><summary><h3>Fattibilità e scenari</h3></summary><div id="anFeas" class="small"></div></details>
     <details class="ui-glass-details"><summary><h3>Esercizi, verifiche e simulazioni</h3></summary><div id="anEx" class="small"></div></details>
     <details class="ui-glass-details"><summary><h3>Stima del voto</h3></summary><div id="anGrade" class="small"></div></details></article>
-  <article class="card"><h3>Appelli</h3><p class="small mute exam-focus-note">5 esami in preparazione: MDP, BD, MN, OOP e RETI. Per OOP il <strong>12/02/2027</strong> è stato comunicato a lezione; orario e iscrizione da verificare su AlmaEsami.</p><div id="exams"></div></article>
-  <article class="card"><h3>Simula la media</h3><p class="small mute">Un'ipotesi personale: non cambia i voti di AlmaEsami.</p><label for="averageExam">Esame da sostenere</label><select id="averageExam"></select><label for="averageGrade">Voto ipotetico</label><input id="averageGrade" type="number" min="18" max="30" step="1" value="27"><p id="averageResult" role="status"></p></article>
+  <article data-glisse-surface="panel" class="card"><h3>Appelli</h3><p class="small mute exam-focus-note">5 esami in preparazione: MDP, BD, MN, OOP e RETI. Per OOP il <strong>12/02/2027</strong> è stato comunicato a lezione; orario e iscrizione da verificare su AlmaEsami.</p><div id="exams"></div></article>
+  <article data-glisse-surface="panel" class="card"><h3>Simula la media</h3><p class="small mute">Un'ipotesi personale: non cambia i voti di AlmaEsami.</p><label for="averageExam">Esame da sostenere</label><select id="averageExam"></select><label for="averageGrade">Voto ipotetico</label><input id="averageGrade" type="number" min="18" max="30" step="1" value="27"><p id="averageResult" role="status"></p></article>
 </section>
 
 <!-- ================= REGISTRO ================= -->
 <section class="view" id="v-registro" role="tabpanel" aria-labelledby="t-registro">
-  <article class="card"><div class="row"><h2 class="sp">Materiali</h2><select id="mFilter" aria-label="Materia" style="width:auto"><option value="">Tutte</option><option>MDP</option><option>BD</option><option>MN</option><option>OOP</option><option>RETI</option></select></div>
+  <article data-glisse-surface="panel" class="card"><div class="row"><h2 class="sp">Materiali</h2><select id="mFilter" aria-label="Materia" style="width:auto"><option value="">Tutte</option><option>MDP</option><option>BD</option><option>MN</option><option>OOP</option><option>RETI</option></select></div>
     <input id="mSearch" type="search" placeholder="Cerca file o argomento (es. normalizzazione, polimorfismo, lab)" aria-label="Cerca materiali">
     <div id="mList" class="small"></div></article>
-  <article class="card"><h2>Ripassi di oggi</h2><p class="small mute">Errori registrati da rifare a intervalli crescenti (1, 3, 7, 14, 30 giorni). Rispondi prima di guardare la correzione.</p><div id="rvList" class="small"></div><p class="small"><a href="ripasso/">Apri il Ripasso rapido</a>: domande sugli argomenti che tornano più spesso agli esami, con correzione delle risposte aperte.</p></article>
-  <article class="card"><h2>Simulazioni d'esame</h2>
+  <article data-glisse-surface="panel" class="card"><h2>Ripassi di oggi</h2><p class="small mute">Errori registrati da rifare a intervalli crescenti (1, 3, 7, 14, 30 giorni). Rispondi prima di guardare la correzione.</p><div id="rvList" class="small"></div><p class="small"><a href="ripasso/">Apri il Ripasso rapido</a>: domande sugli argomenti che tornano più spesso agli esami, con correzione delle risposte aperte.</p></article>
+  <article data-glisse-surface="panel" class="card"><h2>Simulazioni d'esame</h2>
     <div class="row"><select id="smMat" aria-label="Materia" style="width:auto"><option>MDP</option><option>BD</option><option>MN</option><option>OOP</option><option>RETI</option></select><input id="smName" type="text" placeholder="Prova (es. Giugno 2024)" class="sp"></div>
     <div class="row"><input id="smScore" type="number" step="0.5" placeholder="Punti" style="width:90px"><input id="smMax" type="number" value="30" style="width:80px" aria-label="Punteggio massimo"><input id="smMin" type="number" placeholder="Minuti" style="width:90px"><input id="smErr" type="text" placeholder="Errori principali" class="sp"></div>
     <div class="row"><button class="btn" id="bSim">Registra simulazione</button></div>
     <div id="smList" class="small"></div></article>
-  <article class="card"><div class="row"><h2 class="sp">Errori registrati</h2><select id="eFilter" aria-label="Filtra per materia" style="width:auto"><option value="">Tutte le materie</option><option>MDP</option><option>BD</option><option>MN</option><option>OOP</option><option>RETI</option></select></div>
+  <article data-glisse-surface="panel" class="card"><div class="row"><h2 class="sp">Errori registrati</h2><select id="eFilter" aria-label="Filtra per materia" style="width:auto"><option value="">Tutte le materie</option><option>MDP</option><option>BD</option><option>MN</option><option>OOP</option><option>RETI</option></select></div>
     <input id="eSearch" type="search" placeholder="Cerca negli errori" aria-label="Cerca negli errori">
     <div id="allErr" class="small"></div></article>
-  <article class="card"><h3>Sessioni confermate</h3><div id="runList" class="small"></div></article>
-  <article class="card"><h3>Backup ed esportazione</h3>
+  <article data-glisse-surface="panel" class="card"><h3>Sessioni confermate</h3><div id="runList" class="small"></div></article>
+  <article data-glisse-surface="panel" class="card"><h3>Backup ed esportazione</h3>
     <div class="row"><button class="btn" id="bExport">Genera JSON</button><button class="btn" id="bCopy">Copia</button></div>
     <textarea id="expTxt" rows="4" readonly aria-label="Dati esportati"></textarea>
     <div class="row"><button class="btn" id="bPlanOff">Scarica il piano per la versione offline</button></div>
@@ -238,24 +239,24 @@
 
 <!-- ================= PIANO (tutor e ridistribuzione) ================= -->
 <section class="view" id="v-piano" role="tabpanel" aria-labelledby="t-piano">
-  <article class="card"><span class="eyebrow">Il piano resta il riferimento</span><h2>Il tuo piano, aggiornato</h2><details class="ui-glass-details"><summary>Regole e quote del piano</summary><div id="planRules" class="small"></div></details><p class="small mute">Il piano cambia solo con una proposta che approvi tu.</p><button class="btn" id="pDraft">Prepara richiesta di recupero</button><p class="small mute">Somma i minuti mancanti dei blocchi passati e prepara la richiesta qui sotto: puoi modificarla prima di inviarla.</p></article>
-  <article class="card"><div class="row"><h2 class="sp">Tutor e ridistribuzione</h2><button class="btn" id="pReload">Aggiorna</button></div>
+  <article data-glisse-surface="panel" class="card"><span class="eyebrow">Il piano resta il riferimento</span><h2>Il tuo piano, aggiornato</h2><details class="ui-glass-details"><summary>Regole e quote del piano</summary><div id="planRules" class="small"></div></details><p class="small mute">Il piano cambia solo con una proposta che approvi tu.</p><button class="btn" id="pDraft">Prepara richiesta di recupero</button><p class="small mute">Somma i minuti mancanti dei blocchi passati e prepara la richiesta qui sotto: puoi modificarla prima di inviarla.</p></article>
+  <article data-glisse-surface="panel" class="card"><div class="row"><h2 class="sp">Tutor e ridistribuzione</h2><button class="btn" id="pReload">Aggiorna</button></div>
     <details class="ui-glass-details"><summary>Come arrivano le proposte</summary><p class="small mute" id="pInfo">Proposte e domande del tutor. Con «Approva» la modifica entra nel piano entro un'ora, se rispetta pasti, pause e limiti.</p></details>
     <div id="pNotes"></div></article>
-  <article class="card"><h3>Domande del tutor</h3><div id="pQ"></div></article>
-  <article class="card"><h3>Proposte da approvare</h3><div id="pProp"></div></article>
-  <article class="card"><h3>Chiedi una ridistribuzione</h3>
+  <article data-glisse-surface="panel" class="card"><h3>Domande del tutor</h3><div id="pQ"></div></article>
+  <article data-glisse-surface="panel" class="card"><h3>Proposte da approvare</h3><div id="pProp"></div></article>
+  <article data-glisse-surface="panel" class="card"><h3>Chiedi una ridistribuzione</h3>
     <div class="chips" id="pChips"><button class="chipbtn">Oggi ho iniziato in ritardo</button><button class="chipbtn">Sono indietro su una materia</button><button class="chipbtn">Domani ho meno tempo</button><button class="chipbtn">Blocco troppo lungo o stanchezza</button><button class="chipbtn">Argomento più difficile del previsto</button><button class="chipbtn">Vorrei un giorno più leggero</button></div>
     <label for="pReq">Cosa è successo e cosa ti serve (orari, materia, blocchi)</label><textarea id="pReq" rows="3"></textarea>
     <div class="row"><button class="btn primary" id="pSend">Invia al tutor</button></div>
     <p class="small mute">Il tutor risponde con proposte da approvare qui sopra. Inviare una richiesta non cambia il piano.</p></article>
-  <article class="card"><h3>Storico</h3><div id="pHist" class="small"></div></article>
+  <article data-glisse-surface="panel" class="card"><h3>Storico</h3><div id="pHist" class="small"></div></article>
 </section>
 
 <!-- ================= IMPOSTAZIONI ================= -->
 <section class="view" id="v-impostazioni" role="tabpanel" aria-labelledby="t-impostazioni">
-  <article class="card"><details><summary>Salute del sistema</summary><div id="systemHealth"></div><p class="small mute">Ogni stato deriva dall'ultima evidenza disponibile. Un processo senza data verificata resta «da verificare».</p></details></article>
-  <article class="card"><h2>Timer</h2>
+  <article data-glisse-surface="panel" class="card"><details><summary>Salute del sistema</summary><div id="systemHealth"></div><p class="small mute">Ogni stato deriva dall'ultima evidenza disponibile. Un processo senza data verificata resta «da verificare».</p></details></article>
+  <article data-glisse-surface="panel" class="card"><h2>Timer</h2>
     <div class="row"><div class="sp"><label for="sWork">Durata studio (min)</label><input id="sWork" type="number" min="10" max="120"></div><div class="sp"><label for="sBreak">Pausa (min)</label><input id="sBreak" type="number" min="3" max="30"></div></div>
     <label><input id="sAuto" type="checkbox"> Pausa automatica allo scadere</label>
     <label><input id="sResume" type="checkbox"> Ripresa automatica dopo la pausa</label>
@@ -272,7 +273,8 @@
     <div class="row"><button class="btn" id="bTest">Prova il suono</button><button class="btn" id="bNotif">Attiva notifiche</button></div>
     <p class="small mute">Gli avvisi suonano solo con la pagina aperta. Se il telefono sospende la pagina, al ritorno il timer si ricalcola dagli orari reali, ma l'avviso perso non suona.</p>
   </article>
-  <article class="card"><h2>Aspetto</h2>
+  <article data-glisse-surface="panel" class="card"><h2>Aspetto</h2>
+    <p class="small mute">Glisse è lo stile predefinito per Focus, Configurazione e Ripasso.</p>
     <label for="sAtmosphere">Atmosfera</label><select id="sAtmosphere"><option value="cozy">Studio accogliente</option><option value="essential">Essenziale</option></select>
     <label for="sMotion">Movimento</label><select id="sMotion"><option value="elastic">Elastico</option><option value="soft">Morbido</option></select>
     <label for="sGlass">Vetro</label><div class="glass-slider"><span aria-hidden="true">Trasparente</span><input id="sGlass" type="range" min="0" max="100" step="5" aria-describedby="sGlassHelp"><span aria-hidden="true">Colorato</span></div>
@@ -283,7 +285,7 @@
     <label><input id="sRm" type="checkbox"> Riduci le animazioni</label>
     <p class="small mute" id="platInfo"></p>
   </article>
-  <article class="card"><h2>Aggiungi alla schermata Home</h2>
+  <article data-glisse-surface="panel" class="card"><h2>Aggiungi alla schermata Home</h2>
     <button type="button" class="btn ui-glass-guide-open" popovertarget="ui-glass-install"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg><span>Istruzioni per il tuo dispositivo</span></button>
     <div id="ui-glass-install" class="ui-glass-dialog" popover="auto" role="dialog" aria-labelledby="ui-glass-install-title">
       <div class="ui-glass-dialog-head"><h2 id="ui-glass-install-title">Installa Focus</h2><button type="button" class="btn ui-glass-close" popovertarget="ui-glass-install" popovertargetaction="hide" aria-label="Chiudi istruzioni" autofocus><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
@@ -336,7 +338,7 @@
   <h2 id="mrT">Scrivi nel registro PROGRAMMA</h2><p class="small" id="mrInfo"></p>
   <div class="row"><button class="btn primary" id="mrOk">Scrivi</button><button class="btn" id="mrNo">Annulla</button></div>
 </div></div>
-<div id="island" role="group" aria-label="Timer in corso"><button id="isGo" aria-label="Torna al timer"><span class="dot"></span><span id="isPh">Studio</span><span id="isT">00:00</span></button><button id="isPause" aria-label="Pausa">❚❚</button></div>
+<div id="island" data-glisse-surface="lens" role="group" aria-label="Timer in corso"><button id="isGo" aria-label="Torna al timer"><span class="dot"></span><span id="isPh">Studio</span><span id="isT">00:00</span></button><button id="isPause" aria-label="Pausa">❚❚</button></div>
 <div id="toasts" aria-live="polite"></div>
 <div id="standby" role="dialog" aria-label="Modalità StandBy">
   <div id="sbGrid">

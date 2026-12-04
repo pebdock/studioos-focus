@@ -231,9 +231,9 @@ body.oled{background:#000;color:#f2f2f2}body.oled .top,body.oled #tabbar,body.ol
 
 /* Responsive layout. */
 .ui-glass-setup{user-select:text}
-.ui-glass-setup main{max-width:620px;margin:clamp(28px,8vh,96px) auto;padding:32px;border:1px solid var(--line);border-radius:var(--radius-outer);background:var(--surface-card);box-shadow:var(--soft-shadow)}
-.ui-glass-setup h1{font-size:1.7rem;margin-bottom:18px}.ui-glass-setup p{margin-block:12px;line-height:1.6}.ui-glass-setup .m{color:var(--mute);font-size:var(--font-13)}.ui-glass-setup #msg.bad{color:var(--bad)}
-.ui-glass-setup #pick{margin-block:10px}.ui-glass-setup a.b{margin-top:16px}.ui-glass-setup code{overflow-wrap:anywhere;font-size:.86em}
+.ui-glass-setup main{max-width:620px;gap:var(--space-12);margin:clamp(28px,8vh,96px) auto;padding:clamp(18px,5vw,36px);border:1px solid var(--line);border-radius:var(--radius-outer);background:var(--surface-card);box-shadow:var(--soft-shadow)}
+.ui-glass-setup h1{font-size:1.7rem}.ui-glass-setup p{margin:0;line-height:1.6}.ui-glass-setup .m{color:var(--mute);font-size:var(--font-13)}.ui-glass-setup #msg.bad{color:var(--bad)}
+.ui-glass-setup code{overflow-wrap:anywhere;font-size:.86em}
 
 @media(width >=980px){#v-focus.on{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}#v-focus>.side{position:sticky;top:28px}#v-impostazioni.on,#v-settimana.on{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}#v-settimana>.card:first-of-type,#v-settimana>.card:has(#wkKpi){grid-column:1/-1}#pwaCard{grid-row:span 3}}
 
@@ -297,47 +297,6 @@ body.rm .view.on,body.rm .sheet.on,body.rm .rel-dialog[open] .rel-card{animation
   .glass :is(#tabbar,#island,.lg-seg,#lgStatus,.top .ui-glass-guide-open,.top .chips.lg-popover,.sheet>div,.rel-card,.ui-glass-dialog,#focusCard,.top,.sess,.pill){background:Canvas;color:CanvasText;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
   .glass :is(#tabbar,#island,#focusCard,.top,.sheet>div,.rel-card,.ui-glass-dialog)::before{display:none}
   #tabInd,.lg-seg-ind{background:Highlight;border:1px solid Highlight}.tab[aria-selected="true"]{color:Highlight;outline:2px solid Highlight}
-}
-
-/* Glisse paints these surfaces inside the existing native control containers. */
-.focus-glisse.lg-glass {
-  display: none;
-}
-
-@media not ((prefers-reduced-transparency: reduce) or (prefers-contrast: more) or (forced-colors: active)) {
-  .glass body:not(.oled) :is(.top, #focusCard, #tabbar, #island.on):not(.ui-glass-offscreen):has(> .focus-glisse) {
-    isolation: isolate;
-    background: transparent;
-    box-shadow: var(--glass-shadow);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-
-  .glass body:not(.oled) :is(.top, #focusCard, #tabbar, #island.on):not(.ui-glass-offscreen):has(> .focus-glisse)::before {
-    content: none;
-  }
-
-  .glass body:not(.oled) :is(.top, #focusCard, #tabbar, #island.on):not(.ui-glass-offscreen) > .focus-glisse.lg-glass {
-    display: block;
-    position: absolute;
-    z-index: -1;
-    inset: 0;
-    border-radius: inherit;
-    corner-shape: inherit;
-    pointer-events: none;
-
-    --lg-glass: var(--glass-material-bg, var(--glass-bg));
-    --lg-blur: var(--glass-blur);
-    --lg-gain: var(--glass-brightness);
-    --lg-saturate: var(--glass-saturation);
-    --lg-edge: var(--glass-border);
-    --lg-rim-shine: .42;
-    --lg-glass-bend: .65;
-  }
-
-  .glass[data-lg-phase="work"] .focus-glisse {
-    background-image: none;
-  }
 }
 
 /* Five-exam presentation only. Do not mutate plan data, timer state or exam APIs.
