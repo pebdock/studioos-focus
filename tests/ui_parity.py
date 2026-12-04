@@ -38,6 +38,8 @@ APPROVED_CACHE_ASSETS = {
 # Exact reviewed Git blob pairs for UI-only changes.
 # Any future change to these scripts needs a new review; runtime logic remains protected.
 FIVE_EXAMS_UI_BLOBS = {
+    # Exact reviewed presentation-only Glisse adapter; future changes still fail closed.
+    "ui-glass-glisse.js": ("375d7d9995ae9ac0d98dc26420ac5ea712d020f5", "187dbab520ea9a0676b69e3cd54561aa806a4c47"),
     "app.js": ("6dfd0e0f410c26f234c13abb9647b4cf7ecae657", "3194d53254182d6d9282be4f2182b295248ce456"),
     "learning-ui.js": ("0fc061a0d4eaf9fdee6c248178b3aac677453dcc", "be355196165c041b5911066d07fee4bc59ac077e"),
     "prerequisites.js": ("f5be6d859eaa796dabceb180d416bc50b6d819b2", "94886f2227c1bc6fdbc59956bac01150d300314e"),
@@ -243,7 +245,7 @@ def main():
 
     # A new visual-only module must not create a second application data path.
     # New test scripts are deliberately outside this check.
-    added_scripts = [p for p in ROOT.glob("*.js") if p.name not in paths]
+    added_scripts = [p for p in ROOT.glob("*.js") if p.name not in paths or p.name == "ui-glass-glisse.js"]
     for path in added_scripts:
         if path.name not in {"ui-glass-effects.js", "ui-glass-glisse.js"}:
             errors.append(f"New production script is not an approved aesthetic asset: {path.name}")
