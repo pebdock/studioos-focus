@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="it" data-glisse-app="ripasso">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -15,13 +15,15 @@
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <link rel="stylesheet" href="../tokens.css">
 <link rel="stylesheet" href="ripasso.css">
+<link rel="stylesheet" href="../glisse.css">
 <script src="core.js" defer></script>
 <script src="gen.js" defer></script>
 <script src="bank.js" defer></script>
 <script src="app.js" defer></script>
+<script type="module" src="../ui-glass-glisse.js"></script>
 </head>
 <body>
-<header class="rp-top">
+<header class="rp-top" data-glisse-surface="chrome">
   <a class="rp-back" href="../">‹ Focus</a>
   <h1>Ripasso</h1>
   <span class="rp-sp"></span>
@@ -30,10 +32,12 @@
 <main class="rp-main">
   <section id="rpHome">
     <div class="rp-exams" id="rpExams" aria-label="Giorni agli esami"></div>
-    <div class="rp-card rp-suggest" id="rpSuggest"></div>
+    <div class="rp-material" data-glisse-surface="panel">
+      <div class="rp-card rp-suggest" id="rpSuggest"></div>
+    </div>
     <h2 class="rp-h">Scegli come ripassare</h2>
     <div class="rp-modes" id="rpModes"></div>
-    <div class="rp-card">
+    <div class="rp-card" data-glisse-surface="panel">
       <label class="rp-lbl" for="rpBlock">Blocco per «Fine blocco»</label>
       <select id="rpBlock" class="rp-input"></select>
     </div>
@@ -48,11 +52,13 @@
   </section>
   <section id="rpRun" hidden>
     <div class="rp-runbar"><button class="rp-ghost" type="button" data-act="quit">Chiudi</button></div>
-    <article id="rpCard" class="rp-card rp-run"></article>
+    <div class="rp-material" data-glisse-surface="panel">
+      <article id="rpCard" class="rp-card rp-run"></article>
+    </div>
     <p class="rp-hint rp-keys">Da tastiera: spazio mostra o va avanti · 1-2-3 valutano la scheda · A-D scelgono · Ctrl+Invio corregge la risposta aperta.</p>
   </section>
-  <section id="rpEnd" hidden></section>
-  <section id="rpStats" hidden></section>
+  <div class="rp-results" data-glisse-surface="panel"><section id="rpEnd" hidden></section></div>
+  <div class="rp-results" data-glisse-surface="panel"><section id="rpStats" hidden></section></div>
 </main>
 <div id="rpToast" class="rp-toast" role="status" aria-live="polite" hidden></div>
 </body>

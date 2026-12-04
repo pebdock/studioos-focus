@@ -219,11 +219,28 @@ body.oled{background:#000;color:#f2f2f2}body.oled .top,body.oled #tabbar,body.ol
 /* Keep the applicable study controls together above the dock on phones. */
 @media(width <=979px){#focusCard>.controls:not(.minor):has(#bPause:not([hidden])){grid-template-columns:repeat(3,minmax(0,1fr))}#focusCard>.controls:not(.minor)>#bDone:not([hidden]){grid-column:auto}#focusCard>.controls:not(.minor):has(#bPause:not([hidden]))>.btn{padding-inline:6px;font-size:var(--font-13)}#focusCard>.controls>#bExt:not([hidden]){grid-column:1/-1}body:has(#v-focus.on #bPause:not([hidden])) #toasts{top:max(16px,env(safe-area-inset-top));bottom:auto}}
 
+@media (width <= 979px) {
+  #focusCard > .controls:not(.minor):has(#bPause:not([hidden])):has(#bPhone:not([hidden])) {
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.05fr) minmax(0, 1.1fr) minmax(0, 1.05fr);
+  }
+
+  #focusCard > .controls #bPhone {
+    white-space: normal;
+  }
+}
+
+@media (width <= 450px) and (height <= 860px) and (orientation: portrait) {
+  #focusCard:has(#bPause:not([hidden])) .ring-wrap {
+    width: min(100%, 152px, 23svh);
+    margin-block: 0;
+  }
+}
+
 /* Responsive layout. */
 .ui-glass-setup{user-select:text}
-.ui-glass-setup main{max-width:620px;margin:clamp(28px,8vh,96px) auto;padding:32px;border:1px solid var(--line);border-radius:var(--radius-outer);background:var(--surface-card);box-shadow:var(--soft-shadow)}
-.ui-glass-setup h1{font-size:1.7rem;margin-bottom:18px}.ui-glass-setup p{margin-block:12px;line-height:1.6}.ui-glass-setup .m{color:var(--mute);font-size:var(--font-13)}.ui-glass-setup #msg.bad{color:var(--bad)}
-.ui-glass-setup #pick{margin-block:10px}.ui-glass-setup a.b{margin-top:16px}.ui-glass-setup code{overflow-wrap:anywhere;font-size:.86em}
+.ui-glass-setup main{max-width:620px;gap:var(--space-12);margin:clamp(28px,8vh,96px) auto;padding:clamp(18px,5vw,36px);border:1px solid var(--line);border-radius:var(--radius-outer);background:var(--surface-card);box-shadow:var(--soft-shadow)}
+.ui-glass-setup h1{font-size:1.7rem}.ui-glass-setup p{margin:0;line-height:1.6}.ui-glass-setup .m{color:var(--mute);font-size:var(--font-13)}.ui-glass-setup #msg.bad{color:var(--bad)}
+.ui-glass-setup code{overflow-wrap:anywhere;font-size:.86em}
 
 @media(width >=980px){#v-focus.on{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}#v-focus>.side{position:sticky;top:28px}#v-impostazioni.on,#v-settimana.on{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}#v-settimana>.card:first-of-type,#v-settimana>.card:has(#wkKpi){grid-column:1/-1}#pwaCard{grid-row:span 3}}
 

@@ -47,7 +47,7 @@ const reviewedFiveExamsUI = {
  'prerequisites.js':['f5be6d859eaa796dabceb180d416bc50b6d819b2','94886f2227c1bc6fdbc59956bac01150d300314e']
 };
 function gitBlobHash(buf){return crypto.createHash('sha1').update('blob '+buf.length+'\0').update(buf).digest('hex')}
-for(const name of Object.keys(beforeBuild.files).filter(name=>name.endsWith('.js')&&name!=='sw.js')){
+for(const name of Object.keys(beforeBuild.files).filter(name=>name.endsWith('.js')&&!['sw.js','ripasso/sw.js'].includes(name))){
  const candidate=fs.readFileSync(name),original=fs.readFileSync(path.join(baseline,name));
  const approved=reviewedFiveExamsUI[name],exactVisual=approved&&gitBlobHash(original)===approved[0]&&gitBlobHash(candidate)===approved[1];
  check(candidate.equals(original)||(name==='liquid.js'&&lensMapOnly(original.toString(),candidate.toString()))||exactVisual,'protected runtime: '+name+' (unchanged or exact reviewed display-only patch)');
@@ -57,11 +57,34 @@ const cacheVersion=/^const VERSION = "studioos-focus-([0-9]{12})";$/m;
 check(cacheVersion.test(sw)&&cacheVersion.test(oldSw),'worker cache identifiers are explicit build versions');
 const corePattern=/^const CORE = (\[[\s\S]*?\]);$/m;
 const originalCore=JSON.parse(corePattern.exec(oldSw)[1]),candidateCore=JSON.parse(corePattern.exec(sw)[1]);
-const approvedCosmeticAssets=new Set(['./tokens.css','./ui-glass-effects.js']);
+const glisseAssets = ['glisse.css', 'ui-glass-glisse.js', 'vendor/glisse.js'];
+const hasGlisse = glisseAssets.some(name => candidateCore.includes('./' + name) || Object.hasOwn(build.files, name));
+const approvedCosmeticAssets=new Set(['./tokens.css','./ui-glass-effects.js',...glisseAssets.map(name => './' + name)]);
 const additions=candidateCore.filter(name=>!originalCore.includes(name));
 const cacheAssetsSafe=new Set(candidateCore).size===candidateCore.length&&additions.every(name=>approvedCosmeticAssets.has(name))&&JSON.stringify(candidateCore.filter(name=>originalCore.includes(name)))===JSON.stringify(originalCore);
 const workerHandlers=source=>source.replace(cacheVersion,'const VERSION = "CACHE_VERSION";').replace(corePattern,'const CORE = APPROVED_ASSETS;');
 check(cacheAssetsSafe&&workerHandlers(sw)===workerHandlers(oldSw),'worker handlers and existing cache assets unchanged; only version and approved aesthetic assets may differ');
+if (hasGlisse) {
+ for (const name of glisseAssets) {
+  check(candidateCore.includes('./' + name) && Object.hasOwn(build.files, name), 'Glisse asset is versioned and cached: ' + name);
+ }
+}
+const ripassoVersion = /^const VERSION = "studioos-ripasso-([0-9]{12})";$/m;
+const ripassoWorker = fs.readFileSync('ripasso/sw.js', 'utf8');
+const priorRipassoWorker = fs.readFileSync(path.join(baseline, 'ripasso/sw.js'), 'utf8');
+const ripassoCore = JSON.parse(corePattern.exec(ripassoWorker)[1]);
+const priorRipassoCore = JSON.parse(corePattern.exec(priorRipassoWorker)[1]);
+const ripassoAdditions = ripassoCore.filter(name => !priorRipassoCore.includes(name));
+const ripassoHandlers = source => source.replace(ripassoVersion, '').replace(corePattern, '');
+check(ripassoHandlers(ripassoWorker) === ripassoHandlers(priorRipassoWorker) &&
+ new Set(ripassoCore).size === ripassoCore.length &&
+ JSON.stringify(ripassoCore.filter(name => priorRipassoCore.includes(name))) === JSON.stringify(priorRipassoCore) &&
+ ripassoAdditions.every(name => glisseAssets.some(asset => name === '../' + asset)),
+ 'Ripasso keeps its worker handlers and existing cache entries');
+if (hasGlisse) {
+ check(glisseAssets.every(name => ripassoCore.includes('../' + name)), 'Ripasso precaches all shared Glisse assets');
+ check(ripassoVersion.exec(ripassoWorker)?.[1] === build.build, 'Ripasso cache version matches the shared build');
+}
 const release=fs.readFileSync('release.js','utf8'),oldRelease=fs.readFileSync(path.join(baseline,'release.js'),'utf8');
 check(release===oldRelease,'release source unchanged');
 const releaseVersion=/const VERSION="([^"]+)"/.exec(release)?.[1];
@@ -93,6 +116,12 @@ async function seed(page,theme){
   d.getElementById('dMatList').innerHTML=fixture.mats;
  },{fixture,theme});
 }
+async function completeStartChecklist(page) {
+ const checklist = page.getByRole('dialog', { name: 'Prima di partire' });
+ if (!await checklist.isVisible()) return;
+ for (const checkbox of await checklist.getByRole('checkbox').all()) await checkbox.check();
+ await checklist.getByRole('button', { name: 'Avvia', exact: true }).click();
+}
 async function timerSmoke(browser,origin){
  const summaries=[];
  for(const variant of ['before','after']){
@@ -113,6 +142,7 @@ async function timerSmoke(browser,origin){
    await page.goto(origin+'/'+variant+'/?norel#focus',{waitUntil:'load'});
    await page.waitForFunction(()=>window.STUDIOOS_STUDY?.snapshot().blocks.some(b=>b.id==='R20-9001')&&!document.getElementById('bStudy').disabled);
    await page.locator('#bStudy').click();
+   await completeStartChecklist(page);
    await page.waitForFunction(()=>window.STUDIOOS_STUDY.current().run?.phase==='work');
    const first=await page.evaluate(()=>({run:window.STUDIOOS_STUDY.current().run,timer:document.getElementById('timer').textContent}));
    check(first.run.blockId==='R20-9001'&&first.run.plannedMin===90,'functional '+variant+': starts cached plan block');
@@ -201,24 +231,46 @@ async function glassMaterial(page,engine,width,theme){
   const color=value=>{ctx.clearRect(0,0,1,1);ctx.fillStyle=value;ctx.fillRect(0,0,1,1);return [...ctx.getImageData(0,0,1,1).data].map((v,i)=>i===3?v/255:v)};
   const luminance=rgb=>{const v=rgb.map(c=>c/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4);return v[0]*.2126+v[1]*.7152+v[2]*.0722};
   const contrast=(foreground,background)=>{const [a,b]=[luminance(foreground),luminance(background)].sort((a,b)=>a-b);return (b+.05)/(a+.05)};
-  const inspect=(el,text=el)=>{const style=getComputedStyle(el),rgba=color(style.backgroundColor),fg=color(getComputedStyle(text).color).slice(0,3);
-   return {alpha:rgba[3],blur:style.backdropFilter||style.webkitBackdropFilter,opacity:style.opacity,worstContrast:Math.min(...[0,255].map(base=>contrast(fg,rgba.slice(0,3).map(c=>c*rgba[3]+base*(1-rgba[3])))))};};
+  const inspect = (el, text = el) => {
+   const hostStyle = getComputedStyle(el);
+   const layer = el.querySelector(':scope > .focus-glisse');
+   const layerStyle = layer && getComputedStyle(layer);
+   const glass = Boolean(layerStyle && layerStyle.display !== 'none');
+   const style = glass ? layerStyle : hostStyle;
+   const rgba = color(style.backgroundColor);
+   const fg = color(getComputedStyle(text).color).slice(0, 3);
+   return {
+    alpha: rgba[3],
+    blur: style.backdropFilter || style.webkitBackdropFilter,
+    opacity: hostStyle.opacity,
+    glass,
+    worstContrast: Math.min(...[0, 255].map(base => contrast(fg, rgba.slice(0, 3).map(c => c * rgba[3] + base * (1 - rgba[3])))))
+   };
+  };
   const dock=document.getElementById('tabbar'),guide=document.getElementById('ui-glass-guide');
-  return {dock:inspect(dock,dock.querySelector('.tab[aria-selected=false]')),button:inspect(document.querySelector('.top .ui-glass-guide-open')),panel:inspect(guide,guide.querySelector('.small.mute')),focus:inspect(document.getElementById('focusCard'),document.getElementById('fTitle')),cardsOpaque:[...document.querySelectorAll('.card:not(#focusCard)')].every(el=>color(getComputedStyle(el).backgroundColor)[3]===1)};
+  const cards = [...document.querySelectorAll('.card:not(#focusCard)')].map(el => inspect(el));
+  return {dock:inspect(dock,dock.querySelector('.tab[aria-selected=false]')),button:inspect(document.querySelector('.top .ui-glass-guide-open')),panel:inspect(guide,guide.querySelector('.small.mute')),focus:inspect(document.getElementById('focusCard'),document.getElementById('fTitle')),cardsReadable:cards.every(card => card.alpha >= .83 && card.opacity === '1' && card.worstContrast >= 4.5)};
  });
  const visibleFocusSnapshot=async()=>{
   await page.locator('#t-focus').click();await page.locator('#focusCard').scrollIntoViewIfNeeded();
   await page.waitForFunction(()=>!document.getElementById('focusCard').classList.contains('ui-glass-offscreen'));
+  if (hasGlisse) {
+   await page.waitForFunction(() => ['#tabbar', '#focusCard'].every(selector => {
+    const glass = document.querySelector(selector + ' > .focus-glisse');
+    return glass && getComputedStyle(glass).display !== 'none';
+   }));
+  }
   const sample=await snapshot();await page.locator('#t-impostazioni').click();return sample;
  };
  await page.locator('#t-impostazioni').click();
  await page.locator('#sLook + .lg-seg button[data-v="glass"]').click();
  for(const value of ['0','50','100']){
   await slider.fill(value);const sample=await visibleFocusSnapshot();item.samples.push({value,...sample});
+  if (hasGlisse) extraCheck(sample.dock.glass && sample.focus.glass, 'glass: Glisse renders the dock and focus card');
   check(sample.dock.blur.includes('blur('),'glass: floating controls blur the backdrop');
   check(sample.dock.opacity==='1'&&sample.dock.worstContrast>=4.5,'glass: text remains opaque and readable over black or white content');
   check(Math.abs(sample.button.alpha-sample.dock.alpha)<.01&&sample.button.blur.includes('blur('),'glass: header guide and dock use consistent material');
-  check(sample.cardsOpaque&&sample.focus.alpha<1&&sample.focus.alpha>0&&sample.focus.blur.includes('blur(')&&sample.focus.opacity==='1'&&sample.focus.worstContrast>=4.5,'glass: approved focus card uses readable glass; all other content cards stay opaque');
+  check(sample.cardsReadable&&sample.focus.alpha<1&&sample.focus.alpha>0&&sample.focus.blur.includes('blur(')&&sample.focus.opacity==='1'&&sample.focus.worstContrast>=4.5,'glass: focus and reading panels retain readable, dense materials');
  }
  const alphas=item.samples.map(x=>x.dock.alpha);
  check(alphas[0]<alphas[1]&&alphas[1]<alphas[2]&&alphas[2]-alphas[0]>=.20,'glass: slider produces a meaningful increasing tint range');
@@ -256,6 +308,8 @@ async function touchTimer(browser,origin,engine,theme){
  const item={engine,theme,viewport:'375x812',targets:[],ok:false};
  const context=await browser.newContext({viewport:{width:375,height:812},colorScheme:theme,hasTouch:true,isMobile:true,serviceWorkers:'block'});
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(String(e)));
+ // Exercise the final-cycle message, whose extra line sits above the phone controls.
+ await page.clock.install({time:new Date('2026-12-04T22:41:00Z')});
  await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
  await context.addInitScript(({theme})=>{
   if(localStorage.getItem('focus-touch-test-seeded'))return;
@@ -278,7 +332,7 @@ async function touchTimer(browser,origin,engine,theme){
  try{
   await page.goto(origin+'/after/?norel#focus',{waitUntil:'load'});
   await page.waitForFunction(()=>window.STUDIOOS_STUDY?.snapshot().blocks.some(b=>b.id==='R20-9001')&&!document.getElementById('bStudy').disabled);
-  await hit('bStudy','Inizia a studiare');await page.locator('#bStudy').tap();await phase('work');
+  await hit('bStudy','Inizia a studiare');await page.locator('#bStudy').tap();await completeStartChecklist(page);await phase('work');
   const first=await page.evaluate(()=>window.STUDIOOS_STUDY.current().run.runId);
   await hit('bPause','Pausa');await hit('bDone','Concludi durante lo studio');
   await page.locator('#bPause').tap();await phase('paused');
@@ -320,6 +374,14 @@ async function touchTimer(browser,origin,engine,theme){
 async function informationParity(browser,origin){
  const context=await browser.newContext({viewport:{width:375,height:812},serviceWorkers:'block'}),page=await context.newPage();
  await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+ const examFeed = fs.readFileSync(path.join(baseline, 'appelli.json'), 'utf8');
+ const exams = JSON.parse(examFeed);
+ await context.route('**/appelli.json*', route => route.fulfill({contentType:'application/json', body:examFeed}));
+ const waitForExamFeed = () => page.waitForFunction(feed => {
+  const career = window.STUDIOOS_CAREER;
+  const summary = career?.mergeCloud(null, feed);
+  return career && document.getElementById('exams').textContent.includes(career.appelliStatus(summary).label);
+ }, exams);
  const collect=()=>page.evaluate(()=>{
   const normalize=s=>s.replace(/\s+/g,' ').trim(),walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),texts=[];
   while(walker.nextNode()){
@@ -330,8 +392,9 @@ async function informationParity(browser,origin){
   return [...new Set(texts)].sort();
  });
  try{
-  await page.goto(origin+'/before/?norel#focus',{waitUntil:'load'});await page.waitForFunction(()=>window.STUDIOOS_SECTIONS);await seed(page,'light');const before=await collect();
+  await page.goto(origin+'/before/?norel#focus',{waitUntil:'load'});await page.waitForFunction(()=>window.STUDIOOS_SECTIONS);await seed(page,'light');await waitForExamFeed();const before=await collect();
   await page.goto(origin+'/after/?norel#focus',{waitUntil:'load'});await page.waitForFunction(()=>window.STUDIOOS_SECTIONS);await seed(page,'light');
+  await waitForExamFeed();
   const normalized=await page.evaluate(()=>{
    const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),text=[];
    while(walker.nextNode())if(!walker.currentNode.parentElement?.closest('script,style'))text.push(walker.currentNode.textContent);
@@ -352,6 +415,27 @@ async function informationParity(browser,origin){
   extraCheck(before.length>50&&missing.length===0,'all baseline informative text fragments remain in candidate DOM: '+JSON.stringify(missing));
  }catch(error){report.errors.push({information:String(error)});}
  finally{await context.close();}
+}
+async function siteAppearance(browser, origin, engine) {
+ const context = await browser.newContext({viewport:{width:390,height:844}, colorScheme:'light', serviceWorkers:'block'});
+ await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+ const page = await context.newPage();
+ const pages = [['?norel#focus', 'focus'], ['setup.html', 'setup'], ['ripasso/index.html', 'ripasso']];
+ try {
+  for (const [url, name] of pages) {
+   await page.goto(origin+'/after/'+url, {waitUntil:'load'});
+   await page.locator('[data-glisse-surface] > .focus-glisse.lg-glass').first().waitFor({state:'visible', timeout:12000});
+   extraCheck(await page.locator('html').getAttribute('data-glisse-app') === name, engine+': Glisse loads by default on '+name);
+  }
+  await page.evaluate(() => localStorage.setItem('sfocus.settings', JSON.stringify({look:'std', theme:'dark', glass:100})));
+  for (const [url, name] of pages) {
+   await page.goto(origin+'/after/'+url, {waitUntil:'load'});
+   extraCheck(await page.locator('html.dark').count() === 1, engine+': saved theme follows the user to '+name);
+   extraCheck(await page.locator('html.glass').count() === 0 && await page.locator('.focus-glisse').count() === 0, engine+': saved Standard style applies on '+name);
+  }
+ } catch (error) {
+  report.errors.push({appearance:engine,error:String(error)});
+ } finally { await context.close(); }
 }
 async function run(){
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const origin='http://127.0.0.1:'+server.address().port;
@@ -411,6 +495,7 @@ async function run(){
   }
   report.legacyChecks=report.checks-(report.additionalChecks||0);
   for(const theme of ['light','dark'])await touchTimer(browser,origin,engine,theme);
+  if (hasGlisse) await siteAppearance(browser, origin, engine);
   if(engine==='chromium')await informationParity(browser,origin);
   }finally{await browser.close();}
  }
