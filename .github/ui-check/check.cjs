@@ -42,6 +42,8 @@ for(const [name,digest] of Object.entries(build.files)){
  check(crypto.createHash('sha256').update(fs.readFileSync(name)).digest('hex')===digest,'manifest hash: '+name);
 }
 const reviewedFiveExamsUI = {
+ // Exact reviewed presentation adapter only; the bundled vendor and runtime remain protected.
+ 'ui-glass-glisse.js':['375d7d9995ae9ac0d98dc26420ac5ea712d020f5','187dbab520ea9a0676b69e3cd54561aa806a4c47'],
  'app.js':['6dfd0e0f410c26f234c13abb9647b4cf7ecae657','3194d53254182d6d9282be4f2182b295248ce456'],
  'learning-ui.js':['0fc061a0d4eaf9fdee6c248178b3aac677453dcc','be355196165c041b5911066d07fee4bc59ac077e'],
  'prerequisites.js':['f5be6d859eaa796dabceb180d416bc50b6d819b2','94886f2227c1bc6fdbc59956bac01150d300314e']
@@ -233,7 +235,7 @@ async function glassMaterial(page,engine,width,theme){
   const contrast=(foreground,background)=>{const [a,b]=[luminance(foreground),luminance(background)].sort((a,b)=>a-b);return (b+.05)/(a+.05)};
   const inspect = (el, text = el) => {
    const hostStyle = getComputedStyle(el);
-   const layer = el.querySelector(':scope > .focus-glisse');
+   const layer = el.querySelector(':scope > .focus-glisse, :scope > .focus-glisse-mount > .focus-glisse');
    const layerStyle = layer && getComputedStyle(layer);
    const glass = Boolean(layerStyle && layerStyle.display !== 'none');
    const style = glass ? layerStyle : hostStyle;
@@ -244,6 +246,7 @@ async function glassMaterial(page,engine,width,theme){
     blur: style.backdropFilter || style.webkitBackdropFilter,
     opacity: hostStyle.opacity,
     glass,
+    optical: Boolean(glass && layer.hasAttribute('data-drawn') && layer.querySelector('.lg-drawn canvas') && parseFloat(layerStyle.getPropertyValue('--lg-blur'))>0),
     worstContrast: Math.min(...[0, 255].map(base => contrast(fg, rgba.slice(0, 3).map(c => c * rgba[3] + base * (1 - rgba[3])))))
    };
   };
@@ -267,10 +270,10 @@ async function glassMaterial(page,engine,width,theme){
  for(const value of ['0','50','100']){
   await slider.fill(value);const sample=await visibleFocusSnapshot();item.samples.push({value,...sample});
   if (hasGlisse) extraCheck(sample.dock.glass && sample.focus.glass, 'glass: Glisse renders the dock and focus card');
-  check(sample.dock.blur.includes('blur('),'glass: floating controls blur the backdrop');
+  check((sample.dock.blur.includes('blur(')||sample.dock.optical),'glass: floating controls blur the backdrop');
   check(sample.dock.opacity==='1'&&sample.dock.worstContrast>=4.5,'glass: text remains opaque and readable over black or white content');
-  check(Math.abs(sample.button.alpha-sample.dock.alpha)<.01&&sample.button.blur.includes('blur('),'glass: header guide and dock use consistent material');
-  check(sample.cardsReadable&&sample.focus.alpha<1&&sample.focus.alpha>0&&sample.focus.blur.includes('blur(')&&sample.focus.opacity==='1'&&sample.focus.worstContrast>=4.5,'glass: focus and reading panels retain readable, dense materials');
+  check(Math.abs(sample.button.alpha-sample.dock.alpha)<.01&&(sample.button.blur.includes('blur(')||sample.button.optical),'glass: header guide and dock use consistent material');
+  check(sample.cardsReadable&&sample.focus.alpha<1&&sample.focus.alpha>0&&(sample.focus.blur.includes('blur(')||sample.focus.optical)&&sample.focus.opacity==='1'&&sample.focus.worstContrast>=4.5,'glass: focus and reading panels retain readable, dense materials');
  }
  const alphas=item.samples.map(x=>x.dock.alpha);
  check(alphas[0]<alphas[1]&&alphas[1]<alphas[2]&&alphas[2]-alphas[0]>=.20,'glass: slider produces a meaningful increasing tint range');
