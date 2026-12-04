@@ -308,6 +308,8 @@ async function touchTimer(browser,origin,engine,theme){
  const item={engine,theme,viewport:'375x812',targets:[],ok:false};
  const context=await browser.newContext({viewport:{width:375,height:812},colorScheme:theme,hasTouch:true,isMobile:true,serviceWorkers:'block'});
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(String(e)));
+ // Exercise the final-cycle message, whose extra line sits above the phone controls.
+ await page.clock.install({time:new Date('2026-12-04T22:41:00Z')});
  await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
  await context.addInitScript(({theme})=>{
   if(localStorage.getItem('focus-touch-test-seeded'))return;
@@ -372,6 +374,14 @@ async function touchTimer(browser,origin,engine,theme){
 async function informationParity(browser,origin){
  const context=await browser.newContext({viewport:{width:375,height:812},serviceWorkers:'block'}),page=await context.newPage();
  await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
+ const examFeed = fs.readFileSync(path.join(baseline, 'appelli.json'), 'utf8');
+ const exams = JSON.parse(examFeed);
+ await context.route('**/appelli.json*', route => route.fulfill({contentType:'application/json', body:examFeed}));
+ const waitForExamFeed = () => page.waitForFunction(feed => {
+  const career = window.STUDIOOS_CAREER;
+  const summary = career?.mergeCloud(null, feed);
+  return career && document.getElementById('exams').textContent.includes(career.appelliStatus(summary).label);
+ }, exams);
  const collect=()=>page.evaluate(()=>{
   const normalize=s=>s.replace(/\s+/g,' ').trim(),walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),texts=[];
   while(walker.nextNode()){
@@ -382,8 +392,9 @@ async function informationParity(browser,origin){
   return [...new Set(texts)].sort();
  });
  try{
-  await page.goto(origin+'/before/?norel#focus',{waitUntil:'load'});await page.waitForFunction(()=>window.STUDIOOS_SECTIONS);await seed(page,'light');const before=await collect();
+  await page.goto(origin+'/before/?norel#focus',{waitUntil:'load'});await page.waitForFunction(()=>window.STUDIOOS_SECTIONS);await seed(page,'light');await waitForExamFeed();const before=await collect();
   await page.goto(origin+'/after/?norel#focus',{waitUntil:'load'});await page.waitForFunction(()=>window.STUDIOOS_SECTIONS);await seed(page,'light');
+  await waitForExamFeed();
   const normalized=await page.evaluate(()=>{
    const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),text=[];
    while(walker.nextNode())if(!walker.currentNode.parentElement?.closest('script,style'))text.push(walker.currentNode.textContent);

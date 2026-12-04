@@ -221,11 +221,18 @@ body.oled{background:#000;color:#f2f2f2}body.oled .top,body.oled #tabbar,body.ol
 
 @media (width <= 979px) {
   #focusCard > .controls:not(.minor):has(#bPause:not([hidden])):has(#bPhone:not([hidden])) {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.05fr) minmax(0, 1.1fr) minmax(0, 1.05fr);
   }
 
   #focusCard > .controls #bPhone {
     white-space: normal;
+  }
+}
+
+@media (width <= 450px) and (height <= 860px) and (orientation: portrait) {
+  #focusCard:has(#bPause:not([hidden])) .ring-wrap {
+    width: min(100%, 152px, 23svh);
+    margin-block: 0;
   }
 }
 
