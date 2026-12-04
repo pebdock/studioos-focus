@@ -6,15 +6,15 @@ Focus is a study workspace. The current block, timer and applicable actions have
 
 `tokens.css` owns the light/dark palette, six subject colors, study-type aliases, text roles, glass, radii 12/18/24/32, spacing 4/8/12/16/24/32, three depths, native type scale and 180/280/450 ms durations. Existing renderer aliases (`--ink`, `--mute`, `--MDP`, etc.) map to this system. Existing `motion.js` supplies sampled `linear()` springs, with cubic-bezier fallbacks.
 
-`refinement.css` owns layout, controls, material and accessibility modes. `learning.css` owns checklist/topic components. The three legacy CSS URLs remain cached compatibility stubs. `ui-glass-effects.js` is an isolated presentation enhancement: reflection coordinates, SVG edge channel separation, decorative checklist strokes, interpolation of existing ring values and offscreen blur suspension. It does not read or write application data, routes or storage.
+`refinement.css` owns layout, controls, material and accessibility modes. `learning.css` owns checklist/topic components. The three legacy CSS URLs remain cached compatibility stubs. `ui-glass-effects.js` owns pointer reflections, decorative checklist strokes, ring interpolation and offscreen blur suspension. `ui-glass-glisse.js` mounts decorative Glisse surfaces in the header, Focus card, island and dock. The existing controls retain focus, interaction and navigation.
 
 ## Material and contrast
 
 Compact glass has 60–86% surface coverage in light mode and 68–90% in dark mode, controlled by the original tint setting. Text-heavy block/sheet glass has 84–96% coverage. Light secondary ink is `#46536b`; dark secondary ink is `#b4c1d8`. Foreground opacity is never used as a tint control. The canvas uses restrained static lighting.
 
-The header, timer block, floating dock, island, chips and sheets share tint, blur/saturation/brightness, inner rim, specular light and soft depth. Dense content elsewhere stays opaque. RGB displacement is confined to the small island in the original Chromium capability path. WebKit uses conic/radial gradients and double rims. This is a web approximation, not Apple's native renderer.
+The header, timer block, floating dock, island, chips and sheets share tint, blur, saturation, brightness and soft depth. Dense content elsewhere stays opaque. Glisse fits the rim to each enhanced surface and refracts the backdrop of the dock and island in Chromium. During a work phase or with reduced motion, those controls use blur without displacement. WebKit uses the Glisse rim and frost.
 
-Standard remains opaque. Reduced transparency, increased contrast and unsupported backdrop filtering use opaque materials. Forced colors use system colors. Decorative layers never intercept pointer events. No remote font, CDN, analytics or runtime package is introduced.
+Standard remains opaque. Reduced transparency, increased contrast and unsupported backdrop filtering use opaque materials. Forced colors use system colors. Decorative layers never intercept pointer events. The Glisse bundle is served and cached with the app.
 
 ## Information and controls
 
@@ -30,7 +30,7 @@ The original `lensMap` alone now returns an offline-encoded 128×128 PNG instead
 
 The banner hook already created by the adapter is declared empty in HTML, with responsive minimum space. The adapter continues to populate/hide it. Long messages grow naturally. Authenticated first-load layout shifts require a real signed-in check; the synthetic audit does not cover them.
 
-The service worker changes only its cache version and the two approved aesthetic assets; its handlers and existing asset order remain protected. Dependencies stay outside the site. Local `tools/` screenshots are ignored by Git and never pushed to Pages. CI regenerates screenshots as downloadable artifacts.
+The service worker updates its cache version and precaches the approved presentation assets. Its handlers and existing asset order remain protected. Glisse build dependencies are pinned in `.github/glisse/`. Local `tools/` screenshots are ignored by Git. CI regenerates screenshots as downloadable artifacts.
 
 ## CSS quality exceptions
 

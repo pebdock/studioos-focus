@@ -289,6 +289,44 @@ body.rm .view.on,body.rm .sheet.on,body.rm .rel-dialog[open] .rel-card{animation
   #tabInd,.lg-seg-ind{background:Highlight;border:1px solid Highlight}.tab[aria-selected="true"]{color:Highlight;outline:2px solid Highlight}
 }
 
+/* Glisse paints these surfaces inside the existing native control containers. */
+.glass body:not(.oled) :is(.top, #focusCard, #tabbar, #island):has(> .focus-glisse) {
+  isolation: isolate;
+  background: transparent;
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.glass :is(.top, #focusCard, #tabbar, #island):has(> .focus-glisse)::before {
+  content: none;
+}
+
+.glass .focus-glisse.lg-glass {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  corner-shape: inherit;
+  pointer-events: none;
+
+  --lg-glass: var(--glass-material-bg, var(--glass-bg));
+  --lg-blur: var(--glass-blur);
+  --lg-gain: var(--glass-brightness);
+  --lg-saturate: var(--glass-saturation);
+  --lg-edge: var(--glass-border);
+  --lg-rim-shine: .42;
+  --lg-glass-bend: .65;
+}
+
+.glass :is(.ui-glass-offscreen, #island:not(.on)) > .focus-glisse {
+  display: none;
+}
+
+.glass[data-lg-phase="work"] .focus-glisse {
+  background-image: none;
+}
+
 /* Five-exam presentation only. Do not mutate plan data, timer state or exam APIs.
    The historical FIS entries are preserved in read-only sources and logs. */
 #exams > .exam-subj[style*="--FIS"],
