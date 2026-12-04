@@ -37,6 +37,7 @@
 }
 
 .glass[data-glisse-app] body:not(.oled) {
+  isolation: isolate;
   background:
     radial-gradient(ellipse at 9% 0%, color-mix(in srgb, var(--glisse-accent) 15%, transparent), transparent 43rem),
     radial-gradient(ellipse at 91% 21%, color-mix(in srgb, var(--glisse-accent) 10%, transparent), transparent 38rem),
@@ -111,9 +112,7 @@
   --lg-glass-bend: .65;
 }
 
-.glass[data-lg-phase="work"] .focus-glisse {
-  background-image: none;
-}
+/* Static optical highlights remain available during work; the module caps lens count. */
 
 @media (prefers-reduced-motion: reduce) {
   [data-glisse-app] .focus-glisse.lg-glass {
@@ -142,4 +141,82 @@
     --glisse-shadow: none;
     --glisse-rim: none;
   }
+}
+
+/* Optical material pass. The marked scene supplies Glisse's actual source pixels,
+   including in Safari, where arbitrary DOM backdrop displacement is unavailable. */
+.focus-glisse-scene {
+  display:block;position:fixed;inset:0;width:100%;height:100%;
+  object-fit:cover;pointer-events:none;z-index:-1;user-select:none;
+}
+.focus-glisse-scene[hidden] {display:none!important}
+.glass[data-glisse-app] body:not(.oled) [data-glisse-relative] {position:relative}
+.focus-glisse-mount {position:absolute;inset:0;z-index:-1;display:block;border-radius:inherit;pointer-events:none;overflow:visible}
+.focus-glisse-mount:empty {display:none}
+[data-glisse-auto] {--glisse-material:var(--glisse-chrome);--optical-frost:5px;--optical-bend:2.1;--optical-depth:.48;--optical-dispersion:.85;--optical-rim:.65}
+[data-glisse-auto="panel"] {--glisse-material:var(--glisse-panel);--optical-frost:11px;--optical-bend:1.75;--optical-depth:.38;--optical-dispersion:.7;--optical-rim:.52}
+
+.glass[data-glisse-app] body:not(.oled) [data-glisse-auto]:not(.ui-glass-offscreen,#island:not(.on)) {
+  border-color:var(--glisse-line);
+}
+
+.glass[data-glisse-app] body:not(.oled) [data-glisse-auto="panel"]:where(:not(.card)) {
+  background:var(--glisse-panel);box-shadow:var(--glisse-rim),var(--glisse-shadow);
+}
+
+.glass[data-glisse-app] body:not(.oled) [data-glisse-auto="lens"]:where(:not(.tab,.primary,.big,.danger,.bad,.ghost)) {
+  background-color:var(--glisse-material);box-shadow:var(--glisse-rim),var(--glisse-shadow);
+}
+
+.glass[data-glisse-app] body:not(.oled) [data-glisse-auto]:is(.primary,.big) {
+  --glisse-material:color-mix(in srgb,var(--action-bg,var(--glisse-accent)) 94%,transparent);
+}
+
+.glass[data-glisse-app] body:not(.oled) [data-glisse-auto]:is(.danger,.bad) {
+  --glisse-material:color-mix(in srgb,var(--bad,#b42318) 94%,transparent);
+}
+
+.glass[data-glisse-app] body:not(.oled) [data-glisse-auto]:not(.ui-glass-offscreen,#island:not(.on)):has(> .focus-glisse,> .focus-glisse-mount > .focus-glisse) {
+  isolation:isolate;background:transparent;
+  -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+
+.glass[data-glisse-app] body:not(.oled) [data-glisse-auto]:not(.ui-glass-offscreen,#island:not(.on)) > .focus-glisse.lg-glass,
+.glass[data-glisse-app] body:not(.oled) [data-glisse-auto]:not(.ui-glass-offscreen,#island:not(.on)) > .focus-glisse-mount > .focus-glisse.lg-glass {
+  display:block;position:absolute;inset:0;z-index:-1;border-radius:inherit;
+  corner-shape:inherit;pointer-events:none;
+
+  --lg-glass:var(--glisse-material);
+  --lg-blur:var(--optical-frost);
+  --lg-gain:var(--glass-brightness,1);
+  --lg-saturate:var(--glisse-finish);
+  --lg-edge:var(--glisse-line);
+  --lg-rim-shine:var(--optical-rim);
+  --lg-glass-bend:var(--optical-bend);
+  --lg-glass-depth:var(--optical-depth);
+  --lg-glass-dispersion:var(--optical-dispersion);
+  --lg-glass-zoom:1.08;
+}
+.glass[data-glisse-app] body:not(.oled) .focus-glisse-mount > .focus-glisse.lg-glass {z-index:0}
+.glass[data-glisse-app] body:not(.oled) [data-glisse-auto]:is(#tabInd,.lg-seg-ind) {--glisse-material:color-mix(in srgb,var(--glisse-accent) 15%,var(--glisse-chrome))}
+
+.glass[data-glisse-app] body:not(.oled) [data-glisse-auto]:is(.primary,.big,.danger,.bad) > .focus-glisse-mount > .focus-glisse {
+  --lg-glass-bend:1.4;--lg-blur:8px;
+}
+
+/* Native replaced controls must retain their own focus/selection semantics. */
+.glass[data-glisse-app] body:not(.oled) :is(input:not([type="checkbox"],[type="radio"],[type="range"],[type="file"]),select,textarea) {
+  background-color:var(--glisse-panel);
+  border-color:var(--glisse-line);box-shadow:var(--glisse-rim);
+}
+
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
+  .focus-glisse-scene,.focus-glisse-mount,.focus-glisse.lg-glass {display:none!important}
+
+  .glass[data-glisse-app] body:not(.oled) [data-glisse-auto]:not(.primary,.big,.danger,.bad),
+  .glass[data-glisse-app] body:not(.oled) [data-glisse-auto]:not(.ui-glass-offscreen,#island:not(.on),.primary,.big,.danger,.bad):has(> .focus-glisse,> .focus-glisse-mount > .focus-glisse) {
+    background:var(--glisse-opaque);-webkit-backdrop-filter:none;backdrop-filter:none
+  }
+  .glass[data-glisse-app] body:not(.oled) [data-glisse-auto]:is(.primary,.big) {background:var(--action-bg,var(--glisse-accent))}
+  .glass[data-glisse-app] body:not(.oled) [data-glisse-auto]:is(.danger,.bad) {background:var(--bad,#b42318)}
 }
