@@ -110,6 +110,11 @@ async function installedUpgrade(browser, origin, engine, active) {
     });
     if (active) {
       await page.locator('#bStudy').click();
+      const checklist = page.getByRole('dialog', { name: 'Prima di partire' });
+      if (await checklist.isVisible()) {
+        for (const checkbox of await checklist.getByRole('checkbox').all()) await checkbox.check();
+        await checklist.getByRole('button', { name: 'Avvia', exact: true }).click();
+      }
       await page.waitForFunction(() => window.STUDIOOS_STUDY.current().run?.phase === 'work');
       await page.locator('#notes').fill('Punto sintetico prima del nuovo service worker.');
       await page.locator('#notes').press('Tab');
@@ -141,7 +146,7 @@ async function installedUpgrade(browser, origin, engine, active) {
     check(!(await page.evaluate(expected => caches.has(expected), oldVersion)), engine + ': obsolete application cache removed');
     check(await cachedDigest(page, newVersion, 'index.html') === digest(fs.readFileSync(path.join(root, 'index.html'))), engine + ': upgraded HTML matches the release');
     check(await cachedDigest(page, newVersion, 'refinement.css') === digest(fs.readFileSync(path.join(root, 'refinement.css'))), engine + ': upgraded styles match the release');
-    for (const asset of ['tokens.css', 'ui-glass-effects.js']) {
+    for (const asset of ['tokens.css', 'ui-glass-effects.js', 'ui-glass-glisse.js', 'vendor/glisse.js']) {
       if (fs.existsSync(path.join(root, asset))) check(await cachedDigest(page, newVersion, asset) === digest(fs.readFileSync(path.join(root, asset))), engine + ': approved aesthetic asset is cached exactly: ' + asset);
     }
     const after = await preservedData(page);
@@ -152,6 +157,14 @@ async function installedUpgrade(browser, origin, engine, active) {
     await page.reload({ waitUntil: 'load' });
     await page.locator('[popovertarget="ui-glass-guide"]').first().click();
     check(await page.locator('#ui-glass-guide').evaluate(el => el.matches(':popover-open')), engine + ': upgraded shell and new guide work offline');
+    if (fs.existsSync(path.join(root, 'ui-glass-glisse.js'))) {
+      await page.locator('#ui-glass-guide .ui-glass-close').click();
+      await page.locator('#t-impostazioni').click();
+      await page.locator('#sLook + .lg-seg button[data-v="glass"]').click();
+      const glass = page.locator('#tabbar > .focus-glisse');
+      await glass.waitFor({ state: 'attached' });
+      check(await glass.evaluate(el => el.classList.contains('lg-glass')), engine + ': Glisse mounts from the upgraded offline shell');
+    }
     const offline = await preservedData(page);
     check(offline.record.id === before.record.id && offline.sentinel === before.sentinel, engine + ': stored records still present after new offline reload');
     check(errors.length === 0, engine + ': no page exceptions: ' + errors.join('; '));

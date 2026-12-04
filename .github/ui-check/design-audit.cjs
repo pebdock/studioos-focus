@@ -79,6 +79,11 @@ async function run(){
     await page.waitForFunction(()=>!document.getElementById('bStart').disabled&&document.querySelectorAll('#steps li').length>0);
     await capture(page,engine,viewport,theme,'block-open','#focusCard');
     await page.locator('#bStart').click();
+    const checklist=page.getByRole('dialog',{name:'Prima di partire'});
+    if(await checklist.isVisible()){
+     for(const checkbox of await checklist.getByRole('checkbox').all())await checkbox.check();
+     await checklist.getByRole('button',{name:'Avvia',exact:true}).click();
+    }
     await page.waitForFunction(()=>window.STUDIOOS_STUDY.current().run?.phase==='work');
     await page.waitForTimeout(1100);
     await capture(page,engine,viewport,theme,'timer-active','#focusCard');

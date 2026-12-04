@@ -57,11 +57,18 @@ const cacheVersion=/^const VERSION = "studioos-focus-([0-9]{12})";$/m;
 check(cacheVersion.test(sw)&&cacheVersion.test(oldSw),'worker cache identifiers are explicit build versions');
 const corePattern=/^const CORE = (\[[\s\S]*?\]);$/m;
 const originalCore=JSON.parse(corePattern.exec(oldSw)[1]),candidateCore=JSON.parse(corePattern.exec(sw)[1]);
-const approvedCosmeticAssets=new Set(['./tokens.css','./ui-glass-effects.js']);
+const glisseAssets = ['ui-glass-glisse.js', 'vendor/glisse.js'];
+const hasGlisse = glisseAssets.some(name => candidateCore.includes('./' + name) || Object.hasOwn(build.files, name));
+const approvedCosmeticAssets=new Set(['./tokens.css','./ui-glass-effects.js',...glisseAssets.map(name => './' + name)]);
 const additions=candidateCore.filter(name=>!originalCore.includes(name));
 const cacheAssetsSafe=new Set(candidateCore).size===candidateCore.length&&additions.every(name=>approvedCosmeticAssets.has(name))&&JSON.stringify(candidateCore.filter(name=>originalCore.includes(name)))===JSON.stringify(originalCore);
 const workerHandlers=source=>source.replace(cacheVersion,'const VERSION = "CACHE_VERSION";').replace(corePattern,'const CORE = APPROVED_ASSETS;');
 check(cacheAssetsSafe&&workerHandlers(sw)===workerHandlers(oldSw),'worker handlers and existing cache assets unchanged; only version and approved aesthetic assets may differ');
+if (hasGlisse) {
+ for (const name of glisseAssets) {
+  check(candidateCore.includes('./' + name) && Object.hasOwn(build.files, name), 'Glisse asset is versioned and cached: ' + name);
+ }
+}
 const release=fs.readFileSync('release.js','utf8'),oldRelease=fs.readFileSync(path.join(baseline,'release.js'),'utf8');
 check(release===oldRelease,'release source unchanged');
 const releaseVersion=/const VERSION="([^"]+)"/.exec(release)?.[1];
@@ -93,6 +100,12 @@ async function seed(page,theme){
   d.getElementById('dMatList').innerHTML=fixture.mats;
  },{fixture,theme});
 }
+async function completeStartChecklist(page) {
+ const checklist = page.getByRole('dialog', { name: 'Prima di partire' });
+ if (!await checklist.isVisible()) return;
+ for (const checkbox of await checklist.getByRole('checkbox').all()) await checkbox.check();
+ await checklist.getByRole('button', { name: 'Avvia', exact: true }).click();
+}
 async function timerSmoke(browser,origin){
  const summaries=[];
  for(const variant of ['before','after']){
@@ -113,6 +126,7 @@ async function timerSmoke(browser,origin){
    await page.goto(origin+'/'+variant+'/?norel#focus',{waitUntil:'load'});
    await page.waitForFunction(()=>window.STUDIOOS_STUDY?.snapshot().blocks.some(b=>b.id==='R20-9001')&&!document.getElementById('bStudy').disabled);
    await page.locator('#bStudy').click();
+   await completeStartChecklist(page);
    await page.waitForFunction(()=>window.STUDIOOS_STUDY.current().run?.phase==='work');
    const first=await page.evaluate(()=>({run:window.STUDIOOS_STUDY.current().run,timer:document.getElementById('timer').textContent}));
    check(first.run.blockId==='R20-9001'&&first.run.plannedMin===90,'functional '+variant+': starts cached plan block');
@@ -201,20 +215,41 @@ async function glassMaterial(page,engine,width,theme){
   const color=value=>{ctx.clearRect(0,0,1,1);ctx.fillStyle=value;ctx.fillRect(0,0,1,1);return [...ctx.getImageData(0,0,1,1).data].map((v,i)=>i===3?v/255:v)};
   const luminance=rgb=>{const v=rgb.map(c=>c/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4);return v[0]*.2126+v[1]*.7152+v[2]*.0722};
   const contrast=(foreground,background)=>{const [a,b]=[luminance(foreground),luminance(background)].sort((a,b)=>a-b);return (b+.05)/(a+.05)};
-  const inspect=(el,text=el)=>{const style=getComputedStyle(el),rgba=color(style.backgroundColor),fg=color(getComputedStyle(text).color).slice(0,3);
-   return {alpha:rgba[3],blur:style.backdropFilter||style.webkitBackdropFilter,opacity:style.opacity,worstContrast:Math.min(...[0,255].map(base=>contrast(fg,rgba.slice(0,3).map(c=>c*rgba[3]+base*(1-rgba[3])))))};};
+  const inspect = (el, text = el) => {
+   const hostStyle = getComputedStyle(el);
+   const layer = el.querySelector(':scope > .focus-glisse');
+   const layerStyle = layer && getComputedStyle(layer);
+   const glass = Boolean(layerStyle && layerStyle.display !== 'none');
+   const style = glass ? layerStyle : hostStyle;
+   const rgba = color(style.backgroundColor);
+   const fg = color(getComputedStyle(text).color).slice(0, 3);
+   return {
+    alpha: rgba[3],
+    blur: style.backdropFilter || style.webkitBackdropFilter,
+    opacity: hostStyle.opacity,
+    glass,
+    worstContrast: Math.min(...[0, 255].map(base => contrast(fg, rgba.slice(0, 3).map(c => c * rgba[3] + base * (1 - rgba[3])))))
+   };
+  };
   const dock=document.getElementById('tabbar'),guide=document.getElementById('ui-glass-guide');
   return {dock:inspect(dock,dock.querySelector('.tab[aria-selected=false]')),button:inspect(document.querySelector('.top .ui-glass-guide-open')),panel:inspect(guide,guide.querySelector('.small.mute')),focus:inspect(document.getElementById('focusCard'),document.getElementById('fTitle')),cardsOpaque:[...document.querySelectorAll('.card:not(#focusCard)')].every(el=>color(getComputedStyle(el).backgroundColor)[3]===1)};
  });
  const visibleFocusSnapshot=async()=>{
   await page.locator('#t-focus').click();await page.locator('#focusCard').scrollIntoViewIfNeeded();
   await page.waitForFunction(()=>!document.getElementById('focusCard').classList.contains('ui-glass-offscreen'));
+  if (hasGlisse) {
+   await page.waitForFunction(() => ['#tabbar', '#focusCard'].every(selector => {
+    const glass = document.querySelector(selector + ' > .focus-glisse');
+    return glass && getComputedStyle(glass).display !== 'none';
+   }));
+  }
   const sample=await snapshot();await page.locator('#t-impostazioni').click();return sample;
  };
  await page.locator('#t-impostazioni').click();
  await page.locator('#sLook + .lg-seg button[data-v="glass"]').click();
  for(const value of ['0','50','100']){
   await slider.fill(value);const sample=await visibleFocusSnapshot();item.samples.push({value,...sample});
+  if (hasGlisse) extraCheck(sample.dock.glass && sample.focus.glass, 'glass: Glisse renders the dock and focus card');
   check(sample.dock.blur.includes('blur('),'glass: floating controls blur the backdrop');
   check(sample.dock.opacity==='1'&&sample.dock.worstContrast>=4.5,'glass: text remains opaque and readable over black or white content');
   check(Math.abs(sample.button.alpha-sample.dock.alpha)<.01&&sample.button.blur.includes('blur('),'glass: header guide and dock use consistent material');
@@ -278,7 +313,7 @@ async function touchTimer(browser,origin,engine,theme){
  try{
   await page.goto(origin+'/after/?norel#focus',{waitUntil:'load'});
   await page.waitForFunction(()=>window.STUDIOOS_STUDY?.snapshot().blocks.some(b=>b.id==='R20-9001')&&!document.getElementById('bStudy').disabled);
-  await hit('bStudy','Inizia a studiare');await page.locator('#bStudy').tap();await phase('work');
+  await hit('bStudy','Inizia a studiare');await page.locator('#bStudy').tap();await completeStartChecklist(page);await phase('work');
   const first=await page.evaluate(()=>window.STUDIOOS_STUDY.current().run.runId);
   await hit('bPause','Pausa');await hit('bDone','Concludi durante lo studio');
   await page.locator('#bPause').tap();await phase('paused');

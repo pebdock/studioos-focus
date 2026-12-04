@@ -4,7 +4,7 @@
 Run from any directory: python tests/ui_parity.py --base origin/main
 Git's clean filter is used for byte comparisons so checkout CRLF conversion
 cannot look like a JavaScript edit. The authorized worker cache VERSION and
-the two explicitly approved aesthetic cache assets may differ. The reviewed
+the explicitly approved aesthetic cache assets may differ. The reviewed
 pure lensMap function in liquid.js is pinned by SHA256; its decoded pixels
 are checked separately by the browser runner. This checks source parity, not every runtime
 outcome; the browser checks in docs/QA-INVENTORY.md remain necessary.
@@ -28,6 +28,7 @@ BEHAVIOR = {"id", "role", "name", "type", "for", "href", "src", "value", "min", 
 VISUAL_FORBIDDEN = re.compile(r"\b(?:localStorage|sessionStorage|fetch|XMLHttpRequest|indexedDB)\b|\b(?:location|history)\s*\.")
 LENS_MAP_BLOCK = re.compile(r"^  function lensMap\(\)\{[\s\S]*?(?=^  function installRefraction\(\)\{)", re.M)
 APPROVED_LENS_MAP_SHA256 = "8dafb444eb45d0f0d2e038e618dafc0ff5532807b8b503de7d644440c367e808"
+APPROVED_CACHE_ASSETS = {"./tokens.css", "./ui-glass-effects.js", "./ui-glass-glisse.js", "./vendor/glisse.js"}
 
 
 # Exact reviewed Git blob pairs for UI-only changes.
@@ -47,7 +48,7 @@ def normalized(value):
 
 
 def cache_version_only(before, after):
-    """Only the cache identifier and the two approved aesthetic assets may change."""
+    """Only the cache identifier and approved aesthetic assets may change."""
     pattern = r'^const VERSION = "studioos-focus-[0-9]{12}";$'
     old, old_count = re.subn(pattern, 'const VERSION = "CACHE_VERSION";', before, flags=re.M)
     new, new_count = re.subn(pattern, 'const VERSION = "CACHE_VERSION";', after, flags=re.M)
@@ -59,9 +60,8 @@ def cache_version_only(before, after):
         original, candidate = json.loads(old_core[1]), json.loads(new_core[1])
     except (json.JSONDecodeError, TypeError):
         return False
-    approved = {"./tokens.css", "./ui-glass-effects.js"}
     additions = [name for name in candidate if name not in original]
-    if len(candidate) != len(set(candidate)) or not set(additions) <= approved:
+    if len(candidate) != len(set(candidate)) or not set(additions) <= APPROVED_CACHE_ASSETS:
         return False
     if [name for name in candidate if name in original] != original:
         return False
@@ -239,7 +239,7 @@ def main():
     # New test scripts are deliberately outside this check.
     added_scripts = [p for p in ROOT.glob("*.js") if p.name not in paths]
     for path in added_scripts:
-        if path.name != "ui-glass-effects.js":
+        if path.name not in {"ui-glass-effects.js", "ui-glass-glisse.js"}:
             errors.append(f"New production script is not an approved aesthetic asset: {path.name}")
         source = path.read_text(encoding="utf-8")
         if VISUAL_FORBIDDEN.search(source):
