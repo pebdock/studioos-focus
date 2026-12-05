@@ -378,16 +378,17 @@ function netForBlock(id){const iv=[];let extra=0;for(const r of Object.values(ru
   iv.sort((a,b)=>a[0]-b[0]);let tot=0,cs=null,ce=null;for(const [s,e] of iv){if(cs===null){cs=s;ce=e}else if(s<=ce)ce=Math.max(ce,e);else{tot+=ce-cs;cs=s;ce=e}}if(cs!==null)tot+=ce-cs;return tot/1000+extra}
 function statusOf(id){const b=index[id]||{};return {sheet:b.stato||"",sheetMin:b.fatti||0,focusMin:Math.round(netForBlock(id)/60)}}
 function sessHTML(e,compact){const st=statusOf(e.id),b=index[e.id]||{},now=Date.now(),isNow=now>=e.start&&now<e.end&&!e.rinv,done=/Verificato|Affrontato|Da consolidare/.test(st.sheet),live=run&&run.status==="active"&&run.blockId===e.id;
-  return `<div class="sess${isNow||live?" now":""}${done||e.rinv?" done":""}"><span class="stripe" style="background:${e.rinv?"var(--line)":`var(--${esc(e.mat)},#888)`}"></span>
+  return `<div class="sess${isNow||live?" now":""}${done||e.rinv?" done":""}${e.rinv?" postponed":""}" style="--session-accent:${e.rinv?"var(--mute)":`var(--${esc(e.mat)},var(--acc))`}"><span class="stripe" style="background:${e.rinv?"var(--line)":`var(--${esc(e.mat)},#888)`}"></span>
   <div><div><span class="t">${hm(e.start)}–${hm(e.end)}</span> · <b>${esc(e.mat)}</b> <span class="mute">${b.min?b.min+" min":""}${e.rinv&&!e.ghost?" · rinviato":""}${live?" · in corso":""}</span></div>
   <div class="${compact?"mute":""}">${esc(e.title||e.id)}</div>
   ${compact?"":`<div class="mute small">Registro: ${esc(st.sheet||"—")}${st.sheetMin?" ("+st.sheetMin+" min)":""} · Focus: ${st.focusMin} min confermati${st.focusMin&&st.focusMin!==st.sheetMin?` · <a href="#" data-reg="${e.id}">scrivi nel registro</a>`:""}</div>`}
   ${e.flag?`<div class="flag">${esc(e.flag)}</div>`:""}</div>
   <button class="btn" data-open="${e.id}" ${e.rinv?"disabled":""}>Apri</button></div>`}
 function timeline(el,evs){const S=420,E=1410,span=E-S,p=x=>Math.max(0,Math.min(100,(x-S)/span*100));
+  const now=Date.now(),isToday=curDay===todayIso();
   let h=[[780,840],[1140,1200]].map(([a,b])=>`<span class="meal" style="left:${p(a)}%;width:${p(b)-p(a)}%"></span>`).join("");
-  for(const e of evs){if(e.rinv)continue;const a=mins(hm(e.start)),b=mins(hm(e.end));h+=`<b style="left:${p(a)}%;width:${Math.max(.6,p(b)-p(a))}%;background:var(--${e.mat},#888)" title="${hm(e.start)}–${hm(e.end)} ${esc(e.mat)}"></b>`}
-  if(curDay===todayIso()){const n=romeMin(Date.now());if(n>=S&&n<=E)h+=`<span class="nowl" style="left:${p(n)}%"></span>`}el.innerHTML=h}
+  for(const e of evs){if(e.rinv)continue;const a=mins(hm(e.start)),b=mins(hm(e.end));const current=isToday&&now>=e.start&&now<e.end;h+=`<b class="${current?"tl-active":""}" style="left:${p(a)}%;width:${Math.max(.6,p(b)-p(a))}%;background:var(--${e.mat},#888)" title="${hm(e.start)}–${hm(e.end)} ${esc(e.mat)}"></b>`}
+  if(isToday){const n=romeMin(now);if(n>=S&&n<=E)h+=`<span class="nowl" style="left:${p(n)}%"></span>`}el.innerHTML=h}
 function renderDay(){const lbl=dayLabel(curDay);$("dLabel").textContent=lbl;$("miniLbl").textContent=curDay===todayIso()?"Oggi":lbl;
   const act=dayEvents.filter(e=>!e.rinv&&e.mat!=="FIS"),pl=act.reduce((t,e)=>t+((index[e.id]||{}).min||0),0),reg=act.reduce((t,e)=>t+Math.max(statusOf(e.id).sheetMin,statusOf(e.id).focusMin),0);
   $("dayKpi").innerHTML=`<div class="kpi"><b>${act.length}</b><span>blocchi attivi</span></div><div class="kpi"><b>${Math.floor(pl/60)}h ${String(pl%60).padStart(2,"0")}</b><span>netti pianificati</span></div><div class="kpi"><b>${reg}</b><span>min registrati</span></div><div class="kpi"><b>${dayEvents.filter(e=>e.rinv).length}</b><span>rinviati</span></div>`;
@@ -432,7 +433,7 @@ function paintSteps(){if(!cur)return;const record=currentChecklist(),it=record.i
   $("steps").innerHTML=STEPS.map((s,i)=>{const st=it[i]||0,c=PROGRESS.category(s),p=prev;if(!s.pause)prev=s;const same=p&&nt(p.t)===nt(s.t),cont=PROGRESS.continues?PROGRESS.continues(p,s):/\(continua\)\s*$/.test(s.todo||"")&&p&&p.open===s.open,dur=PROGRESS.minutes(s),
     select=s.pause||s.verify?"":`<label class="step-type">Tipo <select data-type="${i}" aria-label="Tipo del passaggio ${i+1}">${[["",`Automatico · ${{theory:"teoria",practice:"pratica",exam:"esame"}[c]||"da classificare"}`],["theory","Teoria"],["practice","Pratica"],["exam","Esame · prova"]].map(([v,t])=>`<option value="${v}" ${record.types[i]===v?"selected":""}>${t}</option>`).join("")}</select></label>`;
     if(s.pause)return `<li class="pause" data-i="${i}"><span></span><div><span class="tm">${s.a}–${s.b}</span><span class="st-pause">pausa</span></div></li>`;
-    return `<li class="${st===2?"ck2":""}${cont?" cont":""}${s.k==="Esame"?" exam":""}" data-i="${i}"><button class="ckb s${st}" data-ck="${i}" title="${CK[st]}" aria-label="Stato: ${CK[st]}. Tocca per cambiarlo">${ICON[st]}</button><div class="st-body"><div class="st-head"><span class="tm">${s.a?s.a+"–"+s.b:""}</span>${dur?`<span class="dur">${dur}′</span>`:""}${s.k?`<span class="kind k-${esc(s.k.toLowerCase())}">${s.k}</span>`:""}</div>${same?"":`<span class="st-title">${esc(nt(s.t))}</span>`}${cont?`<span class="st-do st-cont" title="${esc(s.todo)}">↳ continua</span>`:`${s.open?`<span class="st-open" title="Apri">${openHTML(s.open,cur&&cur.mat)}</span>`:""}${s.todo?`<span class="st-do">${esc(s.todo)}</span>`:""}`}${select}</div></li>`}).join("")+(record.legacy?'<li class="checklist-legacy"><p>Questa checklist precedente non identifica i contenuti. Controlla che corrisponda alla scaletta attuale prima di usarla nelle percentuali.</p><button class="btn" id="ckBind">Confermo la corrispondenza</button></li>':"");markStep();if(focusSelector)$("steps").querySelector(focusSelector)?.focus({preventScroll:true})}
+    return `<li class="${st===2?"ck2":""}${cont?" cont":""}${s.k==="Esame"?" exam":""}" data-i="${i}" data-focus-min="${dur}"><button class="ckb s${st}" data-ck="${i}" title="${CK[st]}" aria-label="Stato: ${CK[st]}. Tocca per cambiarlo">${ICON[st]}</button><div class="st-body"><div class="st-head"><span class="tm">${s.a?s.a+"–"+s.b:""}</span>${dur?`<span class="dur">${dur}′</span>`:""}${s.k?`<span class="kind k-${esc(s.k.toLowerCase())}">${s.k}</span>`:""}</div>${same?"":`<span class="st-title">${esc(nt(s.t))}</span>`}${cont?`<span class="st-do st-cont" title="${esc(s.todo)}">↳ continua</span>`:`${s.open?`<span class="st-open" title="Apri">${openHTML(s.open,cur&&cur.mat)}</span>`:""}${s.todo?`<span class="st-do">${esc(s.todo)}</span>`:""}`}${select}</div></li>`}).join("")+(record.legacy?'<li class="checklist-legacy"><p>Questa checklist precedente non identifica i contenuti. Controlla che corrisponda alla scaletta attuale prima di usarla nelle percentuali.</p><button class="btn" id="ckBind">Confermo la corrispondenza</button></li>':"");markStep();if(focusSelector)$("steps").querySelector(focusSelector)?.focus({preventScroll:true})}
 function markStep(){if(!STEPS.length||!cur)return;const n=romeMin(Date.now()),today=cur.start&&todayIso(new Date(cur.start))===todayIso();const it=currentChecklist().items;let done=0,rec=0;
   const shift=run&&run.blockId===cur.id&&run.status==="active"?Math.max(0,Math.round((run.startedAt-cur.start)/MIN)):0;
   document.querySelectorAll("#steps li[data-i]").forEach(li=>{const i=+li.dataset.i,s=STEPS[i];li.classList.toggle("cur",!!(today&&s.a&&n>=mins(s.a)+shift&&n<mins(s.b)+shift));if(it[i]===2&&!s.pause)done++;if(it[i]===4&&!s.pause)rec++});
@@ -693,6 +694,37 @@ function pickStudyBlock(){const now=Date.now(),today=todayIso();const L=Object.v
   const nx=L.find(b=>at(today,b.from)>now);if(nx&&at(today,nx.from)-now<=30*MIN)return {b:nx,why:"tra poco"};
   const missed=L.filter(b=>at(today,b.to)<=now&&doneMin(b)<b.min*.5&&!Object.values(runs).some(r=>r.blockId===b.id&&r.status==="confirmed"));if(missed.length)return {b:missed[missed.length-1],why:"da recuperare"};
   if(nx)return {b:nx,why:"prossimo"};return null}
+let todayCoverMarkup = "";
+function renderTodayCover(block, today) {
+  const panel = $("ui-glass-cover-content");
+  if (!panel) return;
+  const title = block && (block.arg || block.title || block.id);
+  panel.hidden = !title;
+  if (!title) return;
+  const subject = SUBJ.includes(block.mat) ? block.mat : "";
+  panel.parentElement.style.setProperty("--cover-accent", subject ? `var(--${subject})` : "var(--acc)");
+  const step = PROGRESS.steps(block.cons || "", block.min).find(item => !item.pause && item.open);
+  const material = step ? null : parseMats(block.mats || "")[0];
+  const materials = step ? openHTML(step.open, block.mat)
+    : material ? esc(material.name) + (material.pp ? ` · pp. ${esc(material.pp)}` : "") : "";
+  const drive = safeUrl(block.apri);
+  const date = block.date && block.date !== today ? dayLabel(block.date, {weekday:"short", day:"numeric", month:"short"}) : "";
+  const markup = `<div class="cover-meta">
+    ${block.mat ? `<span class="pill cover-subject">${esc(block.mat)}</span>` : ""}
+    ${date ? `<span>${esc(date)}</span>` : ""}
+    ${block.from && block.to ? `<span>${esc(block.from)}–${esc(block.to)}</span>` : ""}
+    ${block.min > 0 ? `<span class="cover-duration">${Number(block.min)}′</span>` : ""}
+  </div>
+  <h3 class="cover-title">${esc(title)}</h3>
+  ${materials || drive ? `<div class="cover-attachments">
+    ${materials ? `<span class="cover-document">${materials}</span>` : ""}
+    ${drive ? `<a class="cover-document" href="${esc(drive)}" target="_blank" rel="noopener">Apri la cartella o il file su Drive</a>` : ""}
+  </div>` : ""}`;
+  if (markup !== todayCoverMarkup) {
+    panel.innerHTML = markup;
+    todayCoverMarkup = markup;
+  }
+}
 function renderToday(){if(!$("todayCard"))return;const now=Date.now(),today=todayIso();const L=Object.values(index).filter(b=>b.date===today&&b.stato!=="Rinviato").sort((x,y)=>x.from.localeCompare(y.from));
   const plannedDay=L.reduce((s,b)=>s+b.min,0),conf=Object.values(runs).filter(r=>r.date===today&&r.status==="confirmed").reduce((s,r)=>s+Math.round(workSec(r,now)/60),0),reg=L.reduce((s,b)=>s+(b.fatti||0),0);
   $("tdDate").textContent=dayLabel(today);$("tdHead").textContent=L.length?`${L.length} blocchi · ${Math.floor(plannedDay/60)} h ${plannedDay%60} min`:"Nessun blocco oggi";
@@ -700,6 +732,7 @@ function renderToday(){if(!$("todayCard"))return;const now=Date.now(),today=toda
   $("tdKpi").innerHTML=`<div><b>${plannedDay}′</b><span>previsti</span></div><div><b>${Math.max(conf,reg)}′</b><span>confermati</span></div><div><b>${Math.max(0,plannedDay-Math.max(conf,reg))}′</b><span>rimanenti</span></div>`;
   const pk=pickStudyBlock(),act=run&&run.status==="active";const bs=$("bStudy");
   bs.textContent=act?`Torna alla sessione · ${(index[run.blockId]||{}).mat||""}`:pk?`Inizia a studiare · ${pk.b.mat} ${pk.b.from}${pk.why==="da recuperare"?" (da recuperare)":""}`:"Nessun blocco da iniziare: apri il Calendario";bs.disabled=!act&&!pk;
+  renderTodayCover(act ? index[run.blockId] || cur : pk?.b || nextBlock()?.b, today);
   $("tdNext").innerHTML=L.map(b=>{const st=at(today,b.from),en=at(today,b.to),d=doneMin(b),c=Object.values(runs).some(r=>r.blockId===b.id&&r.status==="confirmed");
     const tag=c?"✓":en<=now?(d?"parziale":"da recuperare"):st<=now?"in corso":"";return `<div class="sess" data-go="${b.id}" data-day="${today}" style="cursor:pointer"><span class="stripe" style="background:var(--${b.mat},#888)"></span><div><b>${b.from}–${b.to} ${esc(b.mat)}</b> · ${b.min}′ ${tag?`<span class="pill">${tag}</span>`:""}<div class="mute">${esc((b.arg||"").slice(0,90))}</div></div><span></span></div>`}).join("");
   const rec=[];for(const [k,o] of Object.entries(Object.assign({},syncState))){if(!k.startsWith("chk_"))continue;const b=index[o.id];if(!b||b.date>today)continue;(o.items||[]).forEach((v,i)=>{if(v===4)rec.push(b)})}
@@ -726,14 +759,18 @@ function parseMats(s){const out=[];for(const raw of String(s||"").split(/\s*\|\s
 function posKey(n){return "pos_"+Math.floor(hash(n)*2**31).toString(36)}
 function posGet(n){const o=syncState[posKey(n)]||LS.get(posKey(n),null);return o?o.at:""}
 async function posSet(n,v){const o={key:posKey(n),name:n,at:v,by:deviceId};LS.set(posKey(n),o);try{await put("state",posKey(n),o)}catch(e){}}
-function matRow(m,extra){return `<div class="matl"><div class="matl-main"><b class="sel">${esc(m.name)}</b>${m.pp?` <span class="mute">pp. ${esc(m.pp)}</span>`:""}${extra||""}</div><label class="matl-pos"><span>Sono a</span><input data-pos="${esc(m.name)}" value="${esc(posGet(m.name))}" placeholder="p. / es." enterkeyhint="done" aria-label="Ultima posizione di lettura di ${esc(m.name)}"></label></div>`}
-function renderDetailMats(s,b){const L=[],seen={};for(const m of parseMats(s)){const k=m.name.toLowerCase();if(seen[k]){if(m.pp&&!seen[k].pps.includes(m.pp))seen[k].pps.push(m.pp);continue}seen[k]={...m,pps:m.pp?[m.pp]:[]};L.push(seen[k])}L.forEach(m=>{m.pp=m.pps.join(", ")});$("dMatList").innerHTML=L.length?L.map(m=>matRow(m,m.path!==m.name?`<div class="mute small">${esc(m.path)}</div>`:"")).join(""):`<pre class="cons">${esc(s||"Nessun materiale indicato")}</pre>`}
+function matRow(m,extra,subject){
+  const format=/\.([a-z0-9]+)$/i.exec(m.name)?.[1]?.toUpperCase();
+  const tint=SUBJ.includes(subject) ? `var(--${subject})` : "var(--acc)";
+  return `<div class="matl" style="--material-accent:${tint}"><div class="material-cover" aria-hidden="true">${format||""}</div><div class="matl-main"><b class="sel">${esc(m.name)}</b>${m.pp?` <span class="mute material-pages">pp. ${esc(m.pp)}</span>`:""}${extra||""}</div><label class="matl-pos"><span>Sono a</span><input data-pos="${esc(m.name)}" value="${esc(posGet(m.name))}" placeholder="p. / es." enterkeyhint="done" aria-label="Ultima posizione di lettura di ${esc(m.name)}"></label></div>`;
+}
+function renderDetailMats(s,b){const L=[],seen={};for(const m of parseMats(s)){const k=m.name.toLowerCase();if(seen[k]){if(m.pp&&!seen[k].pps.includes(m.pp))seen[k].pps.push(m.pp);continue}seen[k]={...m,pps:m.pp?[m.pp]:[]};L.push(seen[k])}L.forEach(m=>{m.pp=m.pps.join(", ")});$("dMatList").innerHTML=L.length?L.map(m=>matRow(m,m.path!==m.name?`<div class="mute small">${esc(m.path)}</div>`:"",b.mat)).join(""):`<pre class="cons">${esc(s||"Nessun materiale indicato")}</pre>`}
 function renderMats(){const q=$("mSearch").value.trim().toLowerCase(),f=$("mFilter").value,map={};
   for(const b of Object.values(index)){if(b.mat==="FIS"||b.stato==="Rinviato"||(f&&b.mat!==f))continue;for(const m of parseMats(b.mats)){const k=m.name;(map[k]=map[k]||{m,mats:new Set(),blocks:[],pp:new Set(),args:new Set()});map[k].mats.add(b.mat);map[k].blocks.push(b);if(m.pp)map[k].pp.add(m.pp);map[k].args.add(b.arg)}}
   let L=Object.values(map);if(q)L=L.filter(x=>(x.m.name+" "+[...x.args].join(" ")).toLowerCase().includes(q));
   const today=todayIso();L.sort((x,y)=>{const nx=x.blocks.filter(b=>b.date>=today).map(b=>b.date).sort()[0]||"9",ny=y.blocks.filter(b=>b.date>=today).map(b=>b.date).sort()[0]||"9";return nx.localeCompare(ny)});
   const lim=+($("mList").dataset.lim||12);$("mList").innerHTML=L.length?L.slice(0,lim).map(x=>{const nb=x.blocks.filter(b=>b.date>=today).sort((a,b)=>a.date.localeCompare(b.date))[0];
-    return matRow({name:x.m.name,pp:[...x.pp].slice(0,3).join(", ")},`<div class="mute small">${[...x.mats].join(", ")} · ${x.blocks.length} blocchi${nb?` · prossimo <a href="#" data-go="${nb.id}" data-day="${nb.date}">${nb.date.slice(8)}/${nb.date.slice(5,7)} ${nb.from}</a>`:""}${nb&&safeUrl(nb.apri)?` · <a href="${esc(safeUrl(nb.apri))}" target="_blank" rel="noopener noreferrer">Drive</a>`:""}</div>`)}).join("")+(L.length>lim?`<button class="btn ghost" id="mMore" type="button">Mostra altri ${Math.min(12,L.length-lim)} · ${L.length-lim} rimasti</button>`:""):'<p class="mute">Nessun materiale trovato. I materiali arrivano dalla colonna Materiali di PROGRAMMA.</p>'}
+    return matRow({name:x.m.name,pp:[...x.pp].slice(0,3).join(", ")},`<div class="mute small">${[...x.mats].join(", ")} · ${x.blocks.length} blocchi${nb?` · prossimo <a href="#" data-go="${nb.id}" data-day="${nb.date}">${nb.date.slice(8)}/${nb.date.slice(5,7)} ${nb.from}</a>`:""}${nb&&safeUrl(nb.apri)?` · <a href="${esc(safeUrl(nb.apri))}" target="_blank" rel="noopener noreferrer">Drive</a>`:""}</div>`,x.mats.size===1?[...x.mats][0]:null)}).join("")+(L.length>lim?`<button class="btn ghost" id="mMore" type="button">Mostra altri ${Math.min(12,L.length-lim)} · ${L.length-lim} rimasti</button>`:""):'<p class="mute">Nessun materiale trovato. I materiali arrivano dalla colonna Materiali di PROGRAMMA.</p>'}
 $("mSearch").oninput=()=>{$("mList").dataset.lim=12;renderMats()};$("mFilter").onchange=()=>{$("mList").dataset.lim=12;renderMats()};
 document.addEventListener("click",e=>{if(e.target.id==="mMore"){$("mList").dataset.lim=(+($("mList").dataset.lim||12))+12;renderMats()}});
 document.addEventListener("change",e=>{const p=e.target.closest("[data-pos]");if(p){posSet(p.dataset.pos,p.value.trim());toast("Posizione salvata")}});

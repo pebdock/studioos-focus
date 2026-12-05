@@ -20,6 +20,7 @@ body, #sbBig { font-variant-numeric: tabular-nums; }
 
 .glass:not([data-atmosphere="essential"]) body:not(.oled) {
   background:
+    var(--glass-grain),
     radial-gradient(ellipse at 15% 0, color-mix(in srgb, var(--accent-ambient-indigo) var(--ambient-indigo), transparent), transparent 44rem),
     radial-gradient(ellipse at 94% 22rem, color-mix(in srgb, var(--accent-ambient-emerald) var(--ambient-emerald), transparent), transparent 38rem),
     var(--surface-canvas);
@@ -203,6 +204,7 @@ body, #sbBig { font-variant-numeric: tabular-nums; }
 .tl b { inset-block: 12px; }
 
 .tl .nowl {
+  z-index: 2;
   inset-block: 6px 4px;
   border-radius: 2px;
   transform: translateX(-50%);
@@ -272,6 +274,8 @@ details > summary::after {
   align-items: end;
   gap: 10px;
   padding: 12px 0;
+  border-color: var(--glass-engraving);
+  background: linear-gradient(90deg, var(--surface-inset), transparent);
 }
 
 .trv-row > b,
@@ -287,6 +291,9 @@ details > summary::after {
   display: grid;
   align-items: center;
   min-block-size: 46px;
+  min-inline-size: 5ch;
+  justify-content: center;
+  box-shadow: var(--glass-specular);
   padding-inline: clamp(7px, 2vw, 14px);
   border: 1px solid var(--surface-level-2-edge);
   border-radius: 999px;
@@ -535,4 +542,441 @@ body.rm .tab:active svg { transform: none; }
 
     body:not(.rm) details[open]:not(:has(> .lg-disclosure))::details-content { block-size: auto; }
   }
+}
+
+/* Today: the selected plan block is the cover, with the original start control. */
+.ui-glass-cover {
+  --cover-accent: var(--acc);
+  --action-bg: light-dark(color-mix(in srgb, var(--cover-accent) 76%, #182440), var(--cover-accent));
+
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  gap: var(--space-12);
+  min-inline-size: 0;
+  padding: clamp(14px, 3.5vw, 24px);
+  border: 1px solid var(--glass-engraving);
+  border-radius: var(--radius-18);
+  background: var(--surface-feature);
+  box-shadow: var(--glass-specular);
+}
+
+.glass .ui-glass-cover {
+  background:
+    var(--glass-grain),
+    radial-gradient(ellipse at 98% 0%, color-mix(in srgb, var(--cover-accent) 24%, transparent), transparent 68%),
+    var(--surface-feature);
+}
+
+.glass .ui-glass-cover::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: repeating-radial-gradient(
+    circle at 102% 12%,
+    transparent 0 23px,
+    color-mix(in srgb, var(--cover-accent) 14%, transparent) 24px 25px,
+    transparent 26px 37px
+  );
+  mask-image: linear-gradient(110deg, transparent 38%, black 95%);
+  pointer-events: none;
+}
+
+#todayCard:has(.cover-title) h2 {
+  margin-block-start: 4px;
+  font-size: var(--font-15);
+  color: var(--mute);
+  letter-spacing: 0;
+}
+
+.cover-meta,
+.cover-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 9px;
+}
+
+.cover-meta {
+  color: var(--mute);
+  font-size: var(--font-12);
+  font-weight: 600;
+}
+
+.cover-meta .cover-subject,
+.cover-duration {
+  padding: 3px 9px;
+  border: 1px solid var(--glass-engraving);
+  border-radius: 999px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--cover-accent) 14%, var(--surface-feature));
+}
+
+.cover-title {
+  max-inline-size: 26ch;
+  margin-block: 9px 0;
+  color: var(--ink);
+  font-size: clamp(1.45rem, 5.5vw, 2.15rem);
+  line-height: 1.14;
+  letter-spacing: -.045em;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.cover-attachments { margin-block-start: 9px; }
+
+.cover-document,
+.cover-document .fopen {
+  display: inline-block;
+  max-inline-size: 100%;
+  padding: 5px 9px;
+  border: 1px solid var(--glass-engraving);
+  border-radius: var(--radius-12);
+  background: var(--surface-inset);
+  color: var(--accent-document);
+  font-size: var(--font-12);
+  overflow-wrap: anywhere;
+}
+
+a.cover-document,
+.cover-document .fopen {
+  align-content: center;
+  min-block-size: 44px;
+}
+
+.cover-document:has(.fopen) {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.cover-document:not(:has(.fopen))::before,
+.cover-document .fopen::before {
+  content: "";
+  display: inline-block;
+  inline-size: 1em;
+  block-size: 1em;
+  margin-inline-end: .4em;
+  vertical-align: text-bottom;
+  background: currentcolor;
+  mask: var(--document-icon) center / contain no-repeat;
+}
+
+#todayCard:has(#ui-glass-cover-content[hidden]) .ui-glass-cover {
+  padding: var(--space-8);
+  background: var(--surface-inset);
+  box-shadow: none;
+}
+
+#todayCard:has(#ui-glass-cover-content[hidden]) .ui-glass-cover::before { content: none; }
+#todayCard:has(#ui-glass-cover-content[hidden]) .tdkpi > div { box-shadow: none; }
+
+.glass #bStudy:not(:disabled),
+.glass #focusCard .controls > .btn.primary {
+  background:
+    radial-gradient(ellipse at 47% -75%, #fffd, transparent 72%),
+    linear-gradient(165deg, color-mix(in srgb, var(--action-bg) 91%, white), var(--action-bg) 68%);
+}
+
+/* Focus: net progress inside; the cycle and the checklist share the outer scale. */
+#focusCard {
+  --focus-accent: var(--acc);
+
+  border-block-start-color: color-mix(in srgb, var(--focus-accent) 44%, var(--glass-engraving));
+}
+
+:root[data-lg-phase="work"] #focusCard { --focus-accent: var(--lg-c1, var(--tint)); }
+
+:root:is([data-lg-phase="paused"], [data-lg-phase="break"]) #focusCard {
+  --focus-accent: var(--accent-pause);
+}
+
+#focusCard .ring-wrap {
+  isolation: isolate;
+  width: min(100%, 278px, 32svh);
+}
+
+.glass .ring-wrap::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -10%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--focus-accent) 21%, transparent), transparent 68%);
+  pointer-events: none;
+}
+
+#ring .track {
+  stroke: var(--glass-engraving);
+  stroke-width: 13;
+}
+
+#ring .ph {
+  stroke: color-mix(in srgb, var(--focus-accent) 58%, var(--surface-inset));
+  stroke-width: 12;
+  opacity: .8;
+}
+
+#ring .focus-net-track {
+  stroke: var(--glass-engraving);
+  stroke-width: 6;
+}
+
+#ring .net {
+  stroke: var(--focus-accent);
+  stroke-width: 8;
+}
+
+#ui-glass-ring-steps circle {
+  stroke: color-mix(in srgb, var(--ink) 49%, var(--surface-feature));
+  stroke-linecap: butt;
+  stroke-width: 3;
+}
+
+#ui-glass-ring-steps .complete { stroke: var(--ok); }
+
+#ui-glass-ring-steps .current {
+  stroke: var(--focus-accent);
+  stroke-width: 6;
+}
+
+.focus-reflection {
+  position: absolute;
+  z-index: 1;
+  inset: 3%;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background:
+    radial-gradient(ellipse at 50% 0%, var(--glass-lens-top), transparent 68%) border-box;
+  mask: radial-gradient(circle, transparent 64%, black 66% 70%, transparent 72%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+#timer {
+  font-weight: 550;
+  letter-spacing: -.065em;
+}
+
+#phase {
+  color: var(--focus-accent);
+  font-weight: 700;
+}
+
+#nextInfo { overflow-wrap: anywhere; }
+
+#steps > li.cur:not(.pause) {
+  border-inline-start: 3px solid var(--tint);
+  background: color-mix(in srgb, var(--tint) 11%, var(--surface-feature));
+}
+
+#steps .dur {
+  display: inline-block;
+  justify-self: start;
+  border-radius: 999px;
+  padding-inline: 5px;
+  background: var(--surface-inset);
+}
+
+/* Timeline labels share the same 07:00–23:30 scale as the hourly ticks. */
+.tl + .tl-ax {
+  --hour-slot: calc(100% / 16.5);
+
+  position: relative;
+  display: block;
+  min-block-size: 1.5em;
+  margin-block-start: -8px;
+}
+
+.tl + .tl-ax > span {
+  position: absolute;
+  inset-inline-start: calc(var(--hour-slot) * var(--hours, 0));
+  white-space: nowrap;
+  translate: -50% 0;
+}
+
+.tl + .tl-ax > :first-child { translate: none; }
+.tl + .tl-ax > :nth-child(2) { --hours: 3; }
+.tl + .tl-ax > :nth-child(3) { --hours: 6; }
+.tl + .tl-ax > :nth-child(4) { --hours: 9; }
+.tl + .tl-ax > :nth-child(5) { --hours: 12; }
+#tlMini + .tl-ax > :last-child { --hours: 15; }
+
+#tlDay + .tl-ax > :last-child {
+  --hours: 16.5;
+
+  translate: -100% 0;
+}
+
+.tl .tl-active {
+  inset-block: 9px;
+  z-index: 1;
+  box-shadow: inset 0 0 0 1px var(--ink), 0 0 12px var(--glass-engraving);
+  opacity: 1;
+}
+
+#sessions .sess:not(.postponed) .t,
+#mini .sess:not(.postponed) .t {
+  color: var(--session-accent, var(--ink));
+}
+
+:is(#sessions, #mini) .sess.now {
+  border-inline-start: 2px solid var(--session-accent, var(--acc));
+}
+
+:is(#sessions, #mini) .sess.postponed {
+  border-style: dashed;
+  background: var(--surface-inset);
+}
+
+/* Working surfaces from the rest of the app. */
+#v-piano .card:has(#pProp) { border-block-start-color: var(--warn); }
+#v-piano .card:has(#pQ) { border-block-start-color: var(--acc); }
+
+#v-piano :is(.prop, .note-t) {
+  padding: var(--space-12);
+  border-radius: var(--radius-12);
+  background: var(--surface-inset);
+  overflow-wrap: anywhere;
+}
+
+#v-piano .prop h4 { font-size: var(--font-17); }
+#pProp .prop > .row { align-items: stretch; }
+#pProp .prop > .row > button { flex: 1 1 112px; }
+#pHist .sess { box-shadow: none; }
+
+.wkbars {
+  padding-inline: 4px;
+  border-block-end: 1px solid var(--glass-engraving);
+  background: repeating-linear-gradient(to top, transparent 0 calc(25% - 1px), var(--glass-engraving) calc(25% - 1px) 25%);
+}
+
+.wkbars .c i { box-shadow: inset 0 1px 0 var(--glass-lens-edge); }
+
+.hbar > .mute {
+  min-inline-size: 8ch;
+  text-align: end;
+}
+
+:is(.scen, .career-table) th { color: var(--mute); }
+:is(.scen, .career-table) tr:nth-child(even) { background: var(--surface-inset); }
+
+.matl {
+  display: grid;
+  grid-template-columns: 39px minmax(0, 1fr) minmax(65px, 78px);
+  gap: var(--space-8);
+  align-items: start;
+}
+
+.material-cover {
+  display: grid;
+  min-block-size: 51px;
+  padding: 3px;
+  place-items: center;
+  border: 1px solid var(--glass-engraving);
+  border-inline-start: 3px solid var(--material-accent);
+  border-radius: 5px var(--radius-12) var(--radius-12) 5px;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--material-accent) 21%, var(--surface-feature)), var(--surface-inset));
+  box-shadow: var(--glass-specular);
+  color: var(--ink);
+  font-size: .56rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.material-cover:empty::after {
+  content: "";
+  inline-size: 16px;
+  block-size: 19px;
+  background: currentcolor;
+  mask: var(--document-icon) center / contain no-repeat;
+}
+
+.material-pages {
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--surface-inset);
+  font-size: var(--font-12);
+  box-decoration-break: clone;
+}
+
+.matl-pos { inline-size: auto; }
+.matl-pos input { min-inline-size: 0; }
+
+#v-registro a[href="ripasso/"],
+#todayCard a[href="ripasso/"] {
+  display: inline-block;
+  align-content: center;
+  max-inline-size: 100%;
+  min-block-size: 44px;
+  padding: 7px 12px;
+  border: 1px solid var(--glass-engraving);
+  border-radius: var(--radius-12);
+  background: var(--surface-inset);
+  box-shadow: var(--glass-specular);
+  font-weight: 650;
+}
+
+#todayCard a[href="ripasso/"]:focus-visible,
+#v-registro a[href="ripasso/"]:focus-visible { outline-offset: 3px; }
+
+.sec-nav .lg-seg button:focus-visible { outline-offset: -2px; }
+
+.glass :is(.sheet > div, .ui-glass-dialog, .rel-card) {
+  border-block-start-color: var(--glass-lens-edge);
+}
+
+#v-impostazioni label:has(> input[type="checkbox"]) {
+  border-block-end: 1px solid var(--surface-level-2-edge);
+}
+
+#island.on {
+  border-block-start-color: color-mix(in srgb, var(--tint) 52%, var(--glass-engraving));
+}
+
+#island.brk,
+:root[data-lg-phase="paused"] #island {
+  --tint: var(--accent-pause);
+}
+
+.glass #tabInd {
+  background:
+    radial-gradient(ellipse at 48% -4%, var(--glass-lens-top), transparent 76%),
+    radial-gradient(ellipse at 70% 100%, color-mix(in srgb, var(--acc) 18%, transparent), transparent 80%),
+    var(--glass-lens-bottom);
+}
+
+@media (width <= 600px) {
+  #focusCard .ring-wrap { width: min(100%, 228px, 28svh); }
+  #focusCard .controls > #bStart { grid-column: 1 / -1; }
+
+  #focusCard > .controls:not(.minor):has(#bPause:not([hidden])) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #focusCard .controls .conc-phone { white-space: normal; }
+  #todayCard { gap: var(--space-8); }
+  .matl .matl-pos { grid-column: 2 / -1; max-inline-size: 94px; }
+  .matl { grid-template-columns: 36px minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .focus-reflection { display: none; }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  :root { --glass-grain: none; }
+
+  .glass .ui-glass-cover,
+  .material-cover { background: var(--surface-feature); }
+
+  .glass :is(.ui-glass-cover, .ring-wrap)::before { content: none; }
+  .glass #tabInd { background: var(--surface-inset); }
+}
+
+@media (forced-colors: active) {
+  .glass #tabInd { background: Highlight; }
+  #ring :is(.net, .ph), #ui-glass-ring-steps .current { stroke: Highlight; }
+  #ring :is(.track, .focus-net-track), #ui-glass-ring-steps .pending { stroke: GrayText; }
 }

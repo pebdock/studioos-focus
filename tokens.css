@@ -25,6 +25,10 @@
   --accent-ambient-emerald: #10b981;
   --accent-ambient-indigo: light-dark(#6f80db, #3b4cca);
   --accent-document: light-dark(#254ea9, #c5d8ff);
+  --accent-pause: light-dark(#167452, #66e4b7);
+  --surface-feature: light-dark(#f6f8ff, #121a2c);
+  --glass-engraving: light-dark(#315a9c2b, #b8caff33);
+  --glass-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='104' height='104'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.87' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath d='M0 0h104v104H0z' filter='url(%23g)' opacity='.075'/%3E%3C/svg%3E");
   --glass-card-top: light-dark(rgb(255 255 255 / 80%), rgb(26 34 52 / 58%));
   --glass-card-bottom: light-dark(rgb(240 245 255 / 77%), rgb(16 22 36 / 72%));
   --glass-dock-top: light-dark(rgb(250 252 255 / 84%), rgb(27 37 58 / 78%));

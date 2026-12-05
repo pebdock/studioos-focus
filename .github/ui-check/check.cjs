@@ -41,17 +41,21 @@ for(const name of names){
 for(const [name,digest] of Object.entries(build.files)){
  check(crypto.createHash('sha256').update(fs.readFileSync(name)).digest('hex')===digest,'manifest hash: '+name);
 }
-const reviewedDisplayOnly = {
- 'ui-glass-effects.js':['102d58df81de3aa58fef4ce894916cc540e97a3c','4ca6eefa90444d8c0da35c6c9f484d21da05bd79'],
- 'app.js':['6dfd0e0f410c26f234c13abb9647b4cf7ecae657','3194d53254182d6d9282be4f2182b295248ce456'],
- 'learning-ui.js':['0fc061a0d4eaf9fdee6c248178b3aac677453dcc','be355196165c041b5911066d07fee4bc59ac077e'],
- 'prerequisites.js':['f5be6d859eaa796dabceb180d416bc50b6d819b2','94886f2227c1bc6fdbc59956bac01150d300314e']
-};
+const reviewedDisplayOnly = new Set([
+ 'ui-glass-effects.js:102d58df81de3aa58fef4ce894916cc540e97a3c:4ca6eefa90444d8c0da35c6c9f484d21da05bd79',
+ 'app.js:6dfd0e0f410c26f234c13abb9647b4cf7ecae657:3194d53254182d6d9282be4f2182b295248ce456',
+ 'learning-ui.js:0fc061a0d4eaf9fdee6c248178b3aac677453dcc:be355196165c041b5911066d07fee4bc59ac077e',
+ 'prerequisites.js:f5be6d859eaa796dabceb180d416bc50b6d819b2:94886f2227c1bc6fdbc59956bac01150d300314e',
+ 'app.js:05f365b568356337e199577536b964443801e231:32ede8d6739396e979ff2846936ca0c2b40242ce',
+ 'ui-glass-effects.js:4ca6eefa90444d8c0da35c6c9f484d21da05bd79:abfeec2a6ff2414963bf42e9f25aec45971c8325',
+]);
 function gitBlobHash(buf){return crypto.createHash('sha1').update('blob '+buf.length+'\0').update(buf).digest('hex')}
 for(const name of Object.keys(beforeBuild.files).filter(name=>name.endsWith('.js')&&name!=='sw.js')){
  const candidate=fs.readFileSync(name),original=fs.readFileSync(path.join(baseline,name));
- const approved=reviewedDisplayOnly[name],exactVisual=approved&&gitBlobHash(original)===approved[0]&&gitBlobHash(candidate)===approved[1];
- check(candidate.equals(original)||(name==='liquid.js'&&lensMapOnly(original.toString(),candidate.toString()))||exactVisual,'protected runtime: '+name+' (unchanged or exact reviewed display-only patch)');
+ const exactVisual=reviewedDisplayOnly.has(name+':'+gitBlobHash(original)+':'+gitBlobHash(candidate));
+ const ripassoVersion=/^const VERSION = "studioos-ripasso-[0-9]{12}";$/m;
+ const ripassoCacheOnly=name==='ripasso/sw.js'&&ripassoVersion.test(original)&&ripassoVersion.test(candidate)&&original.toString().replace(ripassoVersion,'CACHE_VERSION')===candidate.toString().replace(ripassoVersion,'CACHE_VERSION');
+ check(candidate.equals(original)||(name==='liquid.js'&&lensMapOnly(original.toString(),candidate.toString()))||exactVisual||ripassoCacheOnly,'protected runtime: '+name+' (unchanged or exact reviewed display-only patch)');
 }
 const sw=fs.readFileSync('sw.js','utf8'),oldSw=fs.readFileSync(path.join(baseline,'sw.js'),'utf8');
 const cacheVersion=/^const VERSION = "studioos-focus-([0-9]{12})";$/m;

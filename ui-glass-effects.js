@@ -60,28 +60,6 @@ function uiGlassEffects() {
     }, {passive: true});
   }
 
-  // Original app writes the final SVG values. Animate only their rendered projection.
-  for (const id of ["ringPh", "ringNet"]) {
-    const ring = doc.getElementById(id);
-    if (!ring) continue;
-    let last = Number.parseFloat(ring.style.strokeDashoffset);
-    let frame = 0;
-    let animation = null;
-    new MutationObserver(() => {
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        const next = Number.parseFloat(ring.style.strokeDashoffset);
-        if (!Number.isFinite(next) || next === last) return;
-        animation?.cancel();
-        if (!reduce() && Number.isFinite(last) && doc.visibilityState === "visible") {
-          animation = ring.animate([{strokeDashoffset: last}, {strokeDashoffset: next}], {duration: 280, easing: "linear"});
-        }
-        last = next;
-      });
-    }).observe(ring, {attributes: true, attributeFilter: ["style"]});
-  }
-
   const steps = doc.getElementById("steps");
   if (steps) {
     const decorateChecks = () => {
@@ -97,6 +75,64 @@ function uiGlassEffects() {
     };
     new MutationObserver(decorateChecks).observe(steps, {subtree: true, childList: true});
     decorateChecks();
+  }
+
+  // The checklist already owns durations and states; the scale is decorative.
+  const scale = doc.getElementById("ui-glass-ring-steps");
+  if (steps && scale) {
+    let last = "";
+    const drawScale = () => {
+      const items = [...steps.querySelectorAll("[data-focus-min]")].flatMap(item => {
+        const duration = Number(item.dataset.focusMin);
+        return duration > 0 && Number.isFinite(duration)
+          ? [[duration, item.classList.contains("cur"), item.classList.contains("ck2")]]
+          : [];
+      });
+      const signature = JSON.stringify(items);
+      if (signature === last) return;
+      last = signature;
+      const total = items.reduce((sum, [duration]) => sum + duration, 0);
+      let offset = 0;
+      scale.replaceChildren(...items.map(([duration, current, complete]) => {
+        const length = duration / total * 100;
+        const gap = Math.min(1.05, length / 4);
+        const segment = doc.createElementNS("http://www.w3.org/2000/svg", "circle");
+        for (const [key, value] of Object.entries({
+          cx: 150, cy: 150, r: 132, pathLength: 100,
+          "stroke-dasharray": `${length - gap} ${100 - length + gap}`,
+          "stroke-dashoffset": -offset,
+          class: current ? "current" : complete ? "complete" : "pending"
+        })) segment.setAttribute(key, value);
+        offset += length;
+        return segment;
+      }));
+    };
+    new MutationObserver(drawScale).observe(steps, {
+      subtree: true, childList: true, attributes: true, attributeFilter: ["class"]
+    });
+    drawScale();
+  }
+
+  // Trigger a short highlight for the same run the timer already displays.
+  const reflection = doc.querySelector(".focus-reflection");
+  if (reflection) {
+    let runId = window.STUDIOOS_STUDY?.current().run?.runId;
+    let animation;
+    new MutationObserver(() => {
+      const previous = runId;
+      runId = window.STUDIOOS_STUDY?.current().run?.runId;
+      if (reduce() || doc.hidden || !doc.getElementById("v-focus").classList.contains("on")) return;
+      const started = !previous && runId && html.dataset.lgPhase === "work";
+      const confirmed = previous && !runId && window.STUDIOOS_STUDY?.snapshot().runs
+        .some(run => run.runId === previous && run.status === "confirmed");
+      if (!started && !confirmed) return;
+      animation?.cancel();
+      animation = reflection.animate([
+        {opacity: 0, transform: "rotate(-40deg) scale(.93)"},
+        {opacity: 1, offset: .24},
+        {opacity: 0, transform: "rotate(50deg) scale(1.03)"}
+      ], {duration: confirmed ? 650 : 500, easing: "ease-out"});
+    }).observe(html, {attributes: true, attributeFilter: ["data-lg-phase"]});
   }
 
   // Observe the completed navigation update. The app still selects and scrolls synchronously.

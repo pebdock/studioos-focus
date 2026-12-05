@@ -29,7 +29,10 @@ html { -webkit-text-size-adjust: 100%; }
 
 body {
   margin: 0;
-  background: var(--rp-bg);
+  background:
+    var(--glass-grain, none),
+    radial-gradient(ellipse at 72% 0%, color-mix(in srgb, var(--rp-acc) 10%, transparent), transparent 35rem),
+    var(--rp-bg);
   color: var(--rp-ink);
   font: 16px/1.45 var(--f-body, -apple-system, system-ui, sans-serif);
   padding-bottom: env(safe-area-inset-bottom);
@@ -44,10 +47,11 @@ body {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: calc(env(safe-area-inset-top) + 10px) 16px 10px;
+  padding: calc(env(safe-area-inset-top) + 10px) max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
   background: color-mix(in srgb, var(--rp-bg) 88%, transparent);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(var(--glass-blur, 14px)) saturate(var(--glass-saturation, 165%));
+  backdrop-filter: blur(var(--glass-blur, 14px)) saturate(var(--glass-saturation, 165%));
+  box-shadow: var(--glass-specular, none);
   border-bottom: 1px solid var(--rp-line);
 }
 
@@ -67,12 +71,21 @@ body {
   border-radius: var(--rp-r);
   padding: 16px;
   margin: 10px 0;
-  box-shadow: var(--depth-1, none);
+  box-shadow: var(--glass-specular, none), var(--depth-1, none);
 }
 
 .rp-card h2, .rp-card h3, #rpEnd h2 { margin: 0 0 10px; }
 
 .rp-card h3 { font-size: 16px; }
+
+.rp-suggest {
+  background:
+    var(--glass-grain, none),
+    radial-gradient(ellipse at 94% 0%, color-mix(in srgb, var(--rp-tint) 16%, transparent), transparent 75%),
+    var(--surface-feature, var(--rp-card));
+  border-color: var(--glass-engraving, var(--rp-line));
+  padding: clamp(16px, 5vw, 25px);
+}
 
 .rp-exams { display: flex; flex-wrap: wrap; gap: 6px; }
 
@@ -199,7 +212,10 @@ body {
 
 .rp-runbar { display: flex; justify-content: flex-end; }
 
-.rp-run { border-top: 4px solid var(--rp-tint); }
+.rp-run {
+  border-block-start: 2px solid var(--rp-tint);
+  background: linear-gradient(160deg, var(--surface-feature, var(--rp-card)), var(--rp-card) 52%);
+}
 
 .rp-meta { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--rp-mute); }
 
@@ -388,8 +404,10 @@ body {
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  body, .rp-top { background: var(--rp-bg); }
+  .rp-suggest, .rp-run { background: var(--rp-card); }
+
   .rp-top {
-    background: var(--rp-bg);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }

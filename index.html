@@ -76,8 +76,11 @@
     <article class="card today" id="todayCard" aria-labelledby="tdHead">
       <div class="daily-greeting"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 18h19v9a9 9 0 0 1-18 0v-9Zm19 2h3a4 4 0 0 1 0 8h-3M9 34h21M15 6c-4 4 4 4 0 8M23 4c-4 4 4 4 0 8"/></svg><span id="dailyGreeting">Il tuo spazio per studiare</span></div>
       <div class="row"><div class="sp"><div class="mute small" id="tdDate"></div><h2 id="tdHead">Oggi</h2></div><button class="pill" id="tdPend" hidden></button></div>
+      <div class="ui-glass-cover">
+        <div id="ui-glass-cover-content" hidden></div>
+        <button class="btn primary big" id="bStudy">Inizia a studiare</button>
+      </div>
       <div class="tdkpi" id="tdKpi"></div>
-      <button class="btn primary big" id="bStudy">Inizia a studiare</button>
       <div id="tdNext" class="small"></div>
       <div id="tdTodo" class="small"></div>
       <p class="small"><a href="ripasso/">Ripasso rapido</a> · quiz, schede e domande aperte per fine blocco e ripasso serale · pause e pasti senza schermo</p>
@@ -89,11 +92,14 @@
       <h2 id="fTitle" class="hideable">Nessuna sessione aperta</h2>
       <div class="ring-wrap">
         <div id="breath" hidden></div>
+        <span class="focus-reflection" aria-hidden="true"></span>
         <svg id="ring" viewBox="0 0 300 300" aria-hidden="true">
           <defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--tint)"/><stop offset="1" stop-color="var(--acc)"/></linearGradient></defs>
           <circle class="track" cx="150" cy="150" r="132"/>
           <circle class="ph" id="ringPh" cx="150" cy="150" r="132"/>
+          <circle class="focus-net-track" cx="150" cy="150" r="114"/>
           <circle class="net" id="ringNet" cx="150" cy="150" r="114"/>
+          <g id="ui-glass-ring-steps"></g>
         </svg>
         <div class="ring-center"><div id="phase" aria-live="polite">Scegli una sessione</div><div id="timer" role="timer" aria-label="Tempo">00:00</div><div id="nextInfo" class="mute small">—</div></div>
       </div>
