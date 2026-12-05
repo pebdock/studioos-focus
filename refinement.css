@@ -17,24 +17,7 @@ button,a,input,textarea,select,summary{touch-action:manipulation}button,summary{
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;max-width:100%}.row>*{min-width:0;max-width:100%}.sp{flex:1}.row>span.sp{flex:1 1 12rem}
 .chips{display:flex;flex-wrap:wrap;gap:8px;min-width:0}.eyebrow{display:block;color:var(--mute);font-size:var(--font-12);margin-bottom:6px}
 .top,.top.compact{position:relative;z-index:var(--z-sticky);display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:0;margin:0 0 28px}
-.brand {
-  display: grid;
-  flex: 1;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-.brand h1,.top.compact .brand h1 {
-  font-size: clamp(1.25rem, 2.4vw, 1.65rem);
-  font-weight: 680;
-  letter-spacing: -.05em;
-}
-
-.brand span,.top.compact .brand span {
-  display: block;
-  color: var(--mute);
-  font-size: var(--font-13);
-}
+.brand{display:grid;flex:1;gap:3px;min-width:0}.brand h1,.top.compact .brand h1{font-size:1.4rem;font-weight:600;letter-spacing:-.04em}.brand span,.top.compact .brand span{display:block;font-size:var(--font-13);color:var(--mute)}
 #aurora,#lgBg{display:none}html[data-atmosphere="essential"] .daily-greeting svg{display:none}
 
 /* Shared control family. */
@@ -150,143 +133,14 @@ button.pill,.pill[role="button"]{min-height:44px}.pill.ok{color:var(--ok)}.pill.
 
 /* Today and current session. */
 .daily-greeting{display:flex;align-items:center;gap:10px;color:var(--acc);font-size:var(--font-13);font-weight:600}.daily-greeting svg{width:28px;height:28px;fill:none;stroke:currentcolor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-#todayCard {
-  gap: var(--space-16);
-}
-
-#todayCard h2 {
-  margin-top: var(--space-4);
-  font-size: clamp(1.55rem, 3.4vw, 2.55rem);
-  letter-spacing: -.045em;
-  line-height: 1.1;
-}
-
-#tdDate {
-  color: var(--mute);
-  text-transform: capitalize;
-  font-size: var(--font-13);
-}
+#todayCard{gap:12px}#todayCard h2{font-size:clamp(1.35rem,3vw,1.8rem);margin-top:3px}#tdDate{color:var(--mute);text-transform:capitalize;font-size:var(--font-13)}
 .tdkpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}.tdkpi>div{min-width:0;padding:12px;border-radius:var(--radius-inner);background:var(--surface-inset)}.tdkpi b{display:block;font-size:1.35rem;font-weight:600;letter-spacing:-.02em}.tdkpi span{display:block;font-size:var(--font-12);color:var(--mute)}
 #tdNext{line-height:1.5;overflow-wrap:anywhere}#tdExams{gap:7px}.todo{padding-left:18px;margin:4px 0}.todo li{margin-block:4px}
-#tdKpi:not(:empty) {
-  gap: 0;
-  padding-block: var(--space-8);
-  border-block: 1px solid var(--line);
-}
-
-#tdKpi > div {
-  padding: var(--space-8) var(--space-12);
-  border-radius: 0;
-  background: transparent;
-}
-
-#tdKpi > div:first-child {
-  padding-inline-start: 0;
-}
-
-#tdKpi > div + div {
-  border-inline-start: 1px solid var(--line);
-}
-
-#tdKpi b {
-  font-size: clamp(1.25rem, 3.4vw, 1.9rem);
-  line-height: 1.2;
-}
-
 #focusCard{gap:var(--space-12);box-shadow:var(--depth-2)}.stack:has(#bPause:not([hidden]))>#focusCard,.stack:has(#bStart:not(:disabled))>#focusCard{order:-1}
 #tdNext:empty,#tdTodo:empty,#planInfo:empty{display:none}
-.hero-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.flag{font-size:var(--font-12);color:var(--warn)}
-
-#fTitle {
-  font-size: clamp(1.2rem, 2.15vw, 1.75rem);
-  letter-spacing: -.03em;
-  line-height: 1.25;
-  text-wrap: pretty;
-}
-
-.ring-wrap {
-  position: relative;
-  width: min(100%, 248px, 30svh);
-  aspect-ratio: 1;
-  margin: var(--space-8) auto;
-  container-type: inline-size;
-}
-
-#ring {
-  width: 100%;
-  height: 100%;
-  transform: rotate(-90deg);
-}
-
-#ring circle {
-  fill: none;
-  stroke-linecap: round;
-}
-
-#ring .track {
-  stroke: color-mix(in srgb, var(--ink) 13%, transparent);
-  stroke-width: 6;
-}
-
-#ring .ph {
-  stroke: url("#rg");
-  stroke-width: 7;
-}
-
-#ring .net {
-  stroke: color-mix(in srgb, var(--tint) 62%, transparent);
-  stroke-width: 3;
-}
-
-.ring-center {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  gap: var(--space-4);
-  padding: 14%;
-  text-align: center;
-}
-
-#timer {
-  font: 520 clamp(2.15rem, 9vw, 4.45rem) / 1 var(--f-display);
-  font-size: clamp(1.8rem, 26cqi, 4.45rem);
-  letter-spacing: -.07em;
-  white-space: nowrap;
-}
-
-#phase {
-  color: var(--mute);
-  font-size: var(--font-13);
-  font-weight: 640;
-  line-height: 1.2;
-}
-
-#nextInfo {
-  font-size: var(--font-12);
-  line-height: 1.2;
-}
-
-/* Calibrated ticks give the timer a reference scale without an animated layer. */
-html[data-atmosphere="cozy"] body:not(.oled) .ring-wrap::before {
-  position: absolute;
-  inset: 2%;
-  border-radius: 50%;
-  background: repeating-conic-gradient(
-    from 0deg,
-    color-mix(in srgb, var(--ink) 26%, transparent) 0deg 1deg,
-    transparent 1deg 15deg
-  );
-  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
-  pointer-events: none;
-  content: "";
-}
-
-@media (prefers-contrast: more), (forced-colors: active) {
-  html[data-atmosphere="cozy"] body:not(.oled) .ring-wrap::before {
-    display: none;
-  }
-}
+.hero-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#fTitle{font-size:1.2rem;line-height:1.4;text-wrap:pretty}.flag{font-size:var(--font-12);color:var(--warn)}
+.ring-wrap{position:relative;width:min(100%,260px,32svh);aspect-ratio:1;margin:8px auto}#ring{width:100%;height:100%;transform:rotate(-90deg)}#ring circle{fill:none;stroke-linecap:round}#ring .track{stroke:color-mix(in srgb,var(--ink) 8%,transparent);stroke-width:7}#ring .ph{stroke:url("#rg");stroke-width:7}#ring .net{stroke:color-mix(in srgb,var(--tint) 45%,transparent);stroke-width:3}
+.ring-center{position:absolute;inset:0;display:grid;place-content:center;gap:7px;padding:18%;text-align:center}#timer{font:400 clamp(3rem,11vw,4.6rem)/1.05 var(--f-display);letter-spacing:-.055em}#phase{color:var(--mute);font-size:var(--font-13);font-weight:600}#nextInfo{font-size:var(--font-12)}
 #netInfo{margin:0;color:var(--mute)}.plan{margin:0;color:var(--mute);text-align:center;font-size:var(--font-13)}.plan b{color:var(--ink)}.controls{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}.controls>.btn{flex:1 1 100px;min-width:0}.controls.minor>.btn{flex:0 1 auto}.more-ctl{margin-top:0}.more-ctl>.controls{padding-top:8px}
 #breath{position:absolute;inset:18%;border-radius:50%;background:color-mix(in srgb,var(--tint) 8%,transparent);animation:ui-glass-breathe 8s ease-in-out infinite;pointer-events:none}
 #timer,#netInfo,#planInfo,#stepCount,#fTime,.t,.tm,.dur,.kpi b,.tdkpi b,.coverage-metric strong,.tl-ax,.wk,.exam,.appelli,.career-ring b,.topic-pct,#sbBig,.big2,#island,.prq-when b{font-variant-numeric:tabular-nums}
@@ -365,117 +219,30 @@ body.oled{background:#000;color:#f2f2f2}body.oled .top,body.oled #tabbar,body.ol
 /* Keep the applicable study controls together above the dock on phones. */
 @media(width <=979px){#focusCard>.controls:not(.minor):has(#bPause:not([hidden])){grid-template-columns:repeat(3,minmax(0,1fr))}#focusCard>.controls:not(.minor)>#bDone:not([hidden]){grid-column:auto}#focusCard>.controls:not(.minor):has(#bPause:not([hidden]))>.btn{padding-inline:6px;font-size:var(--font-13)}#focusCard>.controls>#bExt:not([hidden]){grid-column:1/-1}body:has(#v-focus.on #bPause:not([hidden])) #toasts{top:max(16px,env(safe-area-inset-top));bottom:auto}}
 
-@media (width <= 979px) {
-  #focusCard > .controls:not(.minor):has(#bPause:not([hidden])):has(#bPhone:not([hidden])) {
-    grid-template-columns: minmax(0, .8fr) minmax(0, 1.05fr) minmax(0, 1.1fr) minmax(0, 1.05fr);
-  }
-
-  #focusCard > .controls #bPhone {
-    white-space: normal;
-  }
-}
-
-@media (width <= 450px) and (height <= 860px) and (orientation: portrait) {
-  #focusCard:has(#bPause:not([hidden])) .ring-wrap {
-    width: min(100%, 152px, 23svh);
-    margin-block: 0;
-  }
-}
-
 /* Responsive layout. */
 .ui-glass-setup{user-select:text}
-.ui-glass-setup main{max-width:620px;gap:var(--space-12);margin:clamp(28px,8vh,96px) auto;padding:clamp(18px,5vw,36px);border:1px solid var(--line);border-radius:var(--radius-outer);background:var(--surface-card);box-shadow:var(--soft-shadow)}
-.ui-glass-setup h1{font-size:1.7rem}.ui-glass-setup p{margin:0;line-height:1.6}.ui-glass-setup .m{color:var(--mute);font-size:var(--font-13)}.ui-glass-setup #msg.bad{color:var(--bad)}
-.ui-glass-setup code{overflow-wrap:anywhere;font-size:.86em}
+.ui-glass-setup main{max-width:620px;margin:clamp(28px,8vh,96px) auto;padding:32px;border:1px solid var(--line);border-radius:var(--radius-outer);background:var(--surface-card);box-shadow:var(--soft-shadow)}
+.ui-glass-setup h1{font-size:1.7rem;margin-bottom:18px}.ui-glass-setup p{margin-block:12px;line-height:1.6}.ui-glass-setup .m{color:var(--mute);font-size:var(--font-13)}.ui-glass-setup #msg.bad{color:var(--bad)}
+.ui-glass-setup #pick{margin-block:10px}.ui-glass-setup a.b{margin-top:16px}.ui-glass-setup code{overflow-wrap:anywhere;font-size:.86em}
 
-@media (width >= 980px) {
-  #v-focus.on {
-    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-    align-items: start;
-  }
-
-  #v-focus > .side {
-    position: sticky;
-    top: var(--space-24);
-  }
-
-  body:not(.oled) #focusCard {
-    grid-template:
-      "session-meta clock" auto
-      "session-title clock" auto
-      "elapsed clock" auto
-      "plan clock" 1fr
-      "pause pause" auto
-      "actions actions" auto
-      "options options" auto
-      "keys keys" auto / minmax(0, 1fr) minmax(0, .85fr);
-    align-items: start;
-  }
-
-  #focusCard > .hero-top { grid-area: session-meta; }
-  #focusCard > #fTitle { grid-area: session-title; }
-
-  #focusCard > .ring-wrap {
-    grid-area: clock;
-    align-self: center;
-  }
-
-  #focusCard > #netInfo {
-    grid-area: elapsed;
-    text-align: start;
-  }
-
-  #focusCard > #planInfo {
-    grid-area: plan;
-    text-align: start;
-  }
-
-  #focusCard > #concPause { grid-area: pause; }
-  #focusCard > .controls { grid-area: actions; }
-  #focusCard > .more-ctl { grid-area: options; }
-  #focusCard > :is(.kbd-help, .hint:has(.kbd-help)) { grid-area: keys; }
-
-  body.oled #focusCard > :is(.hero-top, #fTitle, .ring-wrap, #netInfo, #planInfo, #concPause, .controls, .more-ctl, .kbd-help, .hint:has(.kbd-help)) {
-    grid-area: auto;
-  }
-
-  body.oled #focusCard > :is(#netInfo, #planInfo) { text-align: center; }
-
-  #v-impostazioni.on,#v-settimana.on{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}#v-settimana>.card:first-of-type,#v-settimana>.card:has(#wkKpi){grid-column:1/-1}#pwaCard{grid-row:span 3}
-}
+@media(width >=980px){#v-focus.on{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}#v-focus>.side{position:sticky;top:28px}#v-impostazioni.on,#v-settimana.on{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}#v-settimana>.card:first-of-type,#v-settimana>.card:has(#wkKpi){grid-column:1/-1}#pwaCard{grid-row:span 3}}
 
 @media(width <=979px){body{padding:calc(env(safe-area-inset-top) + 20px) max(16px,env(safe-area-inset-right)) calc(var(--nav-height) + env(safe-area-inset-bottom) + 36px) max(16px,env(safe-area-inset-left))}.top,.top.compact{margin-bottom:20px;gap:10px}.brand{flex:1 1 160px}.brand h1,.top.compact .brand h1{font-size:1.15rem}.top .ui-glass-guide-open{padding-inline:12px}
   #tabbar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:auto;max-width:620px;padding:5px;gap:0}.tab{gap:4px;min-height:56px;padding:6px 1px;font-size:var(--font-12)}.tab svg{width:22px;height:22px}.tlbl[data-short]{font-size:0}.tlbl[data-short]::after{content:attr(data-short);font-size:var(--font-12)}
-  .stack,.view.on{gap:var(--space-16)}.sec-nav{max-width:none}.ring-wrap{width:min(100%,190px,25svh);margin-block:4px}#focusCard{gap:var(--space-8)}#planInfo{font-size:var(--font-13)}.controls:not(.minor){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.controls .btn{width:100%;min-height:44px;padding:8px 12px}.controls:not(.minor)>#bDone:not([hidden]){grid-column:1/-1}.controls.minor .btn{width:auto}.progress-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.rel-list{grid-template-columns:minmax(0,1fr)}.sheet{align-items:end;padding:12px}.sheet>div{padding:20px;max-height:calc(100dvh - 24px)}.lg-group{padding-inline:20px}}
+  .stack,.view.on{gap:var(--space-16)}.sec-nav{max-width:none}.ring-wrap{width:min(100%,190px,25svh);margin-block:4px}#focusCard{gap:var(--space-8)}#fTitle{font-size:var(--font-17)}#timer{font-size:clamp(2.5rem,11vw,3rem)}#planInfo{font-size:var(--font-13)}.controls:not(.minor){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.controls .btn{width:100%;min-height:44px;padding:8px 12px}.controls:not(.minor)>#bDone:not([hidden]){grid-column:1/-1}.controls.minor .btn{width:auto}.progress-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.rel-list{grid-template-columns:minmax(0,1fr)}.sheet{align-items:end;padding:12px}.sheet>div{padding:20px;max-height:calc(100dvh - 24px)}.lg-group{padding-inline:20px}}
 
-@media (width <= 600px) {
-  #v-focus .card { --pad-card: var(--space-16); }
-  #todayCard { gap: var(--space-12); }
-}
-
-@media(width <=430px){.top #lgStatus{padding-inline:11px;font-size:var(--font-12)}.top .ui-glass-guide-open{min-width:44px}.top{column-gap:8px}.tdkpi>div{padding:10px}.tdkpi b{font-size:1.18rem}.daynav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px}#dToday{order:1;grid-column:1/-1;justify-self:center}.daynav strong{font-size:var(--font-13)}.wk{grid-template-columns:42px minmax(0,1fr) 80px}
+@media(width <=430px){.top #lgStatus{padding-inline:11px;font-size:var(--font-12)}.top .ui-glass-guide-open{min-width:44px}.top{column-gap:8px}#todayCard h2{font-size:1.35rem}.tdkpi>div{padding:10px}.tdkpi b{font-size:1.18rem}.daynav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px}#dToday{order:1;grid-column:1/-1;justify-self:center}.daynav strong{font-size:var(--font-13)}.wk{grid-template-columns:42px minmax(0,1fr) 80px}
   .ui-glass-dialog{inset:auto 8px 8px;width:calc(100% - 16px);height:auto;max-height:calc(100dvh - 24px);padding:20px;border-radius:28px;transform:translateY(24px)}.ui-glass-dialog-head{top:-20px;margin:-20px -20px 16px;padding:16px 20px}.ui-glass-dialog:popover-open{transform:none}
 
 @starting-style{.ui-glass-dialog:popover-open{transform:translateY(24px)}}}
 
 @media(width <=359px){body{padding-inline:12px}.brand{flex-basis:100%}#lgStatus{margin-right:auto}.sess{grid-template-columns:4px minmax(0,1fr)}.sess>.btn{grid-column:2;justify-self:start}.tdkpi{gap:5px}.tdkpi>div{padding:8px}.tlbl[data-short]::after{font-size:var(--font-12)}.career-head{grid-template-columns:minmax(0,1fr);justify-items:center}}
 
-@media (width <= 430px) {
-  #focusCard > .controls:not(.minor):has(#bPause:not([hidden])):has(#bPhone:not([hidden])) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @media(orientation:landscape){#sbGrid{grid-template-columns:1.25fr 1fr}}
 
 @media(height <=520px) and (orientation:landscape) and (width <=979px){body{--nav-height:56px}#tabbar{bottom:6px}.tab{flex-direction:row;min-height:44px;gap:4px}.tab svg{width:18px;height:18px}}
 
-@media (hover: none), (width <= 979px) {
-  .kbd-help,
-  #focusCard > .hint:has(.kbd-help) {
-    display: none;
-  }
-}
+@media(hover:none),(width <=979px){.kbd-help{display:none}}
 
 /* Primary timer actions remain reachable on touch even in the OLED display mode.
    This visibility override deliberately preserves the original hidden state per action. */

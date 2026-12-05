@@ -3,16 +3,14 @@
 .conc-checks label{display:flex;gap:10px;align-items:center;min-height:44px;padding:4px 2px;cursor:pointer;line-height:1.35}
 .conc-checks input{width:22px;height:22px;flex:none;accent-color:var(--acc)}
 .conc-step{padding:10px 12px;border-radius:var(--r-inner,12px);background:color-mix(in srgb,var(--acc) 10%,transparent);line-height:1.45;overflow-wrap:anywhere}
-
 .conc-pause{margin:6px auto 0;max-width:34em;padding:8px 12px;border-radius:var(--r-inner,12px);text-align:center;line-height:1.4;
   background:color-mix(in srgb,var(--ok,#34c759) 14%,transparent);color:var(--ink)}
 .conc-phone{white-space:nowrap}
 .conc-cards{display:grid;gap:10px;margin-top:10px}
-.conc-card{padding:10px 12px;border-radius:var(--r-inner,12px);border:1px solid var(--line,rgb(127 127 127 / 25%));line-height:1.45;overflow-wrap:anywhere}
+.conc-card{padding:10px 12px;border-radius:var(--r-inner,12px);border:1px solid var(--line,rgba(127,127,127,.25));line-height:1.45;overflow-wrap:anywhere}
 .conc-card p{margin:4px 0 0}
 .conc-card .btn{margin-top:8px;min-height:44px}
 .conc-rules summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 .conc-rules ol{margin:4px 0 0;padding-left:1.3em;line-height:1.45}
 .conc-rules li{margin:2px 0}
-
 @media (prefers-reduced-motion:reduce){.conc-sheet>div{transition:none}}

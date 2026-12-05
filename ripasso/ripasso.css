@@ -45,19 +45,10 @@ body {
   align-items: center;
   gap: 12px;
   padding: calc(env(safe-area-inset-top) + 10px) 16px 10px;
-  background: var(--rp-bg);
+  background: color-mix(in srgb, var(--rp-bg) 88%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--rp-line);
-}
-
-.glass .rp-top {
-  background: var(--glisse-chrome);
-  -webkit-backdrop-filter: blur(var(--glisse-frost));
-  backdrop-filter: blur(var(--glisse-frost));
-}
-
-.glass :is(.rp-big,.rp-mode,.rp-btn,.rp-chip) {
-  background-image: linear-gradient(155deg, #ffffff20, transparent 62%);
-  box-shadow: var(--glisse-rim);
 }
 
 .rp-top h1 { margin: 0; font: 700 20px/1.2 var(--f-display, inherit); }
@@ -71,30 +62,12 @@ body {
 .rp-h { margin: 18px 4px 8px; font-size: 15px; color: var(--rp-mute); font-weight: 600; }
 
 .rp-card {
-  position: relative;
   background: var(--rp-card);
   border: 1px solid var(--rp-line);
   border-radius: var(--rp-r);
   padding: 16px;
   margin: 10px 0;
   box-shadow: var(--depth-1, none);
-}
-
-.rp-material, .rp-results {
-  position: relative;
-  margin: 10px 0;
-  border-radius: var(--rp-r);
-}
-
-.rp-results:has(> [hidden]) { display: none; }
-
-.rp-material > .rp-card, .rp-results > section > .rp-card:first-child { margin-top: 0; }
-.rp-material > .rp-card, .rp-results > section > .rp-card:last-child { margin-bottom: 0; }
-
-.glass .rp-material:has(> .focus-glisse) > .rp-card,
-.glass .rp-results:has(> .focus-glisse) > section > .rp-card {
-  background: transparent;
-  box-shadow: none;
 }
 
 .rp-card h2, .rp-card h3, #rpEnd h2 { margin: 0 0 10px; }
@@ -389,10 +362,6 @@ body {
   .rp-prog span { transition: none; }
 }
 
-.rm :is(.rp-a,.rp-verdict) { animation: none; }
-.rm :is(.rp-big,.rp-mode,.rp-opt,.rp-btn,.rp-chip,.rp-prog span) { transition: none; }
-.rm :is(.rp-big,.rp-mode,.rp-opt,.rp-btn,.rp-chip):enabled:active { transform: none; }
-
 @supports (corner-shape: squircle) {
   :is(.rp-card,.rp-big,.rp-mode,.rp-ico,.rp-opt,.rp-a,.rp-input,.rp-kpis div) {
     corner-shape: var(--corner-panel, squircle);
@@ -419,7 +388,7 @@ body {
 }
 
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
-  .glass .rp-top {
+  .rp-top {
     background: var(--rp-bg);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;

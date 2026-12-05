@@ -4,13 +4,9 @@ on:
     paths:
       - '*.css'
       - '*.html'
-      - 'app.js'
       - 'learning*.js'
-      - 'motion.js'
-      - 'navigation.js'
       - 'release.js'
       - 'sw.js'
-      - 'ui-glass-effects.js'
       - 'BUILD.json'
       - '.github/ui-check/**'
       - '.github/workflows/ui-check.yml'
@@ -60,11 +56,6 @@ jobs:
           NODE_PATH: ${{ runner.temp }}/focus-ui/node_modules
           PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/focus-browsers
         run: node tests/adaptive-glass.cjs
-      - name: Verify dock, view transitions and timer motion
-        env:
-          NODE_PATH: ${{ runner.temp }}/focus-ui/node_modules
-          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/focus-browsers
-        run: node tests/motion-overhaul.cjs
       - name: Save review evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

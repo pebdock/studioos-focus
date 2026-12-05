@@ -4,7 +4,7 @@
 Run from any directory: python tests/ui_parity.py --base origin/main
 Git's clean filter is used for byte comparisons so checkout CRLF conversion
 cannot look like a JavaScript edit. The authorized worker cache VERSION and
-the explicitly approved aesthetic cache assets may differ. The reviewed
+the two explicitly approved aesthetic cache assets may differ. The reviewed
 pure lensMap function in liquid.js is pinned by SHA256; its decoded pixels
 are checked separately by the browser runner. This checks source parity, not every runtime
 outcome; the browser checks in docs/QA-INVENTORY.md remain necessary.
@@ -28,31 +28,15 @@ BEHAVIOR = {"id", "role", "name", "type", "for", "href", "src", "value", "min", 
 VISUAL_FORBIDDEN = re.compile(r"\b(?:localStorage|sessionStorage|fetch|XMLHttpRequest|indexedDB)\b|\b(?:location|history)\s*\.")
 LENS_MAP_BLOCK = re.compile(r"^  function lensMap\(\)\{[\s\S]*?(?=^  function installRefraction\(\)\{)", re.M)
 APPROVED_LENS_MAP_SHA256 = "8dafb444eb45d0f0d2e038e618dafc0ff5532807b8b503de7d644440c367e808"
-GLISSE_ASSETS = ("glisse.css", "ui-glass-glisse.js", "vendor/glisse.js")
-APPROVED_CACHE_ASSETS = {
-    "sw.js": {"./tokens.css", "./ui-glass-effects.js", "./focus-motion.css", *("./" + asset for asset in GLISSE_ASSETS)},
-    "ripasso/sw.js": {"../" + asset for asset in GLISSE_ASSETS},
-}
 
 
 # Exact reviewed Git blob pairs for UI-only changes.
 # Any future change to these scripts needs a new review; runtime logic remains protected.
 FIVE_EXAMS_UI_BLOBS = {
-    # Exact reviewed presentation-only Glisse adapter; future changes still fail closed.
-    "ui-glass-glisse.js": ("375d7d9995ae9ac0d98dc26420ac5ea712d020f5", "187dbab520ea9a0676b69e3cd54561aa806a4c47"),
     "app.js": ("6dfd0e0f410c26f234c13abb9647b4cf7ecae657", "3194d53254182d6d9282be4f2182b295248ce456"),
     "learning-ui.js": ("0fc061a0d4eaf9fdee6c248178b3aac677453dcc", "be355196165c041b5911066d07fee4bc59ac077e"),
     "prerequisites.js": ("f5be6d859eaa796dabceb180d416bc50b6d819b2", "94886f2227c1bc6fdbc59956bac01150d300314e"),
 }
-
-# Exact Focus motion overhaul reviewed against build 202612050020 (2e87a13).
-FOCUS_MOTION_BLOBS = {
-    "app.js": ("05f365b568356337e199577536b964443801e231", "2b5d731c531fc31e14c9c01f41dd63f286f1a559"),
-    "motion.js": ("27ff65cf549cd049d06f03ad0baab9cfb3ef422a", "14c8802b51b0b6a5579c0fb8861af571b8a4285f"),
-    "navigation.js": ("7064f4bc7b2e42f654991d104d43a17e00f43fa3", "851ba62f3f743c9309f442d60354982909842798"),
-    "ui-glass-effects.js": ("102d58df81de3aa58fef4ce894916cc540e97a3c", "ebe18293f0870e60c62dbd37ffa47851a0a8f14a"),
-}
-
 
 def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT)
@@ -62,10 +46,9 @@ def normalized(value):
     return value.replace("\r\n", "\n")
 
 
-def cache_version_only(before, after, worker):
-    """Only the cache identifier and approved aesthetic assets may change."""
-    prefix = "studioos-ripasso-" if worker == "ripasso/sw.js" else "studioos-focus-"
-    pattern = rf'^const VERSION = "{prefix}[0-9]{{12}}";$'
+def cache_version_only(before, after):
+    """Only the cache identifier and the two approved aesthetic assets may change."""
+    pattern = r'^const VERSION = "studioos-focus-[0-9]{12}";$'
     old, old_count = re.subn(pattern, 'const VERSION = "CACHE_VERSION";', before, flags=re.M)
     new, new_count = re.subn(pattern, 'const VERSION = "CACHE_VERSION";', after, flags=re.M)
     core_pattern = r'^const CORE = (\[[\s\S]*?\]);$'
@@ -76,8 +59,9 @@ def cache_version_only(before, after, worker):
         original, candidate = json.loads(old_core[1]), json.loads(new_core[1])
     except (json.JSONDecodeError, TypeError):
         return False
+    approved = {"./tokens.css", "./ui-glass-effects.js"}
     additions = [name for name in candidate if name not in original]
-    if len(candidate) != len(set(candidate)) or not set(additions) <= APPROVED_CACHE_ASSETS[worker]:
+    if len(candidate) != len(set(candidate)) or not set(additions) <= approved:
         return False
     if [name for name in candidate if name in original] != original:
         return False
@@ -224,20 +208,18 @@ def main():
             errors.append(f"Protected runtime missing: {name}")
             continue
         new_hash = git("hash-object", f"--path={name}", name).decode().strip()
-        metadata_only = name in APPROVED_CACHE_ASSETS and cache_version_only(
+        metadata_only = name == "sw.js" and cache_version_only(
             normalized(git("show", f"{sha}:{name}").decode("utf-8")),
             normalized(path.read_text(encoding="utf-8")),
-            name,
         ) and old_hash != new_hash
         presentation_only = name == "liquid.js" and lens_map_only(
             normalized(git("show", f"{sha}:{name}").decode("utf-8")),
             normalized(path.read_text(encoding="utf-8")),
         ) and old_hash != new_hash
         reviewed_ui_only = (old_hash, new_hash) == FIVE_EXAMS_UI_BLOBS.get(name)
-        reviewed_motion = (old_hash, new_hash) == FOCUS_MOTION_BLOBS.get(name)
-        if old_hash != new_hash and not (metadata_only or presentation_only or reviewed_ui_only or reviewed_motion):
+        if old_hash != new_hash and not metadata_only and not presentation_only and not reviewed_ui_only:
             errors.append(f"Protected runtime changed: {name}")
-        protected.append({"path": name, "git_blob": old_hash, "unchanged": old_hash == new_hash, "cache_version_only": metadata_only, "presentation_lens_map_only": presentation_only, "reviewed_focus_motion": reviewed_motion})
+        protected.append({"path": name, "git_blob": old_hash, "unchanged": old_hash == new_hash, "cache_version_only": metadata_only, "presentation_lens_map_only": presentation_only})
         text = path.read_text(encoding="utf-8")
         stats["literal_selector_calls"] += len(re.findall(r"(?:querySelector(?:All)?|getElementById|closest|matches|\$)\(\s*['\"]", text))
         stats["event_bindings"] += len(re.findall(r"\.addEventListener\s*\(|\.on(?:click|change|input|keydown)\s*=", text))
@@ -255,13 +237,11 @@ def main():
 
     # A new visual-only module must not create a second application data path.
     # New test scripts are deliberately outside this check.
-    added_scripts = [p for p in ROOT.glob("*.js") if p.name not in paths or p.name == "ui-glass-glisse.js"]
+    added_scripts = [p for p in ROOT.glob("*.js") if p.name not in paths]
     for path in added_scripts:
-        if path.name not in {"ui-glass-effects.js", "ui-glass-glisse.js"}:
+        if path.name != "ui-glass-effects.js":
             errors.append(f"New production script is not an approved aesthetic asset: {path.name}")
         source = path.read_text(encoding="utf-8")
-        if path.name == "ui-glass-glisse.js":
-            source = source.replace('localStorage.getItem("sfocus.settings")', '', 1)
         if VISUAL_FORBIDDEN.search(source):
             errors.append(f"Visual module touches storage, network, or routing: {path.name}")
 
