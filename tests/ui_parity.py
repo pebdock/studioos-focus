@@ -47,9 +47,9 @@ FIVE_EXAMS_UI_BLOBS = {
 
 # Exact Focus motion overhaul reviewed against build 202612050020 (2e87a13).
 FOCUS_MOTION_BLOBS = {
-    "app.js": ("05f365b568356337e199577536b964443801e231", "cdcceb8bd4c27d01e87e101e7b97336af94c4750"),
+    "app.js": ("05f365b568356337e199577536b964443801e231", "2b5d731c531fc31e14c9c01f41dd63f286f1a559"),
     "motion.js": ("27ff65cf549cd049d06f03ad0baab9cfb3ef422a", "14c8802b51b0b6a5579c0fb8861af571b8a4285f"),
-    "navigation.js": ("7064f4bc7b2e42f654991d104d43a17e00f43fa3", "68fef1d8884c26e226a81b17faa1305ea2b6767f"),
+    "navigation.js": ("7064f4bc7b2e42f654991d104d43a17e00f43fa3", "851ba62f3f743c9309f442d60354982909842798"),
     "ui-glass-effects.js": ("102d58df81de3aa58fef4ce894916cc540e97a3c", "ebe18293f0870e60c62dbd37ffa47851a0a8f14a"),
 }
 

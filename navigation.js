@@ -230,7 +230,7 @@
       if (bar.hasPointerCapture?.(drag.id)) bar.releasePointerCapture(drag.id);
       bar.classList.remove("nav-scrub");
       setPreview(null);
-      if (drag.dragging || !commit) captureClickUntil = now() + 500;
+      if (drag.dragging) captureClickUntil = now() + 500;
       if (candidate) {
         if (!reducedMotion()) {
           const velocity = event.timeStamp - drag.lastTime < 90 ? drag.vx : 0;

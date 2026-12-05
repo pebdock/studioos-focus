@@ -180,6 +180,7 @@ async function checkTimer(page, mobile) {
   await page.waitForFunction(() => !document.getElementById('ringPh').getAnimations().length);
   await page.getByRole('button', { name: 'Torna al timer' }).click();
   await activeView(page, 'focus');
+  await page.waitForFunction(() => !document.getElementById('island').classList.contains('on'));
   assert.equal(await page.evaluate(() => window.STUDIOOS_STUDY.current().run.runId), runId);
 
   const interrupt = page.getByRole('button', { name: 'Interrompi', exact: true });

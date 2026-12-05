@@ -1,7 +1,7 @@
 /* STUDIOOS Focus · Ripasso · service worker della sola sezione (scope ./ripasso/).
    Rete prima, copia locale se offline: il ripasso funziona anche senza connessione dopo la prima apertura.
    Cache con prefisso proprio, così Focus (studioos-focus-*) non la cancella e questa non tocca quella di Focus. */
-const VERSION = "studioos-ripasso-202612050021";
+const VERSION = "studioos-ripasso-202612050022";
 const CORE = ["./", "./index.html", "./ripasso.css", "./core.js", "./gen.js", "./bank.js", "./app.js", "../tokens.css", "../icons/favicon-64.png", "../icons/apple-touch-icon.png", "../manifest.webmanifest", "../glisse.css", "../ui-glass-glisse.js", "../vendor/glisse.js"];
 const URLS = new Set(CORE.map(p => new URL(p, self.location.href).href));
 self.addEventListener("install", e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE.map(u => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())); });
