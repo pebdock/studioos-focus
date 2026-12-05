@@ -25,6 +25,7 @@ vm.runInContext(fs.readFileSync(path.join(root, "travel-ui.js"), "utf8"), ctx);
 const click = a => listeners.click({ target: { closest: () => ({ getAttribute: () => a }) } });
 assert.ok(panel.innerHTML.includes("Viaggi della settimana"), "pannello non renderizzato");
 const ui = win.STUDIOOS_TRAVEL_UI;
+win.STUDIOOS_TRAVEL._bounds({ W0: "2026-12-02" });   /* scenario sintetico 02-03/12: dal 06/12 (D-075) il piano reale non ammette viaggi */
 ui.state.wk = "2026-12-02"; ui.state.trips = [{ n: 1, dir: "andata", d: "2026-12-03", s: hm("13:30"), e: hm("16:30") }];
 click("sim");
 setTimeout(() => {

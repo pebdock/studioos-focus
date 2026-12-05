@@ -18,7 +18,8 @@ const clone = x => JSON.parse(JSON.stringify(x));
 const hm = t => { const a = String(t).split(":").map(Number); return a[0] * 60 + a[1]; };
 const hh = t => String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0");
 const active = bl => bl.filter(b => b.st !== "Rinviato");
-const protectedBlock = b => b.st !== "Da iniziare" || b.mf > 0 || b.d < TRAVEL.constants.W0;
+let W0T = TRAVEL.constants.W0;   /* avvio effettivo: cambia solo nello scenario sintetico */
+const protectedBlock = b => b.st !== "Da iniziare" || b.mf > 0 || b.d < W0T;
 const key = bl => bl.map(b => [b.id, b.d, b.s, b.e, b.f]);
 const netSum = bl => active(bl).reduce((a, b) => a + b.net, 0);
 
@@ -82,7 +83,7 @@ test("viaggio su giorno esame -> rifiutato senza modifiche", () => {
   assert.strictEqual(r.ok, false); assert.strictEqual(r.moves.length, 0);
   assert.ok(r.unresolved.some(u => /esame/i.test(u.reason)));
 });
-test("prima dell'avvio (02/12): nessun blocco da iniziare e nessuno spostamento", () => {
+test("prima dell'avvio (06/12): nessun blocco da iniziare e nessuno spostamento", () => {
   assert.ok(!BASE.some(b => b.d < TRAVEL.constants.W0 && b.st === "Da iniziare"), "blocchi da iniziare prima del " + TRAVEL.constants.W0);
   const r = TRAVEL.simulate(clone(BASE), trip("2026-11-27", "15:50", "2026-11-29", "06:00"));
   assert.strictEqual(r.ok, false); assert.strictEqual(r.moves.length, 0);
@@ -139,6 +140,8 @@ for (const [name, trips] of REAL) {
 }
 
 /* ---- piano sintetico con spazio libero: il motore deve spostare davvero ---- */
+/* dal 06/12 (D-075) nessuna data di viaggio rientra nel piano reale: lo scenario usa i confini di prova 02/12-03/12 */
+const OLDB = TRAVEL._bounds({ W0: "2026-12-02" }); W0T = "2026-12-02";
 const SYN = (() => {
   const mk = (row, id, d, a, b, mat, unit) => {
     const s = hm(a), e = hm(b), n = e - s;
@@ -174,6 +177,7 @@ test("esporta patch CSV/JSON coerente con le mosse", () => {
   assert.strictEqual(p.action, "applyTravelShift"); assert.strictEqual(p.version, "D-065-R28"); assert.strictEqual(p.moves.length, r.moves.length);
   assert.strictEqual(TRAVEL.toCsv(r.moves).trim().split("\n").length, r.moves.length + 1);
 });
+TRAVEL._bounds(OLDB); W0T = OLDB.W0;
 
 console.log("\n" + pass + " ok, " + fail + " falliti");
 process.exit(fail ? 1 : 0);

@@ -8,15 +8,15 @@
   else root.STUDIOOS_TRAVEL = api;
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
-  var W0 = "2026-12-02", LAST = "2027-02-14", FROZEN = { "2026-11-23": 1, "2026-11-24": 1 };   /* D-064: avvio 02/12 alle 06:00 (23–24/11 febbre, D-052) */
+  var W0 = "2026-12-06", LAST = "2027-02-14", FROZEN = { "2026-11-23": 1, "2026-11-24": 1 };   /* D-075: avvio 06/12 alle 06:30 (D-064: 02/12; 23–24/11 febbre, D-052) */
   var EXAM = { "2027-01-11": 1, "2027-01-13": 1, "2027-01-19": 1, "2027-02-12": 1, "2027-02-15": 1 };
   var DEADLINE = { MDP: "2027-01-12", BD: "2027-01-18", RETI: "2027-02-10", OOP: "2027-02-11", MN: "2027-02-14" };   /* RETI: finestra d'esame fino all'11/02 */
-  /* D-058/D-065: studio dalle 06:00 (con riposo >=8 h) fino alle 23:30, venerdì entro le 19:00 */
-  var WIN = [[360, 1410], [360, 1410], [360, 1410], [360, 1410], [360, 1140], [360, 1410], [360, 1410]];
+  /* D-075: studio dalle 06:30 fino alle 23:30 con sonno >= 7 h 30, venerdì entro le 19:00 */
+  var WIN = [[390, 1410], [390, 1410], [390, 1410], [390, 1410], [390, 1140], [390, 1410], [390, 1410]];
   var MEALS = [[60, 60], [60, 60], [60, 60], [60, 60], [60, 60], [60, 60], [60, 60]];
-  var LUNCH = [720, 780], DINNER = [1140, 1200], PAUSE = 7, MAXNET = 819, MAXSUBJ = 2, NODES = 1500;   /* pasti 12–13 e 19–20, 819′/giorno, intervallo minimo 7′ */
-  var WEEKCAP = { "2026-12-07": 5261, "2026-12-14": 5199, "2026-12-21": 5300, "2026-12-28": 5267, "2027-01-25": 5152 };   /* settimane approvate oltre i 5.120′: 07/12 (D-071), 14/12, 21/12, 28/12 e 25/01 (D-072: il 02/12 resta libero) */
-  function maxWeek(w) { return WEEKCAP[w] || 5120; }
+  var LUNCH = [720, 780], DINNER = [1140, 1200], PAUSE = 7, MAXNET = 1440, MAXSUBJ = 2, NODES = 1500;   /* pasti 12–13 e 19–20, nessun tetto giornaliero (D-075), intervallo minimo 7′ */
+  var WEEKCAP = {};   /* D-075: nessun tetto settimanale (richiesta del 05/12) */
+  function maxWeek(w) { return WEEKCAP[w] || Infinity; }
   var LASTTRIP = "2026-12-03";   /* ultimo trasferimento giovedì 03/12 la mattina presto (D-067; il 18/12 è annullato); dopo, sede stabile */
 
   function dow(d) { return (new Date(d + "T00:00:00Z").getUTCDay() + 6) % 7; }
@@ -24,7 +24,7 @@
   function monday(d) { return addDays(d, -dow(d)); }
   function win(d) { var w = WIN[dow(d)], lo = w[0], hi = w[1]; if (EXAM[d]) lo = Math.max(lo, 840); return [lo, hi]; }   /* giorni d'esame: studio solo dalle 14:00, dopo la prova */
   function meals(d) { var m = MEALS[dow(d)]; return EXAM[d] && win(d)[0] >= 840 ? [0, m[1]] : m; }
-  function restNeed(a) { return 480; }   /* riposo minimo 8 h ogni notte (SISTEMA approved_min_rest_minutes) */
+  function restNeed(a) { return 450; }   /* riposo minimo 7 h 30 ogni notte (SISTEMA approved_min_rest_minutes, D-075) */
   function hh(t) { return (t < 600 ? "0" : "") + Math.floor(t / 60) + ":" + (t % 60 < 10 ? "0" : "") + (t % 60); }
 
   function shiftText(f, delta, lo, hi) {   /* lo/hi: sposta solo gli orari del blocco, non i riferimenti ad altri blocchi */
@@ -225,7 +225,7 @@
       t = trips[i];
       if (EXAM[t.d]) { res.unresolved.push({ trip: t.n, reason: "giorno esame: nessun viaggio" }); bad = true; }
       else if (t.d > LASTTRIP) { res.unresolved.push({ trip: t.n, reason: "dopo l'ultimo viaggio (03/12): sede stabile, nessun viaggio da ripianificare" }); bad = true; }
-      else if (t.d < W0 || t.d > LAST) { res.unresolved.push({ trip: t.n, reason: "data fuori dal piano (02/12-14/02)" }); bad = true; }
+      else if (t.d < W0 || t.d > LAST) { res.unresolved.push({ trip: t.n, reason: "data fuori dal piano (06/12-14/02)" }); bad = true; }
       else if (!(t.e > t.s)) { res.unresolved.push({ trip: t.n, reason: "intervallo non valido" }); bad = true; }
     }
     if (bad) { res.margins = []; return res; }
@@ -289,5 +289,7 @@
   }
   return { weekMargin: weekMargin, _plan: plan, _applyPos: applyPos, simulate: simulate, validate: validate, restore: restore, toPatch: toPatch, toCsv: toCsv, shiftText: shiftText,
     inversions: inversions, setOrder: setOrder, deadlineBad: deadlineBad, weeksTo: weeksTo, addDays: addDays, hh: hh, isMovable: isMovable,
+    /* solo test: confini del piano per gli scenari sintetici (dal 06/12 il piano reale non ammette viaggi); restituisce i valori precedenti */
+    _bounds: function (o) { var prev = { W0: W0, LASTTRIP: LASTTRIP }; if (o && o.W0) W0 = o.W0; if (o && o.LASTTRIP) LASTTRIP = o.LASTTRIP; return prev; },
     constants: { W0: W0, LAST: LAST, LASTTRIP: LASTTRIP, EXAM: EXAM, DEADLINE: DEADLINE, SLOT: 180, MAXNET: MAXNET, maxWeek: maxWeek } };
 });
