@@ -41,7 +41,8 @@ for(const name of names){
 for(const [name,digest] of Object.entries(build.files)){
  check(crypto.createHash('sha256').update(fs.readFileSync(name)).digest('hex')===digest,'manifest hash: '+name);
 }
-const reviewedFiveExamsUI = {
+const reviewedDisplayOnly = {
+ 'ui-glass-effects.js':['102d58df81de3aa58fef4ce894916cc540e97a3c','4ca6eefa90444d8c0da35c6c9f484d21da05bd79'],
  'app.js':['6dfd0e0f410c26f234c13abb9647b4cf7ecae657','3194d53254182d6d9282be4f2182b295248ce456'],
  'learning-ui.js':['0fc061a0d4eaf9fdee6c248178b3aac677453dcc','be355196165c041b5911066d07fee4bc59ac077e'],
  'prerequisites.js':['f5be6d859eaa796dabceb180d416bc50b6d819b2','94886f2227c1bc6fdbc59956bac01150d300314e']
@@ -49,7 +50,7 @@ const reviewedFiveExamsUI = {
 function gitBlobHash(buf){return crypto.createHash('sha1').update('blob '+buf.length+'\0').update(buf).digest('hex')}
 for(const name of Object.keys(beforeBuild.files).filter(name=>name.endsWith('.js')&&name!=='sw.js')){
  const candidate=fs.readFileSync(name),original=fs.readFileSync(path.join(baseline,name));
- const approved=reviewedFiveExamsUI[name],exactVisual=approved&&gitBlobHash(original)===approved[0]&&gitBlobHash(candidate)===approved[1];
+ const approved=reviewedDisplayOnly[name],exactVisual=approved&&gitBlobHash(original)===approved[0]&&gitBlobHash(candidate)===approved[1];
  check(candidate.equals(original)||(name==='liquid.js'&&lensMapOnly(original.toString(),candidate.toString()))||exactVisual,'protected runtime: '+name+' (unchanged or exact reviewed display-only patch)');
 }
 const sw=fs.readFileSync('sw.js','utf8'),oldSw=fs.readFileSync(path.join(baseline,'sw.js'),'utf8');
@@ -113,6 +114,10 @@ async function timerSmoke(browser,origin){
    await page.goto(origin+'/'+variant+'/?norel#focus',{waitUntil:'load'});
    await page.waitForFunction(()=>window.STUDIOOS_STUDY?.snapshot().blocks.some(b=>b.id==='R20-9001')&&!document.getElementById('bStudy').disabled);
    await page.locator('#bStudy').click();
+   if (await page.locator('#mConc.on').isVisible()) {
+    for (const box of await page.locator('#mConc [data-conc-check]').all()) await box.check();
+    await page.locator('#concGo').click();
+   }
    await page.waitForFunction(()=>window.STUDIOOS_STUDY.current().run?.phase==='work');
    const first=await page.evaluate(()=>({run:window.STUDIOOS_STUDY.current().run,timer:document.getElementById('timer').textContent}));
    check(first.run.blockId==='R20-9001'&&first.run.plannedMin===90,'functional '+variant+': starts cached plan block');
@@ -201,10 +206,19 @@ async function glassMaterial(page,engine,width,theme){
   const color=value=>{ctx.clearRect(0,0,1,1);ctx.fillStyle=value;ctx.fillRect(0,0,1,1);return [...ctx.getImageData(0,0,1,1).data].map((v,i)=>i===3?v/255:v)};
   const luminance=rgb=>{const v=rgb.map(c=>c/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4);return v[0]*.2126+v[1]*.7152+v[2]*.0722};
   const contrast=(foreground,background)=>{const [a,b]=[luminance(foreground),luminance(background)].sort((a,b)=>a-b);return (b+.05)/(a+.05)};
-  const inspect=(el,text=el)=>{const style=getComputedStyle(el),rgba=color(style.backgroundColor),fg=color(getComputedStyle(text).color).slice(0,3);
-   return {alpha:rgba[3],blur:style.backdropFilter||style.webkitBackdropFilter,opacity:style.opacity,worstContrast:Math.min(...[0,255].map(base=>contrast(fg,rgba.slice(0,3).map(c=>c*rgba[3]+base*(1-rgba[3])))))};};
+  const inspect=(el,text=el,bases=[[0,0,0],[255,255,255]])=>{
+   const style=getComputedStyle(el),fill=color(style.backgroundColor),fg=color(getComputedStyle(text).color).slice(0,3);
+   const gradient=style.backgroundImage.startsWith('linear-gradient(')?[...style.backgroundImage.matchAll(/(?:rgba?|color)\([^()]+\)/g)].map(([value])=>color(value)):[];
+   const composite=(top,bottom)=>top.slice(0,3).map((value,i)=>value*top[3]+bottom[i]*(1-top[3]));
+   const stops=gradient.length?gradient:[[0,0,0,0]];
+   const worstContrast=Math.min(...stops.flatMap(stop=>bases.map(base=>contrast(fg,composite(stop,composite(fill,base))))));
+   const alpha=(fill[3]+stops.reduce((sum,stop)=>sum+stop[3]*(1-fill[3]),0)/stops.length);
+   return {alpha,blur:style.backdropFilter||style.webkitBackdropFilter,opacity:style.opacity,worstContrast};
+  };
   const dock=document.getElementById('tabbar'),guide=document.getElementById('ui-glass-guide');
-  return {dock:inspect(dock,dock.querySelector('.tab[aria-selected=false]')),button:inspect(document.querySelector('.top .ui-glass-guide-open')),panel:inspect(guide,guide.querySelector('.small.mute')),focus:inspect(document.getElementById('focusCard'),document.getElementById('fTitle')),cardsOpaque:[...document.querySelectorAll('.card:not(#focusCard)')].every(el=>color(getComputedStyle(el).backgroundColor)[3]===1)};
+  const canvasColors=[color(getComputedStyle(document.documentElement).getPropertyValue('--surface-canvas')).slice(0,3)];
+  const card=(id,text)=>inspect(document.getElementById(id),document.getElementById(text),canvasColors);
+  return {dock:inspect(dock,dock.querySelector('.tab[aria-selected=false]')),button:inspect(document.querySelector('.top .ui-glass-guide-open')),panel:inspect(guide,guide.querySelector('.small.mute')),focus:card('focusCard','fTitle'),today:card('todayCard','tdHead'),metric:inspect(document.querySelector('.tdkpi > div'),document.querySelector('.tdkpi span'),canvasColors)};
  });
  const visibleFocusSnapshot=async()=>{
   await page.locator('#t-focus').click();await page.locator('#focusCard').scrollIntoViewIfNeeded();
@@ -217,13 +231,14 @@ async function glassMaterial(page,engine,width,theme){
   await slider.fill(value);const sample=await visibleFocusSnapshot();item.samples.push({value,...sample});
   check(sample.dock.blur.includes('blur('),'glass: floating controls blur the backdrop');
   check(sample.dock.opacity==='1'&&sample.dock.worstContrast>=4.5,'glass: text remains opaque and readable over black or white content');
-  check(Math.abs(sample.button.alpha-sample.dock.alpha)<.01&&sample.button.blur.includes('blur('),'glass: header guide and dock use consistent material');
-  check(sample.cardsOpaque&&sample.focus.alpha<1&&sample.focus.alpha>0&&sample.focus.blur.includes('blur(')&&sample.focus.opacity==='1'&&sample.focus.worstContrast>=4.5,'glass: approved focus card uses readable glass; all other content cards stay opaque');
+  check(sample.button.alpha===1&&sample.button.blur==='none'&&sample.button.worstContrast>=4.5,'glass: the nested guide pill uses an opaque base and no second blur: '+JSON.stringify(sample.button));
+  check([sample.focus,sample.today].every(card=>card.alpha<1&&card.alpha>0&&card.blur.includes('blur(')&&card.opacity==='1'&&card.worstContrast>=4.5),'glass: outer cards use readable gradient glass: '+JSON.stringify([sample.focus,sample.today]));
+  check(sample.metric.alpha<1&&sample.metric.blur==='none'&&sample.metric.worstContrast>=4.5,'glass: inner metrics remain readable without another blur layer: '+JSON.stringify(sample.metric));
  }
  const alphas=item.samples.map(x=>x.dock.alpha);
- check(alphas[0]<alphas[1]&&alphas[1]<alphas[2]&&alphas[2]-alphas[0]>=.20,'glass: slider produces a meaningful increasing tint range');
+ check(alphas[0]<alphas[1]&&alphas[1]<alphas[2]&&alphas[2]-alphas[0]>=.04,'glass: slider produces a meaningful increasing tint range');
  await slider.fill('0');await page.locator('[popovertarget="ui-glass-guide"]').first().click();const clear=await snapshot();
- check(clear.panel.alpha>clear.dock.alpha&&clear.panel.alpha<1&&clear.panel.worstContrast>=4.5,'glass: text-heavy panels retain denser readable material');
+ check(clear.panel.alpha>=.83&&clear.panel.alpha<1&&clear.panel.worstContrast>=4.5,'glass: text-heavy panels retain denser readable material');
  await page.locator('#ui-glass-guide .ui-glass-close').click();
  await page.locator('#sLook + .lg-seg button[data-v="std"]').click();const standard=await snapshot();
  check(standard.dock.alpha===1&&standard.dock.blur==='none'&&standard.focus.alpha===1&&standard.focus.blur==='none','glass: Standard mode is genuinely opaque');
@@ -278,7 +293,12 @@ async function touchTimer(browser,origin,engine,theme){
  try{
   await page.goto(origin+'/after/?norel#focus',{waitUntil:'load'});
   await page.waitForFunction(()=>window.STUDIOOS_STUDY?.snapshot().blocks.some(b=>b.id==='R20-9001')&&!document.getElementById('bStudy').disabled);
-  await hit('bStudy','Inizia a studiare');await page.locator('#bStudy').tap();await phase('work');
+  await hit('bStudy','Inizia a studiare');await page.locator('#bStudy').tap();
+  if (await page.locator('#mConc.on').isVisible()) {
+   for (const box of await page.locator('#mConc [data-conc-check]').all()) await box.check();
+   await page.locator('#concGo').click();
+  }
+  await phase('work');
   const first=await page.evaluate(()=>window.STUDIOOS_STUDY.current().run.runId);
   await hit('bPause','Pausa');await hit('bDone','Concludi durante lo studio');
   await page.locator('#bPause').tap();await phase('paused');

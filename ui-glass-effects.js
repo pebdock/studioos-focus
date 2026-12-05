@@ -99,6 +99,42 @@ function uiGlassEffects() {
     decorateChecks();
   }
 
+  // Observe the completed navigation update. The app still selects and scrolls synchronously.
+  const stage = doc.querySelector(".lg-views");
+  if (stage) {
+    const views = [...doc.querySelectorAll("#tabbar [aria-controls]")]
+      .map(tab => doc.getElementById(tab.getAttribute("aria-controls")))
+      .filter(view => view?.parentElement === stage);
+    let selected = views.find(view => view.classList.contains("on"));
+    let leaving = null;
+    const finish = () => {
+      if (!leaving) return;
+      leaving.inert = false;
+      leaving.classList.remove("lg-view-exit");
+      leaving = null;
+    };
+    const observer = new MutationObserver(() => {
+      const current = views.find(view => view.classList.contains("on"));
+      if (!current || current === selected) return;
+      finish();
+      if (selected && !reduce()) {
+        stage.dataset.lgDirection = views.indexOf(current) > views.indexOf(selected) ? "forward" : "backward";
+        leaving = selected;
+        leaving.inert = true;
+        leaving.classList.add("lg-view-exit");
+      } else {
+        delete stage.dataset.lgDirection;
+      }
+      selected = current;
+    });
+    for (const view of views) observer.observe(view, {attributes: true, attributeFilter: ["class"]});
+    const cleanup = event => {
+      if (event.target === leaving && event.animationName === "lg-view-out") finish();
+    };
+    stage.addEventListener("animationend", cleanup);
+    stage.addEventListener("animationcancel", cleanup);
+  }
+
   // Presentation observers do no work while an entire screen is hidden.
   if ("IntersectionObserver" in window) {
     const visibility = new IntersectionObserver(entries => {

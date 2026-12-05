@@ -79,6 +79,10 @@ async function run(){
     await page.waitForFunction(()=>!document.getElementById('bStart').disabled&&document.querySelectorAll('#steps li').length>0);
     await capture(page,engine,viewport,theme,'block-open','#focusCard');
     await page.locator('#bStart').click();
+    if (await page.locator('#mConc.on').isVisible()) {
+     for (const box of await page.locator('#mConc [data-conc-check]').all()) await box.check();
+     await page.locator('#concGo').click();
+    }
     await page.waitForFunction(()=>window.STUDIOOS_STUDY.current().run?.phase==='work');
     await page.waitForTimeout(1100);
     await capture(page,engine,viewport,theme,'timer-active','#focusCard');

@@ -110,6 +110,10 @@ async function installedUpgrade(browser, origin, engine, active) {
     });
     if (active) {
       await page.locator('#bStudy').click();
+      if (await page.locator('#mConc.on').isVisible()) {
+        for (const box of await page.locator('#mConc [data-conc-check]').all()) await box.check();
+        await page.locator('#concGo').click();
+      }
       await page.waitForFunction(() => window.STUDIOOS_STUDY.current().run?.phase === 'work');
       await page.locator('#notes').fill('Punto sintetico prima del nuovo service worker.');
       await page.locator('#notes').press('Tab');
@@ -141,7 +145,7 @@ async function installedUpgrade(browser, origin, engine, active) {
     check(!(await page.evaluate(expected => caches.has(expected), oldVersion)), engine + ': obsolete application cache removed');
     check(await cachedDigest(page, newVersion, 'index.html') === digest(fs.readFileSync(path.join(root, 'index.html'))), engine + ': upgraded HTML matches the release');
     check(await cachedDigest(page, newVersion, 'refinement.css') === digest(fs.readFileSync(path.join(root, 'refinement.css'))), engine + ': upgraded styles match the release');
-    for (const asset of ['tokens.css', 'ui-glass-effects.js']) {
+    for (const asset of ['tokens.css', 'liquid.css', 'ui-glass-effects.js']) {
       if (fs.existsSync(path.join(root, asset))) check(await cachedDigest(page, newVersion, asset) === digest(fs.readFileSync(path.join(root, asset))), engine + ': approved aesthetic asset is cached exactly: ' + asset);
     }
     const after = await preservedData(page);
