@@ -3,30 +3,48 @@ function uiGlassEffects() {
   "use strict";
   const doc = document;
   const html = doc.documentElement;
-  const reduce = () => doc.body.classList.contains("rm") || matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const surfaces = ".top,#focusCard,.sess,#tabbar,#island,.sheet>div,.ui-glass-dialog,.lg-seg";
+  const reduced = matchMedia("(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active)");
+  const canReflect = () => !reduced.matches && !doc.hidden && html.classList.contains("glass") &&
+    !doc.body.classList.contains("rm") && !doc.body.classList.contains("oled") &&
+    html.dataset.lgPhase !== "work" && html.dataset.atmosphere !== "essential";
+  const surfaces = ".top,#focusCard,#tabbar,#island,.sheet>div,.ui-glass-dialog,.lg-seg";
   let lightFrame = 0;
   let lightTarget = null;
   let lightX = 0;
   let lightY = 0;
+  let bounds = null;
+  let lastPoint = "";
   function light(event) {
-    if (reduce()) return;
+    if (!canReflect() || (event.type === "pointermove" && event.pointerType === "touch")) return;
     const target = event.target.closest?.(surfaces);
     if (!target) return;
+    if (lightTarget !== target) {
+      bounds = null;
+      lastPoint = "";
+    }
     lightTarget = target;
     lightX = event.clientX;
     lightY = event.clientY;
     if (lightFrame) return;
     lightFrame = requestAnimationFrame(() => {
       lightFrame = 0;
-      const bounds = lightTarget.getBoundingClientRect();
+      if (!canReflect() || !lightTarget?.isConnected) return;
+      bounds ||= lightTarget.getBoundingClientRect();
       if (!bounds.width || !bounds.height) return;
-      lightTarget.style.setProperty("--ui-light-x", `${Math.max(0, Math.min(100, (lightX - bounds.left) / bounds.width * 100))}%`);
-      lightTarget.style.setProperty("--ui-light-y", `${Math.max(0, Math.min(100, (lightY - bounds.top) / bounds.height * 100))}%`);
+      const snap = fraction => Math.round(Math.max(0, Math.min(100, 100 * fraction)) / 2) * 2;
+      const x = snap((lightX - bounds.left) / bounds.width), y = snap((lightY - bounds.top) / bounds.height);
+      const point = `${x}:${y}`;
+      if (point === lastPoint) return;
+      lastPoint = point;
+      lightTarget.style.setProperty("--ui-light-x", `${x}%`);
+      lightTarget.style.setProperty("--ui-light-y", `${y}%`);
     });
   }
   doc.addEventListener("pointermove", light, {passive: true});
   doc.addEventListener("pointerdown", light, {passive: true});
+  const refreshBounds = () => {bounds = null;};
+  doc.addEventListener("scroll", refreshBounds, {passive: true, capture: true});
+  window.addEventListener("resize", refreshBounds, {passive: true});
 
   // The existing neutral-centre map is shared; no additional image or network request.
   const map = doc.querySelector("#lgLens feImage")?.getAttribute("href");
@@ -51,35 +69,25 @@ function uiGlassEffects() {
     html.classList.add("ui-glass-lens-ready");
   }
 
-  // No permission request: iOS devices requiring consent retain pointer reflections.
+  // The experimental tilt is optional and uses one frame only when readings change.
   if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission !== "function") {
+    let tiltFrame = 0, tiltX = 50, tiltY = 0, previousTilt = "";
     addEventListener("deviceorientation", event => {
-      if (reduce() || !Number.isFinite(event.gamma) || !Number.isFinite(event.beta)) return;
-      html.style.setProperty("--ui-tilt-x", `${Math.max(35, Math.min(65, 50 + event.gamma / 6))}%`);
-      html.style.setProperty("--ui-tilt-y", `${Math.max(0, Math.min(20, event.beta / 8))}%`);
-    }, {passive: true});
-  }
-
-  // Original app writes the final SVG values. Animate only their rendered projection.
-  for (const id of ["ringPh", "ringNet"]) {
-    const ring = doc.getElementById(id);
-    if (!ring) continue;
-    let last = Number.parseFloat(ring.style.strokeDashoffset);
-    let frame = 0;
-    let animation = null;
-    new MutationObserver(() => {
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        const next = Number.parseFloat(ring.style.strokeDashoffset);
-        if (!Number.isFinite(next) || next === last) return;
-        animation?.cancel();
-        if (!reduce() && Number.isFinite(last) && doc.visibilityState === "visible") {
-          animation = ring.animate([{strokeDashoffset: last}, {strokeDashoffset: next}], {duration: 280, easing: "linear"});
-        }
-        last = next;
+      if (html.dataset.motion !== "experimental" || !canReflect() ||
+          !Number.isFinite(event.gamma) || !Number.isFinite(event.beta)) return;
+      tiltX = Math.round(Math.max(35, Math.min(65, 50 + event.gamma / 6)));
+      tiltY = Math.round(Math.max(0, Math.min(20, event.beta / 8)));
+      if (tiltFrame) return;
+      tiltFrame = requestAnimationFrame(() => {
+        tiltFrame = 0;
+        if (!canReflect() || html.dataset.motion !== "experimental") return;
+        const key = `${tiltX}:${tiltY}`;
+        if (key === previousTilt) return;
+        previousTilt = key;
+        html.style.setProperty("--ui-tilt-x", `${tiltX}%`);
+        html.style.setProperty("--ui-tilt-y", `${tiltY}%`);
       });
-    }).observe(ring, {attributes: true, attributeFilter: ["style"]});
+    }, {passive: true});
   }
 
   const steps = doc.getElementById("steps");

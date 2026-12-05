@@ -30,7 +30,7 @@ LENS_MAP_BLOCK = re.compile(r"^  function lensMap\(\)\{[\s\S]*?(?=^  function in
 APPROVED_LENS_MAP_SHA256 = "8dafb444eb45d0f0d2e038e618dafc0ff5532807b8b503de7d644440c367e808"
 GLISSE_ASSETS = ("glisse.css", "ui-glass-glisse.js", "vendor/glisse.js")
 APPROVED_CACHE_ASSETS = {
-    "sw.js": {"./tokens.css", "./ui-glass-effects.js", *("./" + asset for asset in GLISSE_ASSETS)},
+    "sw.js": {"./tokens.css", "./ui-glass-effects.js", "./focus-motion.css", *("./" + asset for asset in GLISSE_ASSETS)},
     "ripasso/sw.js": {"../" + asset for asset in GLISSE_ASSETS},
 }
 
@@ -44,6 +44,15 @@ FIVE_EXAMS_UI_BLOBS = {
     "learning-ui.js": ("0fc061a0d4eaf9fdee6c248178b3aac677453dcc", "be355196165c041b5911066d07fee4bc59ac077e"),
     "prerequisites.js": ("f5be6d859eaa796dabceb180d416bc50b6d819b2", "94886f2227c1bc6fdbc59956bac01150d300314e"),
 }
+
+# Exact Focus motion overhaul reviewed against build 202612050020 (2e87a13).
+FOCUS_MOTION_BLOBS = {
+    "app.js": ("05f365b568356337e199577536b964443801e231", "cdcceb8bd4c27d01e87e101e7b97336af94c4750"),
+    "motion.js": ("27ff65cf549cd049d06f03ad0baab9cfb3ef422a", "14c8802b51b0b6a5579c0fb8861af571b8a4285f"),
+    "navigation.js": ("7064f4bc7b2e42f654991d104d43a17e00f43fa3", "68fef1d8884c26e226a81b17faa1305ea2b6767f"),
+    "ui-glass-effects.js": ("102d58df81de3aa58fef4ce894916cc540e97a3c", "ebe18293f0870e60c62dbd37ffa47851a0a8f14a"),
+}
+
 
 def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT)
@@ -225,9 +234,10 @@ def main():
             normalized(path.read_text(encoding="utf-8")),
         ) and old_hash != new_hash
         reviewed_ui_only = (old_hash, new_hash) == FIVE_EXAMS_UI_BLOBS.get(name)
-        if old_hash != new_hash and not metadata_only and not presentation_only and not reviewed_ui_only:
+        reviewed_motion = (old_hash, new_hash) == FOCUS_MOTION_BLOBS.get(name)
+        if old_hash != new_hash and not (metadata_only or presentation_only or reviewed_ui_only or reviewed_motion):
             errors.append(f"Protected runtime changed: {name}")
-        protected.append({"path": name, "git_blob": old_hash, "unchanged": old_hash == new_hash, "cache_version_only": metadata_only, "presentation_lens_map_only": presentation_only})
+        protected.append({"path": name, "git_blob": old_hash, "unchanged": old_hash == new_hash, "cache_version_only": metadata_only, "presentation_lens_map_only": presentation_only, "reviewed_focus_motion": reviewed_motion})
         text = path.read_text(encoding="utf-8")
         stats["literal_selector_calls"] += len(re.findall(r"(?:querySelector(?:All)?|getElementById|closest|matches|\$)\(\s*['\"]", text))
         stats["event_bindings"] += len(re.findall(r"\.addEventListener\s*\(|\.on(?:click|change|input|keydown)\s*=", text))

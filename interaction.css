@@ -1,1 +1,21 @@
-/* Compatibility URL: presentation is consolidated in refinement.css. Retained for the unchanged offline cache manifest. */
+/* Swiping across the dock selects a tab. Vertical pan and pinch remain native. */
+#tabbar, #tabbar .tab {
+  touch-action: pan-y pinch-zoom;
+}
+
+#tabbar.nav-scrub .tab { cursor: grabbing; }
+#tabbar.nav-scrub .tab.nav-preview { color: var(--acc); }
+
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.rm) #tabbar .tab svg {
+    transition: transform 140ms cubic-bezier(.2, .75, .3, 1);
+  }
+  body:not(.rm) #tabbar.nav-scrub .tab.nav-preview svg {
+    transform: translateY(-2px) scale(1.05);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #tabbar .tab:active svg { transform: none; }
+}
+body.rm #tabbar .tab:active svg { transform: none; }

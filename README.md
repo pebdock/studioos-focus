@@ -1,5 +1,11 @@
 # STUDIOOS Focus
 
+## Anteprima della nuova interfaccia
+
+Dalla cartella del progetto, esegui `python -m http.server 4182 --bind 127.0.0.1` e apri `http://127.0.0.1:4182/`.
+Il dock accetta tap, trascinamento orizzontale, frecce, Home ed End.
+In **Impostazioni → Aspetto → Movimento**, il profilo **Sperimentale** aggiunge transizioni native dei titoli sui browser compatibili e un indicatore di scorrimento. **Riduci le animazioni** limita il movimento anche in questo profilo.
+
 Versione autonoma (PWA) di un timer di studio personale. Il sito contiene solo codice statico: nessun dato, nessun identificativo di file e nessun segreto. I dati restano nei fogli Google dell'utente, raggiungibili solo dopo il suo accesso e solo per i file che autorizza (ambito drive.file).
 
 La sezione **Ripasso** (`ripasso/`) è separata dal timer: quiz, schede, domande aperte corrette nel browser ed esercizi numerici generati, pesati sulla frequenza delle domande agli esami. Legge in sola lettura il piano già scaricato da Focus sul dispositivo e salva i propri progressi solo in `sfocus_rp_state`; nessuna richiesta di rete. Test: `node test/ripasso.test.js`.

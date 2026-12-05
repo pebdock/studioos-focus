@@ -33,7 +33,120 @@
     for(const [name,[d,b]] of Object.entries(PRESETS)){const l=linear(d,b);s.setProperty("--spring-"+name,l.easing);s.setProperty("--dur-"+name,l.ms+"ms")}
     doc.documentElement.classList.add("springs");return true;
   }
-  const api={params,value,settle,overshoot,linear,install,PRESETS};
+  function createViewMotion(doc,{reduced,mode}){
+    const html=doc.documentElement;
+    const rail=doc.getElementById("ui-glass-reading-progress");
+    const scrollTimeline=root.CSS?.supports("animation-timeline: scroll(root block)");
+    let active=null,arrival=null,sequence=0,railFrame=0;
+    html.classList.add("focus-view-motion");
+    function updateRail(){
+      railFrame=0;
+      if(rail.hidden)return;
+      const scroller=doc.scrollingElement;
+      const range=scroller.scrollHeight-scroller.clientHeight;
+      const progress=range>0?clamp(scroller.scrollTop/range,0,1):0;
+      rail.style.setProperty("--reading-fraction",progress.toFixed(4));
+    }
+    function queueRail(){
+      if(!rail.hidden&&!railFrame)railFrame=root.requestAnimationFrame(updateRail);
+    }
+    function syncRail(){
+      const panel=doc.querySelector(".view.on");
+      rail.hidden=mode()!=="experimental"||!panel||
+        panel.id==="v-focus"||panel.id==="v-impostazioni";
+      if(!scrollTimeline)queueRail();
+    }
+    if(!scrollTimeline){
+      root.addEventListener("scroll",queueRail,{passive:true});
+      root.addEventListener("resize",queueRail,{passive:true});
+      if(root.ResizeObserver)new root.ResizeObserver(queueRail).observe(doc.querySelector("main"));
+    }
+    function stopArrival(){
+      arrival?.cancel();
+      arrival=null;
+    }
+    function stopNative(){
+      if(!active)return;
+      const {transition,titles}=active;
+      active=null;
+      transition.skipTransition();
+      titles.forEach(title=>title.classList.remove("focus-transition-title"));
+      delete html.dataset.focusTransition;
+    }
+    function interrupt(){
+      stopArrival();
+      stopNative();
+    }
+    for(const event of ["wheel","touchmove"])root.addEventListener(event,interrupt,{passive:true});
+    doc.addEventListener("visibilitychange",()=>{if(doc.hidden)interrupt()});
+    const titleOf=(pane,visible)=>[...pane.querySelectorAll("h2")].find(title=>{
+      if(title.closest("[hidden]")||title.querySelector("button,a,input,select"))return false;
+      if(!visible)return true;
+      const {top,bottom}=title.getBoundingClientRect();
+      return bottom>0&&top<root.innerHeight;
+    });
+    function enter(pane,direction){
+      if(reduced()||doc.hidden)return;
+      const heading=titleOf(pane,true);
+      if(!heading?.animate)return;
+      const distance=mode()==="soft"?6:12;
+      arrival=heading.animate([
+        {opacity:.55,transform:`translateX(${direction*distance}px)`},
+        {opacity:1,transform:"none"}
+      ],{duration:mode()==="soft"?150:205,easing:"cubic-bezier(.2,.7,.25,1)"});
+    }
+    function change(from,to,direction,useNative,apply){
+      const ticket=++sequence;
+      interrupt();
+      const render=()=>{
+        apply();
+        syncRail();
+      };
+      if(!useNative||mode()!=="experimental"||reduced()||doc.hidden||!doc.startViewTransition){
+        render();
+        if(from)enter(to,direction);
+        return;
+      }
+      const first=titleOf(from,true),last=titleOf(to,false);
+      if(!first||!last){
+        render();
+        enter(to,direction);
+        return;
+      }
+      const titles=[first,last];
+      titles.forEach(title=>title.classList.add("focus-transition-title"));
+      html.dataset.focusTransition=direction>0?"next":"previous";
+      let transition;
+      try{
+        transition=doc.startViewTransition(()=>{
+          if(ticket!==sequence)return;
+          render();
+          if(active?.transition!==transition)enter(to,direction);
+        });
+      }catch{
+        titles.forEach(title=>title.classList.remove("focus-transition-title"));
+        delete html.dataset.focusTransition;
+        render();
+        enter(to,direction);
+        return;
+      }
+      active={transition,titles};
+      transition.ready.catch(()=>{});
+      const cleanup=()=>{
+        if(active?.transition!==transition)return;
+        active=null;
+        titles.forEach(title=>title.classList.remove("focus-transition-title"));
+        delete html.dataset.focusTransition;
+      };
+      transition.finished.then(cleanup,cleanup);
+    }
+    function cancel(){
+      sequence++;
+      interrupt();
+    }
+    return {change,cancel,interrupt,syncRail};
+  }
+  const api={params,value,settle,overshoot,linear,install,PRESETS,createViewMotion};
   root.STUDIOOS_MOTION=api;if(typeof module!=="undefined"&&module.exports)module.exports=api;
   if(typeof document!=="undefined")install(document);
 })(typeof window!=="undefined"?window:globalThis);

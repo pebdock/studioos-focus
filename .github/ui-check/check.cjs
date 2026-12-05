@@ -48,11 +48,18 @@ const reviewedFiveExamsUI = {
  'learning-ui.js':['0fc061a0d4eaf9fdee6c248178b3aac677453dcc','be355196165c041b5911066d07fee4bc59ac077e'],
  'prerequisites.js':['f5be6d859eaa796dabceb180d416bc50b6d819b2','94886f2227c1bc6fdbc59956bac01150d300314e']
 };
+// Exact Focus motion overhaul reviewed against build 202612050020 (2e87a13).
+const reviewedFocusMotion = {
+ 'app.js':['05f365b568356337e199577536b964443801e231','cdcceb8bd4c27d01e87e101e7b97336af94c4750'],
+ 'motion.js':['27ff65cf549cd049d06f03ad0baab9cfb3ef422a','14c8802b51b0b6a5579c0fb8861af571b8a4285f'],
+ 'navigation.js':['7064f4bc7b2e42f654991d104d43a17e00f43fa3','68fef1d8884c26e226a81b17faa1305ea2b6767f'],
+ 'ui-glass-effects.js':['102d58df81de3aa58fef4ce894916cc540e97a3c','ebe18293f0870e60c62dbd37ffa47851a0a8f14a']
+};
 function gitBlobHash(buf){return crypto.createHash('sha1').update('blob '+buf.length+'\0').update(buf).digest('hex')}
 for(const name of Object.keys(beforeBuild.files).filter(name=>name.endsWith('.js')&&!['sw.js','ripasso/sw.js'].includes(name))){
  const candidate=fs.readFileSync(name),original=fs.readFileSync(path.join(baseline,name));
- const approved=reviewedFiveExamsUI[name],exactVisual=approved&&gitBlobHash(original)===approved[0]&&gitBlobHash(candidate)===approved[1];
- check(candidate.equals(original)||(name==='liquid.js'&&lensMapOnly(original.toString(),candidate.toString()))||exactVisual,'protected runtime: '+name+' (unchanged or exact reviewed display-only patch)');
+ const exactReviewed=[reviewedFiveExamsUI[name],reviewedFocusMotion[name]].some(pair=>pair&&gitBlobHash(original)===pair[0]&&gitBlobHash(candidate)===pair[1]);
+ check(candidate.equals(original)||(name==='liquid.js'&&lensMapOnly(original.toString(),candidate.toString()))||exactReviewed,'protected runtime: '+name+' (unchanged or exact reviewed patch)');
 }
 const sw=fs.readFileSync('sw.js','utf8'),oldSw=fs.readFileSync(path.join(baseline,'sw.js'),'utf8');
 const cacheVersion=/^const VERSION = "studioos-focus-([0-9]{12})";$/m;
@@ -61,11 +68,15 @@ const corePattern=/^const CORE = (\[[\s\S]*?\]);$/m;
 const originalCore=JSON.parse(corePattern.exec(oldSw)[1]),candidateCore=JSON.parse(corePattern.exec(sw)[1]);
 const glisseAssets = ['glisse.css', 'ui-glass-glisse.js', 'vendor/glisse.js'];
 const hasGlisse = glisseAssets.some(name => candidateCore.includes('./' + name) || Object.hasOwn(build.files, name));
-const approvedCosmeticAssets=new Set(['./tokens.css','./ui-glass-effects.js',...glisseAssets.map(name => './' + name)]);
+const motionStyles='focus-motion.css';
+const approvedCosmeticAssets=new Set(['./tokens.css','./ui-glass-effects.js','./'+motionStyles,...glisseAssets.map(name => './' + name)]);
 const additions=candidateCore.filter(name=>!originalCore.includes(name));
 const cacheAssetsSafe=new Set(candidateCore).size===candidateCore.length&&additions.every(name=>approvedCosmeticAssets.has(name))&&JSON.stringify(candidateCore.filter(name=>originalCore.includes(name)))===JSON.stringify(originalCore);
 const workerHandlers=source=>source.replace(cacheVersion,'const VERSION = "CACHE_VERSION";').replace(corePattern,'const CORE = APPROVED_ASSETS;');
 check(cacheAssetsSafe&&workerHandlers(sw)===workerHandlers(oldSw),'worker handlers and existing cache assets unchanged; only version and approved aesthetic assets may differ');
+if (fs.existsSync(motionStyles)) {
+ check(candidateCore.includes('./'+motionStyles)&&Object.hasOwn(build.files,motionStyles),'Focus motion stylesheet is versioned and cached');
+}
 if (hasGlisse) {
  for (const name of glisseAssets) {
   check(candidateCore.includes('./' + name) && Object.hasOwn(build.files, name), 'Glisse asset is versioned and cached: ' + name);

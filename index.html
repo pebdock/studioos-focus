@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="learning.css">
 <link rel="stylesheet" href="concentrazione.css">
 <link rel="stylesheet" href="glisse.css">
+<link rel="stylesheet" href="focus-motion.css">
 <!-- Fetch the original scripts together; their execution order and attributes stay intact. -->
 <link rel="preload" as="script" href="sync.js">
 <link rel="preload" as="script" href="picker-config.js">
@@ -44,6 +45,7 @@
 <link rel="preload" as="script" href="ui-glass-effects.js">
 </head>
 <body>
+<div id="ui-glass-reading-progress" hidden aria-hidden="true"></div>
 <div id="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <div id="pwaTop" class="pwatop"></div>
 <main>
@@ -276,7 +278,7 @@
   <article data-glisse-surface="panel" class="card"><h2>Aspetto</h2>
     <p class="small mute">Glisse è lo stile predefinito per Focus, Configurazione e Ripasso.</p>
     <label for="sAtmosphere">Atmosfera</label><select id="sAtmosphere"><option value="cozy">Studio accogliente</option><option value="essential">Essenziale</option></select>
-    <label for="sMotion">Movimento</label><select id="sMotion"><option value="elastic">Elastico</option><option value="soft">Morbido</option></select>
+    <label for="sMotion">Movimento</label><select id="sMotion"><option value="elastic">Elastico</option><option value="soft">Morbido</option><option value="experimental">Sperimentale</option></select>
     <label for="sGlass">Vetro</label><div class="glass-slider"><span aria-hidden="true">Trasparente</span><input id="sGlass" type="range" min="0" max="100" step="5" aria-describedby="sGlassHelp"><span aria-hidden="true">Colorato</span></div>
     <details class="ui-glass-details"><summary>Dettagli sulla trasparenza</summary><p class="small mute" id="sGlassHelp">Come il cursore Liquid Glass di iOS 27: più a destra il vetro diventa più coprente e leggibile. Con «Riduci trasparenza» del sistema il vetro è sempre pieno.</p></details>
     <div class="row"><div class="sp"><label for="sLook">Stile</label><select id="sLook"><option value="auto">Automatico (vetro adattivo)</option><option value="glass">Vetro (ispirato a Liquid Glass)</option><option value="std">Standard</option></select></div>
