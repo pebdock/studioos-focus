@@ -26,6 +26,17 @@ async function checkMaterial(browserType) {
     assert.equal(await style('#focusCard', 'background-color'), 'rgb(0, 0, 0)');
     assert.equal(await style('#focusCard', 'backdrop-filter'), 'none');
 
+    await page.setContent('<html class="glass"><body><nav id="tabbar" class="nav-moving"><i id="tabInd"></i></nav><section id="v-giorno" class="on"><div class="tl"><span class="nowl"></span></div></section></body></html>');
+    for (const path of ['tokens.css', 'refinement.css', 'liquid.css']) await page.addStyleTag({ path });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    if (await page.evaluate(() => matchMedia('(prefers-reduced-transparency: no-preference)').matches)) {
+      assert.notEqual(await style('#tabInd', 'content', '::after'), 'none');
+      assert.equal(await style('.nowl', 'animation-name', '::before'), 'timeline-appear');
+    }
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    assert.equal(await style('#tabInd', 'content', '::after'), 'none');
+    assert.equal(await style('.nowl', 'animation-name', '::before'), 'none');
+
     await page.setContent('<div class="rp-a">Soluzione</div>');
     await page.addStyleTag({ path: 'ripasso/ripasso.css' });
     await page.emulateMedia({ reducedMotion: 'no-preference' });

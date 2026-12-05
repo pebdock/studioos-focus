@@ -8,12 +8,19 @@
   const M=root.STUDIOOS_MOTION||(typeof require==="function"?require("./motion.js"):null);
   const DRAG=M?M.params(.24,0):{stiffness:685,damping:52},LIFT=1.12;
   const release=a=>M?M.params(.4,.22*a):{stiffness:247,damping:29};
+  const axes=[["x","vx"],["y","vy"],["sx","vsx"],["sy","vsy"]];
   const bound=(v,a,b)=>Math.max(a,Math.min(b,v));
   function mount(bar,{select,reducedMotion=()=>false,strength=()=>1,raf=requestAnimationFrame,caf=cancelAnimationFrame,now=()=>performance.now()}={}){
     const tabs=Array.from(bar.querySelectorAll(".tab")),indicator=bar.querySelector("#tabInd");
     let gesture=null,pending=0,suppressUntil=0,destroyed=false,geometry=[],lastAt=0,deadline=0,ready=false;
     const state={x:0,y:0,vx:0,vy:0,sx:1,sy:1,vsx:0,vsy:0},target={x:0,y:0,sx:1,sy:1};
-    function measure(){geometry=tabs.map(t=>({t,r:t.getBoundingClientRect(),x:t.offsetLeft,y:t.offsetTop,w:t.offsetWidth,h:t.offsetHeight}))}
+    let minX=0,maxX=0,minY=0,maxY=0;
+    function measure(){
+      geometry=tabs.map(t=>({t,r:t.getBoundingClientRect(),x:t.offsetLeft,y:t.offsetTop,w:t.offsetWidth,h:t.offsetHeight}));
+      if(!geometry.length)return;
+      minX=Math.min(...geometry.map(g=>g.x));maxX=Math.max(...geometry.map(g=>g.x));
+      minY=Math.min(...geometry.map(g=>g.y));maxY=Math.max(...geometry.map(g=>g.y));
+    }
     const selected=()=>geometry.find(g=>g.t.getAttribute("aria-selected")==="true");
     const hit=(x,y)=>geometry.find(g=>x>=g.r.left&&x<=g.r.right&&y>=g.r.top&&y<=g.r.bottom);
     function size(g){if(!g||!indicator)return;const w=g.w+"px",h=g.h+"px";if(indicator.style.width!==w)indicator.style.width=w;if(indicator.style.height!==h)indicator.style.height=h}
@@ -23,21 +30,21 @@
       // Semi-implicit integration with a bounded step remains stable after a dropped frame.
       const amount=bound(strength(),.2,1),P=gesture?DRAG:release(amount),stiffness=P.stiffness,damping=P.damping;
       if(gesture){const st=Math.min(.07,Math.hypot(state.vx,state.vy)/5200)*amount,dir=Math.abs(state.vx)>=Math.abs(state.vy),base=1+(LIFT-1)*amount;target.sx=base*(1+(dir?st:-st*.55));target.sy=base*(1+(dir?-st*.55:st))}
-      for(const [p,v]of [["x","vx"],["y","vy"],["sx","vsx"],["sy","vsy"]]){state[v]+=(stiffness*(target[p]-state[p])-damping*state[v])*dt;state[p]+=state[v]*dt}
-      const minX=Math.min(...geometry.map(g=>g.x)),maxX=Math.max(...geometry.map(g=>g.x)),minY=Math.min(...geometry.map(g=>g.y)),maxY=Math.max(...geometry.map(g=>g.y));
+      for(const [p,v]of axes){state[v]+=(stiffness*(target[p]-state[p])-damping*state[v])*dt;state[p]+=state[v]*dt}
       state.x=bound(state.x,minX-2,maxX+2);state.y=bound(state.y,minY-2,maxY+2);state.sx=bound(state.sx,.9,1.28);state.sy=bound(state.sy,.9,1.28);paint();
       const rest=Math.abs(target.x-state.x)+Math.abs(target.y-state.y)<.08&&Math.abs(state.vx)+Math.abs(state.vy)<.7&&Math.abs(target.sx-state.sx)+Math.abs(target.sy-state.sy)<.001&&Math.abs(state.vsx)+Math.abs(state.vsy)<.008;
       if(rest||t>=deadline)stop();else pending=raf(frame);
     }
     function animate(){if(destroyed)return;if(reducedMotion()){stop();return}deadline=now()+900;bar.classList.add("nav-moving");if(!pending){lastAt=0;pending=raf(frame)}}
     function sync({immediate=false}={}){if(destroyed||gesture)return;measure();const g=selected();if(!g)return;size(g);target.x=g.x;target.y=g.y;target.sx=target.sy=1;
-      if(!ready||immediate){ready=true;stop()}else animate();
+      if(!ready||immediate){ready=true;stop()}
+      else if(axes.some(([position,velocity])=>state[position]!==target[position]||state[velocity]))animate();
     }
     function preview(e){const g=gesture;if(!g)return;const h=hit(e.clientX,e.clientY);tabs.forEach(t=>t.classList.toggle("nav-preview",t===h?.t));
       const dx=e.clientX-g.downX,dy=e.clientY-g.downY,amount=bound(strength(),.2,1),stamp=Number.isFinite(e.timeStamp)?e.timeStamp:now(),elapsed=Math.max(8,stamp-g.lastAt);
       g.vx=bound((e.clientX-g.lastX)/elapsed*1000,-900,900);g.vy=bound((e.clientY-g.lastY)/elapsed*1000,-900,900);g.lastX=e.clientX;g.lastY=e.clientY;g.lastAt=stamp;
-      target.x=bound(g.origin.x+dx,Math.min(...geometry.map(x=>x.x)),Math.max(...geometry.map(x=>x.x)));
-      target.y=bound(g.origin.y+dy,Math.min(...geometry.map(x=>x.y)),Math.max(...geometry.map(x=>x.y)));
+      target.x=bound(g.origin.x+dx,minX,maxX);
+      target.y=bound(g.origin.y+dy,minY,maxY);
       target.sx=target.sy=1+(LIFT-1)*amount;
       if(reducedMotion()){target.x=(h||selected()||g.origin).x;target.y=(h||selected()||g.origin).y;target.sx=target.sy=1}animate();
     }

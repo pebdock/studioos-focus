@@ -481,8 +481,16 @@
   /* ---------- service worker e aggiornamenti ---------- */
   if ("serviceWorker" in navigator && /^https:|^http:\/\/(localhost|127\.0\.0\.1)/.test(location.href)) {
     var reloading = false;
-    navigator.serviceWorker.addEventListener("controllerchange", function () {
-      if (reloading) return;
+    var controller = navigator.serviceWorker.controller;
+    var existingRegistration = navigator.serviceWorker.getRegistration().then(Boolean, function () { return true; });
+    navigator.serviceWorker.addEventListener("controllerchange", async function () {
+      var next = navigator.serviceWorker.controller;
+      if (!next || next === controller) return;
+      var firstClaim = !controller;
+      controller = next;
+      // The first worker caches the shell this page already loaded.
+      if (firstClaim && !await existingRegistration) return;
+      if (reloading || controller !== next) return;
       var active = null; try { active = JSON.parse(localStorage.getItem(window.STUDIOOS_DATA_PREFIX+"active")); } catch (e) {}
       if (active && active.run) { toast("Nuova versione installata: verrà usata alla prossima apertura."); return; }
       reloading = true; location.reload();

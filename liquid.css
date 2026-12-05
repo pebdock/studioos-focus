@@ -27,8 +27,8 @@ body, #sbBig { font-variant-numeric: tabular-nums; }
 }
 
 .glass .card:not(#focusCard),
-.glass #focusCard:not(.ui-glass-offscreen),
-.glass .top:not(.ui-glass-offscreen) {
+.glass #focusCard,
+.glass .top {
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--surface-card) var(--glass-card-veil), var(--glass-card-top)),
@@ -36,6 +36,10 @@ body, #sbBig { font-variant-numeric: tabular-nums; }
   );
   border-color: var(--glass-border) var(--surface-level-2-edge) var(--surface-level-2-edge);
   box-shadow: var(--glass-specular), var(--glass-shadow);
+}
+
+/* In-flow cards already have a layered fill. Reserve blur for the visible hero. */
+.glass :is(#todayCard, .top, #focusCard):not(.ui-glass-offscreen) {
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
 }
@@ -940,6 +944,10 @@ a.cover-document,
   --tint: var(--accent-pause);
 }
 
+#focusCard > .controls:not(.minor) {
+  scroll-margin-block-end: calc(52px + env(safe-area-inset-bottom, 0px));
+}
+
 .glass #tabInd {
   background:
     radial-gradient(ellipse at 48% -4%, var(--glass-lens-top), transparent 76%),
@@ -961,6 +969,8 @@ a.cover-document,
   .matl { grid-template-columns: 36px minmax(0, 1fr); }
 }
 
+body.rm .focus-reflection { display: none; }
+
 @media (prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (forced-colors: active) {
   .focus-reflection { display: none; }
 }
@@ -979,4 +989,34 @@ a.cover-document,
   .glass #tabInd { background: Highlight; }
   #ring :is(.net, .ph), #ui-glass-ring-steps .current { stroke: Highlight; }
   #ring :is(.track, .focus-net-track), #ui-glass-ring-steps .pending { stroke: GrayText; }
+}
+
+
+/* One-shot feedback, composited independently from the glass backdrop. */
+@media (prefers-reduced-motion: no-preference) and (prefers-reduced-transparency: no-preference) {
+  .glass body:not(.rm, .oled) #tabInd::after {
+    content: "";
+    position: absolute;
+    inset: 1px;
+    pointer-events: none;
+    border-radius: inherit;
+    background: radial-gradient(ellipse at 38% 0%, var(--glass-lens-top), transparent 70%);
+    opacity: 0;
+    transform: translateY(3px) scale(.93);
+    transition: opacity 160ms ease-out, transform 220ms var(--spring-lens);
+  }
+
+  .glass body:not(.rm, .oled) #tabbar.nav-moving #tabInd::after {
+    opacity: .66;
+    transform: none;
+  }
+
+  body:not(.rm, .oled) #v-giorno.on .nowl::before {
+    animation: timeline-appear 300ms ease-out both;
+  }
+}
+
+@keyframes timeline-appear {
+  from { opacity: .35; transform: translateX(-50%) scale(.76); }
+  to { opacity: 1; transform: translateX(-50%) scale(1); }
 }

@@ -233,7 +233,7 @@ body {
 
 .rp-prog { height: 4px; border-radius: 4px; background: var(--rp-inset); margin: 10px 0 4px; overflow: hidden; }
 
-.rp-prog span { display: block; height: 100%; background: var(--rp-tint); transition: width 0.3s ease; }
+.rp-prog span { display: block; height: 100%; background: var(--rp-tint); }
 
 .rp-progt { display: flex; justify-content: space-between; font-size: 12px; color: var(--rp-mute); }
 
@@ -374,10 +374,6 @@ body {
   .rp-q { font-size: 17px; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .rp-prog span { transition: none; }
-}
-
 @supports (corner-shape: squircle) {
   :is(.rp-card,.rp-big,.rp-mode,.rp-ico,.rp-opt,.rp-a,.rp-input,.rp-kpis div) {
     corner-shape: var(--corner-panel, squircle);
@@ -385,6 +381,8 @@ body {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .rp-q { animation: rp-reveal var(--duration-fast, 180ms) ease-out; }
+
   .rp-a, .rp-verdict {
     animation: rp-reveal var(--duration-fast, 180ms) ease-out;
   }

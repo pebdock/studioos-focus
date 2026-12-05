@@ -68,6 +68,8 @@ let localSaveFailed=false;
 const LS={get(k,d){try{const v=localStorage.getItem(storageKey(k));return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(storageKey(k),JSON.stringify(v));return true}catch(e){localSaveFailed=true;return false}},remove(k){try{localStorage.removeItem(storageKey(k))}catch(e){localSaveFailed=true}}};
 const deviceId=LS.get("device",null)||(()=>{const d="dev-"+Math.random().toString(36).slice(2,10);LS.set("device",d);return d})();
 const settings=Object.assign({work:50,brk:10,auto:true,resume:false,smart:true,sound:"soft",vol:.6,rm:false,theme:"auto",look:"auto",atmosphere:"cozy",motion:"elastic",glass:50,breathe:true,haptic:true,wake:true,night:"auto",amb:"none",ambVol:.35},LS.get("settings",{}));
+const ROME_DAY = new Intl.DateTimeFormat("en-CA", {timeZone:"Europe/Rome", year:"numeric", month:"2-digit", day:"2-digit"});
+const ROME_CLOCK = new Intl.DateTimeFormat("it-IT", {timeZone:"Europe/Rome", hour:"2-digit", minute:"2-digit", hourCycle:"h23"});
 let mcp=null,db=null,index={},dayEvents=[],curDay=todayIso(),wkRef=todayIso(),runs={},errors={},syncState={},cur=null,run=null,wake=null,actx=null,stars=0,liveOK=false,lastKey="",lastSec=-1,STEPS=[];
 const UA=navigator.userAgent||"";
 const isApple=/iPhone|iPad|iPod|Macintosh|Mac OS X/.test(UA)&&!/Windows|Android/.test(UA);
@@ -76,12 +78,12 @@ const isAndroid=/Android/.test(UA),isWin=/Windows/.test(UA);
 const devName=isIOS?"iPhone/iPad":isApple?"Mac":isWin?"Windows":isAndroid?"Android":"Altro";
 const bc=(()=>{try{return new BroadcastChannel("sfocus:"+DATA_PREFIX)}catch(e){return null}})();
 /* ---------- utils ---------- */
-function todayIso(d=new Date()){return new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Rome",year:"numeric",month:"2-digit",day:"2-digit"}).format(d)}
+function todayIso(d=new Date()){return ROME_DAY.format(d)}
 function addDays(iso,n){const d=new Date(iso+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
 function monday(iso){const d=new Date(iso+"T12:00:00Z");return addDays(iso,-((d.getUTCDay()+6)%7))}
 function off(iso){const m=+iso.slice(5,7);return m>=4&&m<=10?"+02:00":"+01:00"}
 function at(iso,hhmm){return LEARNING?LEARNING.at(iso,hhmm):Date.parse(iso+"T"+hhmm+":00"+off(iso))}
-function hm(ms){return new Intl.DateTimeFormat("it-IT",{timeZone:"Europe/Rome",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(ms))}
+function hm(ms){return ROME_CLOCK.format(new Date(ms))}
 function fmt(sec){sec=Math.max(0,Math.round(sec));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return (h?h+":"+String(m).padStart(2,"0"):String(m).padStart(2,"0"))+":"+String(s).padStart(2,"0")}
 function mins(hhmm){const [h,m]=(hhmm||"0:0").split(":").map(Number);return h*60+m}
 function uid(){return crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)}
@@ -291,23 +293,33 @@ async function startRun(){if(!cur||cur.rinv)return;if(run&&run.status==="active"
     cfg:{work:settings.work,brk:settings.brk,auto:settings.auto,resume:settings.resume,smart:settings.smart},planKey:index[cur.id]?PROGRESS.planKey(index[cur.id]):null,interruptions:[],pauses:0,cycle:0,breaksDone:0,skipped:0,extCount:0,declaredExtraSec:0,
     notes:$("notes").value||"",steps:LS.get("steps."+cur.id,[]),dayBase:dayConfirmedMin(todayIso()),hardEnd:cur.end&&cur.end>now?cur.end:null,sched:schedFor(cur,now),rev:0};
   const sample=window.STUDIOOS_STUDY_UI?.capture("start",now);if(sample)x.learning={schema:"learning/1",samples:[sample]};
-  startCycle(x,now);lastKey=keyOf(x);await commit(x,"start");acquireWakeIf();buzz(18);say("Sessione avviata");window.STUDIOOS_STUDY_UI?.render();if(x.lastPlan)toast(`Ciclo di ${x.lastPlan.W}′ · ${x.lastPlan.why}`)}
+  startCycle(x,now);lastKey=keyOf(x);await commit(x,"start");render();acquireWakeIf();buzz(18);say("Sessione avviata");window.STUDIOOS_STUDY_UI?.render();if(x.lastPlan)toast(`Ciclo di ${x.lastPlan.W}′ · ${x.lastPlan.why}`)}
 function act(fn,label){if(!run||run.status!=="active")return;const now=Date.now();const x=clone(advance(run,now));fn(x,now);lastKey=keyOf(x);commit(x,label);buzz(12);render()}
 function pauseRun(){if(!run)return;const d=advance(run,Date.now());if(d.phase==="work")act(actPause,"pause");else act(actResume,"resume")}
 function extendRun(){act(actExtend,"extend");toast("+10 minuti a questo ciclo")}
 function keyOf(x){return x?x.phase+"|"+x.phaseStart:""}
-/* ---------- render (rAF, solo con pagina visibile) ---------- */
+/* ---------- render: clock ticks and phase deadlines ---------- */
 const C1=2*Math.PI*132,C2=2*Math.PI*114;
-function frame(){frame.handle=null;frame.timer=null;const now=Date.now();let d=run&&run.status==="active"?advance(run,now):null;
+function scheduleFrame(delay=0){
+  clearTimeout(frame.timer);
+  frame.timer=null;
+  frame.idle=document.hidden;
+  if(!frame.idle)frame.timer=setTimeout(frame,delay);
+}
+function nextFrameDelay(d,now){
+  let delay=1000-now%1000;
+  if(d?.phaseEnd>now&&(d.phase==="break"||d.phase==="work"&&d.cfg.auto))delay=Math.min(delay,d.phaseEnd-now);
+  const hardStop=d?.hardEnd+30*MIN;
+  if(d?.phase==="work"&&d.hardEnd&&hardStop>now&&d.phaseStart<hardStop)delay=Math.min(delay,hardStop-now);
+  return delay;
+}
+function frame(){frame.timer=null;const now=Date.now();let d=run&&run.status==="active"?advance(run,now):null;
   if(d&&d!==run){const k=keyOf(d);if(k!==lastKey){const fresh=now-(d.phaseStart||0)<15000;lastKey=k;if(fresh)onTransition(d)}
     if(!frame.pend&&(!run.by||run.by===deviceId)){frame.pend=setTimeout(()=>{frame.pend=null;if(!run||run.status!=="active")return;const dd=advance(run,Date.now());if(dd!==run&&document.visibilityState==="visible")commit(clone(dd),"auto")},400+Math.random()*2200)}}
   if(d&&d.phase==="work"&&d.phaseEnd&&d.cfg&&d.cfg.auto){const rem=d.phaseEnd-now;if(rem<=60000&&rem>50000&&frame.warn!==d.phaseEnd){frame.warn=d.phaseEnd;if(document.visibilityState==="visible")tone("soft");toast(d.curBrk?"Pausa tra 1 minuto: chiudi il passaggio":"Fine del ciclo tra 1 minuto")}}
-  const sec=Math.floor(now/1000);if(sec!==lastSec||frame.lastRing==null||now-frame.lastRing>=1000/60-1){paintRing(d,now);frame.lastRing=now}if(sec!==lastSec){lastSec=sec;paintText(d,now)}
-  if(document.visibilityState==="visible"){
-    const smooth=d&&d.phase==="work"&&$("v-focus").classList.contains("on")&&!settings.rm&&!matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if(smooth)frame.handle=requestAnimationFrame(frame);
-    else frame.timer=setTimeout(()=>{frame.timer=null;frame.handle=requestAnimationFrame(frame)},1000-Date.now()%1000);
-  }else frame.idle=true}
+  const sec=Math.floor(now/1000);
+  if(sec!==lastSec||d!==run){lastSec=sec;paintText(d,now)}
+  scheduleFrame(nextFrameDelay(d,now))}
 function onTransition(d){const msg=d.phase==="break"?`Pausa di ${Math.round((d.phaseEnd-d.phaseStart)/MIN)}′`:d.phase==="work"?"Si riparte":d.awaitWhy==="target"?"Netto pianificato raggiunto: concludi o continua":d.awaitWhy==="end"?"Fine del blocco":d.awaitWhy==="meal"?"Ora del pasto: riprendi dopo":"Pausa finita: premi Riprendi";
   alarm(msg);buzz([60,80,60]);toast(msg);window.STUDIOOS_STUDY_UI?.phase(d)}
 function phaseInfo(d,now){if(!d)return {main:0,frac:0,ph:cur?(cur.rinv?"Blocco rinviato: non eseguire":"Pronto"):"Scegli una sessione",up:false};
@@ -316,27 +328,53 @@ function phaseInfo(d,now){if(!d)return {main:0,frac:0,ph:cur?(cur.rinv?"Blocco r
   if(d.phase==="break"){const tot=d.phaseEnd-d.phaseStart;return {main:Math.max(0,(d.phaseEnd-now)/1000),frac:clamp((now-d.phaseStart)/tot,0,1),ph:"Pausa"}}
   if(d.phase==="paused")return {main:(d.remain||0)/1000,frac:0,ph:d.autoStop?"Fermato a fine blocco":"In pausa"};
   return {main:0,frac:1,ph:d.awaitWhy==="target"?"Netto raggiunto":d.awaitWhy==="end"?"Fine blocco":d.awaitWhy==="meal"?"Ora del pasto":"Pausa finita"}}
-function paintRing(d,now){const p=phaseInfo(d,now),pl=cur?planned(cur):(d?d.plannedMin:0),net=d?workSec(d,now):0;
-  $("ringPh").style.strokeDasharray=C1;$("ringPh").style.strokeDashoffset=C1*(1-p.frac);
-  $("ringNet").style.strokeDasharray=C2;$("ringNet").style.strokeDashoffset=C2*(1-(pl?Math.min(1,net/60/pl):0));
+function paintRing(fraction,progress){
+  for(const [id,length,ratio] of [["ringPh",C1,fraction],["ringNet",C2,progress]]){
+    const style=$(id).style,offset=(length*(1-ratio)).toFixed(2);
+    if(!style.strokeDasharray)style.strokeDasharray=length;
+    if(Number.parseFloat(style.strokeDashoffset)!==Number(offset))style.strokeDashoffset=offset;
+  }
 }
+function paintTimerText(id,text){const node=$(id);if(node.textContent!==text)node.textContent=text}
+function paintTimerControl(id,hidden,disabled){
+  const node=$(id);
+  if(node.hidden!==hidden)node.hidden=hidden;
+  if(node.disabled!==disabled)node.disabled=disabled;
+}
+let timerPlanHTML;
 function paintText(d,now){const p=phaseInfo(d,now),pl=cur?planned(cur):(d?d.plannedMin:0),net=d?workSec(d,now):0;
-  if(window.STUDIOOS_LIQUID)window.STUDIOOS_LIQUID.update({subject:(d&&d.materia)||(cur&&cur.mat)||"",progress:pl?Math.min(1,net/60/pl):0,phase:d?(d.phase||"work"):"idle",active:!!d});
-  $("timer").textContent=fmt(p.main);$("phase").textContent=p.ph;
-  $("netInfo").textContent="Netto "+Math.floor(net/60)+" / "+pl+" min"+(d&&d.declaredExtraSec?" (+"+Math.round(d.declaredExtraSec/60)+" dichiarati)":"");
-  $("breath").hidden=!(d&&d.phase==="break"&&settings.breathe);
-  $("nextInfo").textContent=d?(d.phase==="work"&&d.phaseEnd?(d.cfg.auto?"pausa alle ":"pausa consigliata alle ")+hm(d.phaseEnd):d.phase==="break"?(settings.breathe?(Math.floor(now/4000)%2?"espira":"inspira")+" · ":"")+"riprendi alle "+hm(d.phaseEnd):"—"):(cur?"blocco "+hm(cur.start)+"–"+hm(cur.end):"—");
-  const pln=d&&d.lastPlan;$("planInfo").innerHTML=d?(d.phase==="work"&&pln?`Ciclo <b>${pln.W}′</b>${pln.B?` → pausa <b>${pln.B}′</b>`:" senza pausa"} · ${esc(pln.why)}`:d.phase==="break"?"Alzati, bevi, guarda lontano: niente schermi":""):"";
-  const active=!!d;$("bTired").disabled=!active;$("bStart").disabled=!cur||active||!!(cur&&cur.rinv);$("bStart").hidden=active;$("bPause").hidden=!active;$("bPause").disabled=!active;$("bPause").classList.toggle("primary",active);$("bInt").disabled=!active;$("bInt").hidden=!active;$("bDone").disabled=!active;$("bDone").hidden=!active;
-  $("bPause").textContent=active&&d.phase!=="work"?(d.phase==="break"?"Salta pausa":"Riprendi"):"Pausa";
-  const ex=active&&d.phase==="work"&&!d.ext&&d.phaseEnd&&d.cfg.auto&&(d.phaseEnd-now)<5*MIN;$("bExt").hidden=!ex;$("bExt").disabled=!ex;
-  document.title=(active?fmt(p.main)+" · ":"")+"STUDIOOS Focus";
+  const progress=pl?Math.min(1,net/60/pl):0,elapsed=fmt(p.main);
+  if($("v-focus").classList.contains("on")&&!document.hidden)paintRing(p.frac,progress);
+  window.STUDIOOS_LIQUID?.update({subject:(d&&d.materia)||(cur&&cur.mat)||"",phase:d?.phase,active:!!d});
+  paintTimerText("timer",elapsed);paintTimerText("phase",p.ph);
+  paintTimerText("netInfo","Netto "+Math.floor(net/60)+" / "+pl+" min"+(d&&d.declaredExtraSec?" (+"+Math.round(d.declaredExtraSec/60)+" dichiarati)":""));
+  const breath=$("breath"),breathe=!!(d&&d.phase==="break"&&settings.breathe);
+  if(breath.hidden===breathe)breath.hidden=!breathe;
+  paintTimerText("nextInfo",d?(d.phase==="work"&&d.phaseEnd?(d.cfg.auto?"pausa alle ":"pausa consigliata alle ")+hm(d.phaseEnd):d.phase==="break"?(settings.breathe?(Math.floor(now/4000)%2?"espira":"inspira")+" · ":"")+"riprendi alle "+hm(d.phaseEnd):"—"):(cur?"blocco "+hm(cur.start)+"–"+hm(cur.end):"—"));
+  const pln=d&&d.lastPlan,planHTML=d?(d.phase==="work"&&pln?`Ciclo <b>${pln.W}′</b>${pln.B?` → pausa <b>${pln.B}′</b>`:" senza pausa"} · ${esc(pln.why)}`:d.phase==="break"?"Alzati, bevi, guarda lontano: niente schermi":""):"";
+  if(planHTML!==timerPlanHTML){$("planInfo").innerHTML=planHTML;timerPlanHTML=planHTML}
+  const active=!!d,tired=$("bTired");
+  if(tired.disabled===active)tired.disabled=!active;
+  paintTimerControl("bStart",active,!cur||active||!!cur?.rinv);
+  for(const id of ["bPause","bInt","bDone"])paintTimerControl(id,!active,!active);
+  $("bPause").classList.toggle("primary",active);
+  paintTimerText("bPause",active&&d.phase!=="work"?(d.phase==="break"?"Salta pausa":"Riprendi"):"Pausa");
+  const ex=!!(active&&d.phase==="work"&&!d.ext&&d.phaseEnd&&d.cfg.auto&&(d.phaseEnd-now)<5*MIN);
+  paintTimerControl("bExt",!ex,!ex);
+  const title=(active?elapsed+" · ":"")+"STUDIOOS Focus";
+  if(document.title!==title)document.title=title;
   const isl=$("island"),showI=active&&(!$("v-focus").classList.contains("on")||window.scrollY>260)&&!$("standby").classList.contains("on");
-  isl.classList.toggle("on",showI);isl.classList.toggle("brk",active&&d.phase==="break");if(showI){$("isPh").textContent=p.ph;$("isT").textContent=fmt(p.main);const ip=$("isPause"),lab=d.phase==="work"?"Pausa":d.phase==="break"?"Salta pausa":"Riprendi";ip.textContent=d.phase==="work"?"❚❚":"▶";ip.setAttribute("aria-label",lab);ip.title=lab}
+  isl.classList.toggle("on",showI);isl.classList.toggle("brk",active&&d.phase==="break");
+  if(showI){
+    paintTimerText("isPh",p.ph);paintTimerText("isT",elapsed);
+    paintTimerText("isPause",d.phase==="work"?"❚❚":"▶");
+    const ip=$("isPause"),lab=d.phase==="work"?"Pausa":d.phase==="break"?"Salta pausa":"Riprendi";
+    if(ip.title!==lab){ip.setAttribute("aria-label",lab);ip.title=lab}
+  }
   if($("standby").classList.contains("on"))paintStandby(d,now,p,net,pl);
   if(sec30())markStep()}
 function sec30(){return Math.floor(Date.now()/1000)%30===0}
-function render(){lastSec=-1;paintRing(run&&run.status==="active"?advance(run,Date.now()):null,Date.now());paintText(run&&run.status==="active"?advance(run,Date.now()):null,Date.now())}
+function render(){const now=Date.now();lastSec=-1;paintText(run?.status==="active"?advance(run,now):null,now)}
 /* ---------- StandBy ---------- */
 let sbFace=0,sbWid=0;
 function nightOn(){if(settings.night==="on")return true;if(settings.night==="off")return false;const m=romeMin(Date.now());return m>=1320||m<420}
@@ -367,7 +405,7 @@ function alarm(msg){if(document.visibilityState==="visible")tone(settings.sound)
 async function acquireWake(){try{if(navigator.wakeLock&&!wake){wake=await navigator.wakeLock.request("screen");wake.addEventListener&&wake.addEventListener("release",()=>{wake=null})}}catch(e){wake=null}}
 function acquireWakeIf(){if(settings.wake&&run&&run.status==="active")acquireWake()}
 function releaseWake(){try{wake&&wake.release()}catch(e){}wake=null}
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){acquireWakeIf();refreshAll();checkGap();renderNext();if(frame.idle){frame.idle=false;requestAnimationFrame(frame)}}else{if(frame.handle)cancelAnimationFrame(frame.handle);clearTimeout(frame.timer);frame.idle=true;persistSession();LS.set("seen",Date.now());logNow()}});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){acquireWakeIf();refreshAll();checkGap();renderNext();if(frame.idle)scheduleFrame()}else{clearTimeout(frame.timer);frame.timer=null;frame.idle=true;persistSession();LS.set("seen",Date.now());logNow()}});
 setInterval(()=>{if(document.visibilityState==="visible")LS.set("seen",Date.now())},20000);
 function checkGap(){if(!run||run.status!=="active")return;const seen=LS.get("seen",0),d=advance(run,Date.now());if(!seen||d.phase!=="work")return;const gap=Date.now()-seen;
   if(gap<20*MIN||(run.at||0)>seen||run.by!==deviceId)return;const b=$("recover");b.hidden=false;
@@ -546,7 +584,8 @@ function show(v,dir){if(window.__nt&&run&&run.status==="active")persistSession()
   try{if(location.hash!=="#"+v)history.replaceState(null,"","#"+v)}catch(e){}if(v==="settimana"){renderWeek();renderAnalysis()}if(v==="registro"){renderAllErr();renderRuns();renderMats();renderReviews();renderSims()}if(v==="piano"){renderPlan();loadPlan()}render()};
   doIt();window.STUDIOOS_STUDY_UI?.render()}
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{show(t.dataset.v);buzz(6)});
-navController=window.STUDIOOS_NAV.mount($("tabbar"),{select:v=>{show(v);buzz(6)},reducedMotion:()=>settings.rm||matchMedia("(prefers-reduced-motion: reduce)").matches,strength:()=>settings.motion==="soft"?.45:1});
+const navMotionPreference=matchMedia("(prefers-reduced-motion: reduce)");
+navController=window.STUDIOOS_NAV.mount($("tabbar"),{select:v=>{show(v);buzz(6)},reducedMotion:()=>settings.rm||navMotionPreference.matches,strength:()=>settings.motion==="soft"?.45:1});
 window.addEventListener("hashchange",()=>{const h=location.hash.match(/b=(R20-\d{4})/);if(h&&index[h[1]]){openSession(h[1],index[h[1]].date);return}show(location.hash.slice(1))});
 // Page changes use explicit tabs; horizontal swipes keep their native behavior.
 $('tabbar').addEventListener('keydown',e=>{
@@ -580,7 +619,15 @@ function toggleOled(){const on=document.body.classList.toggle("oled");$("bOled")
 $("bStart").onclick=startRun;$("bPause").onclick=pauseRun;$("bExt").onclick=extendRun;$("bDone").onclick=openDone;$("bInt").onclick=()=>{if(run)openSheet("mInt")};
 $("miNo").onclick=()=>closeSheet("mInt");$("miOk").onclick=()=>{const reason=$("miR").value;act((x,t)=>{if(x.phase==="work")actPause(x,t);x.interruptions=(x.interruptions||[]).concat([{at:t,reason}])},"interrupt");closeSheet("mInt");logSoon()};
 $("mdOk").onclick=confirmRun;$("mdKeep").onclick=()=>closeSheet("mDone");$("mdDrop").onclick=dropRun;$("mrOk").onclick=writeRegister;$("mrNo").onclick=()=>closeSheet("mReg");
-$("bOled").onclick=toggleOled;$("bTired").onclick=()=>{act((x,t)=>{x.fatigue=(x.fatigue||0)+1},"fatigue");toast("Ricevuto: dal prossimo ciclo studio più corto e pausa più lunga");buzz(10)};$("bHide").onclick=()=>{document.body.classList.add("oled");document.body.classList.remove("showctl")};$("bStandby").onclick=openStandby;$("isGo").onclick=()=>{show("focus");window.scrollTo({top:0,behavior:"smooth"})};$("isPause").onclick=e=>{e.stopPropagation();pauseRun()};
+$("bOled").onclick=toggleOled;$("bTired").onclick=()=>{act((x,t)=>{x.fatigue=(x.fatigue||0)+1},"fatigue");toast("Ricevuto: dal prossimo ciclo studio più corto e pausa più lunga");buzz(10)};$("bHide").onclick=()=>{document.body.classList.add("oled");document.body.classList.remove("showctl")};$("bStandby").onclick=openStandby;
+$("isGo").onclick=e=>{
+  show("focus");
+  const pause=$("bPause");
+  pause.closest(".controls").scrollIntoView({block:"nearest",behavior:"instant"});
+  if(e.detail===0)pause.focus({preventScroll:true});
+  render();
+};
+$("isPause").onclick=e=>{e.stopPropagation();pauseRun()};
 $("bFull").onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){toast("Schermo intero non disponibile in questa vista")}};
 document.body.addEventListener("click",e=>{if(document.body.classList.contains("oled")&&!e.target.closest("button"))document.body.classList.toggle("showctl");
   const o=e.target.closest("[data-open]"),r=e.target.closest("[data-reg]"),g=e.target.closest("[data-go]");if(o)openSession(o.dataset.open);if(r){e.preventDefault();askRegister(r.dataset.reg)}if(g)openSession(g.dataset.go,g.dataset.day)});
@@ -617,7 +664,6 @@ window.addEventListener("studioos:sync-now",refreshAll);
 window.addEventListener("studioos:archive-update",()=>{if(document.visibilityState==="visible"){clearTimeout(window.__archiveRefresh);window.__archiveRefresh=setTimeout(refreshSync,150)}});
 window.addEventListener("storage",e=>{if(e.key&&e.key.startsWith(DATA_PREFIX+"outbox.")&&e.newValue===null)delete memoryOutbox[e.key.slice((DATA_PREFIX+"outbox.").length)];if(e.key&&e.key.startsWith(DATA_PREFIX))reportSave()});
 setInterval(flush,30000);setInterval(()=>{renderNext();renderToday();timeline($("tlMini"),dayEvents);timeline($("tlDay"),dayEvents)},60000);
-window.addEventListener("resize",()=>{moveInd()});
 
 /* ---------- R13g · canale con le attività pianificate (PIANO_PROPOSTE) ---------- */
 let plan=LS.get("plan",{rows:[],at:0}),planBusy=false;
@@ -673,7 +719,9 @@ function ambPlay(kind){const p=AMB[kind];if(!p||!actx)return;ambStop();try{const
     for(let i=0;i<n;i++){s=s*p.a+(Math.random()*2-1)*(1-p.a);d[i]=s*Math.min(1,i/120,(n-i-1)/120)}
     const src=actx.createBufferSource(),f=actx.createBiquadFilter(),g=actx.createGain();src.buffer=buf;src.loop=true;src.playbackRate.value=p.rate;f.type=p.type;f.frequency.value=p.f;g.gain.value=0;
     src.connect(f).connect(g).connect(actx.destination);src.start();g.gain.setTargetAtTime(Math.max(0,Math.min(1,settings.ambVol))*p.g*.6,actx.currentTime,.5);amb={src,gain:g,kind,p}}catch(e){amb=null}}
-function ambSync(){const live=run&&run.status==="active"&&advance(run,Date.now()).phase==="work"&&document.visibilityState==="visible";const want=live&&settings.amb&&settings.amb!=="none"&&settings.ambVol>0;
+function ambSync(){
+  if(!settings.amb||settings.amb==="none"||!(settings.ambVol>0)||document.hidden){if(amb)ambStop();return}
+  const want=run&&run.status==="active"&&advance(run,Date.now()).phase==="work";
   if(want&&(!amb||amb.kind!==settings.amb))ambPlay(settings.amb);else if(!want&&amb)ambStop();else if(amb){try{amb.gain.gain.setTargetAtTime(settings.ambVol*amb.p.g*.6,actx.currentTime,.3)}catch(e){}}}
 setInterval(ambSync,1500);document.addEventListener("visibilitychange",ambSync);
 /* ---------- R13g · piano per la versione offline ---------- */
@@ -897,7 +945,7 @@ const BOOT_HASH=location.hash;
 (async function boot(){applySettings();bindSettings();initFiles();bindFiles();installHelp();applyPlanMeta();curView="";show(location.hash.slice(1)||"focus");
   runs=LS.get("cacheRuns",{});errors=LS.get("cacheErr",{});syncState=Object.assign(LS.get("cacheState",{}),syncState);for(const [col,id,obj] of queue()){const target=col==="runs"?runs:col==="errors"?errors:syncState;if(!target[id]||SYNC.compare(col+"/"+id,obj,target[id])>=0)target[id]=obj}const ci=LS.get("index",null);if(ci){index=ci.idx;if(curView==="settimana"){renderWeek();renderAnalysis()}else renderProgress()}
   $("todayLbl").textContent=dayLabel(todayIso());const loc=LS.get("active",null);if(loc&&loc.run&&loc.run.status==="active"&&!SYNC.terminal(runs[loc.run.runId])){const cached=runs[loc.run.runId];run=cached&&SYNC.compare("runs/"+cached.runId,cached,loc.run)>0?cached:loc.run;lastKey=keyOf(advance(run,Date.now()))}
-  requestAnimationFrame(frame);if(Object.keys(index).length)await loadDay(curDay);
+  scheduleFrame();if(Object.keys(index).length)await loadDay(curDay);
   const to=ms=>new Promise(r=>setTimeout(()=>r(null),ms));
   try{mcp=await Promise.race([window.claude&&window.claude.use?window.claude.use("mcp"):null,to(10000)])}catch(e){mcp=null}
   try{db=await Promise.race([window.claude&&window.claude.use?window.claude.use("db"):null,to(10000)])}catch(e){db=null}

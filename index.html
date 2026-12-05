@@ -19,8 +19,6 @@
 <title>STUDIOOS Focus</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="refinement.css">
-<link rel="stylesheet" href="interaction.css">
-<link rel="stylesheet" href="ios.css">
 <link rel="stylesheet" href="liquid.css">
 <link rel="stylesheet" href="learning.css">
 <link rel="stylesheet" href="concentrazione.css">
@@ -49,7 +47,8 @@
 <header class="top">
   <div class="brand"><h1>STUDIOOS Focus</h1><span id="todayLbl">Sessione invernale 2026/27</span></div>
   <button type="button" class="btn ui-glass-guide-open" popovertarget="ui-glass-guide"><svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg><span>Guida</span></button>
-  <div class="chips" aria-label="Stato dei collegamenti">
+  <button type="button" id="lgStatus" aria-expanded="false" aria-controls="lgStatusPanel"><i class="lg-dot" aria-hidden="true"></i><span class="lg-st-txt">Collegamenti</span></button>
+  <div class="chips lg-popover" id="lgStatusPanel" aria-label="Stato dei collegamenti">
     <span id="cSh" class="pill">Sheets …</span><span id="cDb" class="pill">Archivio …</span><span id="cQ" class="pill warn" hidden></span><span id="cSync" class="pill"><i class="syncdot" id="syncDot"></i><span id="syncTxt">Sync</span></span>
   </div>
 </header>

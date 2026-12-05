@@ -37,7 +37,7 @@ button.pill,.pill[role="button"]{min-height:44px}.pill.ok{color:var(--ok)}.pill.
 #tabbar,#island,.lg-seg,#lgStatus,.top .ui-glass-guide-open{--glass-material-bg:var(--glass-bg)}
 
 .glass :is(#tabbar,#island,.lg-seg,#lgStatus,.top .ui-glass-guide-open,.top .chips.lg-popover,.sheet>div,.rel-card,.ui-glass-dialog,#focusCard,.top){
-  background:radial-gradient(ellipse at var(--ui-light-x,var(--ui-tilt-x,35%)) var(--ui-light-y,var(--ui-tilt-y,0%)),var(--glass-highlight),transparent 65%),linear-gradient(135deg,var(--glass-highlight-soft),transparent 48%,var(--glass-highlight-soft)),var(--glass-material-bg,var(--glass-bg));
+  background:radial-gradient(ellipse at 35% 0%,var(--glass-highlight),transparent 65%),linear-gradient(135deg,var(--glass-highlight-soft),transparent 48%,var(--glass-highlight-soft)),var(--glass-material-bg,var(--glass-bg));
   border:1px solid var(--glass-border);box-shadow:var(--glass-specular),var(--glass-shadow);
   -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-saturation)) brightness(var(--glass-brightness));backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-saturation)) brightness(var(--glass-brightness));
 }
@@ -49,7 +49,7 @@ button.pill,.pill[role="button"]{min-height:44px}.pill.ok{color:var(--ok)}.pill.
 
 .glass :is(#tabbar,#island,#focusCard,.top,.sheet>div,.rel-card,.ui-glass-dialog)::before{
   content:"";position:absolute;inset:0;z-index:var(--z-base);padding:1px;border-radius:inherit;pointer-events:none;
-  background:conic-gradient(from 150deg at var(--ui-light-x,var(--ui-tilt-x,35%)) var(--ui-light-y,var(--ui-tilt-y,15%)),transparent 0deg,var(--glass-highlight) 65deg,transparent 125deg,var(--glass-border) 205deg,transparent 270deg,var(--glass-highlight) 320deg,transparent 360deg);
+  background:conic-gradient(from 150deg at 35% 15%,transparent 0deg,var(--glass-highlight) 65deg,transparent 125deg,var(--glass-border) 205deg,transparent 270deg,var(--glass-highlight) 320deg,transparent 360deg);
   -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
   -webkit-mask-composite:xor;mask-composite:exclude;
 }
@@ -57,28 +57,26 @@ button.pill,.pill[role="button"]{min-height:44px}.pill.ok{color:var(--ok)}.pill.
 .glass .tab:not([aria-selected="true"]),.glass .lg-seg button:not([aria-selected="true"], [aria-checked="true"]){color:var(--ink)}
 .glass #tabbar.nav-scrub .tab[aria-selected="true"]:not(.nav-preview){color:var(--ink)}
 
-@supports (backdrop-filter:url("#ui-glass-lens")){
-  @media (prefers-reduced-motion:no-preference){
-    /* Use one live lens during interaction. The hidden or covered control needs no SVG pass. */
-    .glass:where(.ui-glass-lens-ready:not([data-lg-phase="work"], :has(body.rm, body.oled, #standby.on, .sheet.on, .rel-dialog[open], .ui-glass-dialog:popover-open))) #island:where(.on),
-    .glass:where(.ui-glass-lens-ready:not([data-lg-phase="work"], :has(body.rm, body.oled, #standby.on, .sheet.on, .rel-dialog[open], .ui-glass-dialog:popover-open, #island.on))) #tabbar:where(:focus-within, .nav-scrub){
-      backdrop-filter:blur(6px) saturate(var(--glass-saturation)) url("#ui-glass-lens");
+@supports (backdrop-filter:url("#lgLens")){
+  @media (hover:hover) and (prefers-reduced-motion:no-preference) and (prefers-reduced-transparency:no-preference){
+    /* Optional single-pass rim, created on demand for the desktop floating timer. */
+    .glass:where(.lg-refract:not([data-lg-phase="work"], :has(body.rm, body.oled, #standby.on, .sheet.on, .rel-dialog[open], .ui-glass-dialog:popover-open))) #island:where(.on:focus-within){
+      backdrop-filter:blur(8px) saturate(var(--glass-saturation)) url("#lgLens");
     }
   }
 }
 .glass :is(#focusCard,.top).ui-glass-offscreen,.glass #island:not(.on){-webkit-backdrop-filter:none;backdrop-filter:none}
 .glass :is(#focusCard,.top).ui-glass-offscreen::before,.glass #island:not(.on)::before{content:none}
 
-/* A wider optical rim on floating controls follows the existing pointer light.
-   The mask leaves the centre clear, including when SVG filters are unavailable. */
+/* Static rim on floating controls. The mask leaves the centre clear. */
 .glass :is(#tabbar,#island)::before {
   padding: 2px;
   background:
-    radial-gradient(ellipse at var(--ui-light-x, 30%) var(--ui-light-y, 0%), var(--glass-border), transparent 54%),
+    radial-gradient(ellipse at 30% 0%, var(--glass-border), transparent 54%),
     linear-gradient(150deg, transparent 48%, var(--glass-highlight-soft) 72%, var(--glass-edge));
 }
 
-/* During work, remove moving light from the reading plane and navigation. */
+/* Keep the reading plane quiet during work. */
 .glass:where([data-lg-phase="work"]) :is(#focusCard,.top,#tabbar,#island) {
   background: var(--glass-material-bg);
 }
@@ -192,7 +190,7 @@ pre.cons{max-width:100%;max-height:46vh;overflow:auto;margin:0;white-space:pre-w
 .prq-for{display:block;color:var(--mute);font-size:var(--font-13)}.prq-glossary{margin-top:12px}.prq-gl-row{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:8px;padding-block:8px;border-top:1px solid var(--line)}.prq-gl-row small{display:block;color:var(--mute)}.prq-gl-subj{margin:14px 0 4px;font-size:var(--font-15)}
 
 /* Existing sheets and native help popovers. */
-.sheet{display:none;position:fixed;inset:0;z-index:var(--z-modal);align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:#0b15275c;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}.sheet.on{display:flex;animation:ui-glass-fade var(--duration-sheet) var(--ease-sheet)}
+.sheet{display:none;position:fixed;inset:0;z-index:var(--z-modal);align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:#0b152784}.sheet.on{display:flex;animation:ui-glass-fade var(--duration-sheet) var(--ease-sheet)}
 .sheet>div{position:relative;display:grid;gap:12px;width:min(620px,100%);max-height:calc(100dvh - 32px);padding:24px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:var(--r-sheet)}.sheet.on>div{animation:ui-glass-sheet var(--duration-sheet) var(--ease-sheet)}.sheet .row>.btn{flex:1 1 130px}
 .grab{justify-self:center;width:40px;height:5px;margin:-8px 0 4px;border-radius:9999px;background:var(--line);touch-action:none;cursor:grab}.stars{display:flex;gap:6px}.stars button{min-width:44px}
 .rel-dialog{z-index:var(--z-modal);padding:0;border:0;background:transparent;color:var(--ink);width:min(660px,calc(100% - 32px));max-width:100%;max-height:calc(100dvh - 32px)}.rel-dialog::backdrop,.ui-glass-dialog::backdrop{background:#0b15275c;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
@@ -207,7 +205,7 @@ pre.cons{max-width:100%;max-height:46vh;overflow:auto;margin:0;white-space:pre-w
 #island{display:flex;align-items:center;gap:2px;position:fixed;z-index:var(--z-floating-glass);left:50%;bottom:calc(var(--nav-height) + env(safe-area-inset-bottom) + 24px);width:max-content;max-width:calc(100% - 32px);min-height:48px;padding:4px;border:1px solid var(--line);border-radius:9999px;color:var(--ink);opacity:0;transform:translateX(-50%) scale(.94);pointer-events:none;transition:transform var(--duration-control) var(--ease-spring),opacity var(--duration-control) var(--ease-spring)}#island.on{opacity:1;transform:translateX(-50%) scale(1);pointer-events:auto}
 #island>button{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 12px;border:0;border-radius:9999px;background:transparent;color:inherit;font:inherit;font-size:var(--font-13);font-weight:600}#island>#isPause{min-width:44px;justify-content:center;background:var(--surface-inset)}#island .dot{width:10px;height:10px;border-radius:50%;background:var(--tint)}#island.brk .dot{background:var(--ok)}
 #toasts{position:fixed;z-index:var(--z-toast);left:50%;bottom:calc(var(--nav-height) + env(safe-area-inset-bottom) + 24px);display:grid;gap:8px;width:min(460px,calc(100% - 32px));transform:translateX(-50%);pointer-events:none}body:has(#island.on) #toasts{bottom:calc(var(--nav-height) + env(safe-area-inset-bottom) + 112px)}
-.toast{padding:14px 18px;border:1px solid var(--line);border-radius:20px;background:var(--surface-card);color:var(--ink);box-shadow:var(--glass-shadow);font-size:var(--font-13);font-weight:600;animation:ui-glass-sheet var(--duration-control) var(--ease-spring);pointer-events:none}.toast.out{animation:ui-glass-out 180ms var(--ease-spring) forwards}.skel{height:58px;margin-block:8px;background:var(--surface-inset);border-radius:var(--radius-inner);animation:ui-glass-pulse 1.4s ease infinite alternate}
+.toast{padding:14px 18px;border:1px solid var(--line);border-radius:20px;background:var(--surface-card);color:var(--ink);box-shadow:var(--glass-shadow);font-size:var(--font-13);font-weight:600;animation:ui-glass-sheet var(--duration-control) var(--ease-spring);pointer-events:none}.toast.out{animation:ui-glass-out 180ms var(--ease-spring) forwards}.skel{height:58px;margin-block:8px;background:var(--surface-inset);border-radius:var(--radius-inner);animation:ui-glass-pulse 800ms ease 2 alternate}
 
 /* Original OLED and StandBy mode contracts. */
 body.oled{background:#000;color:#f2f2f2}body.oled .top,body.oled #tabbar,body.oled .stack>*:not(#focusCard),body.oled #v-focus>.side{display:none}body.oled #focusCard{background:#000;border-color:#000;box-shadow:none}body.oled #timer{color:#f2f2f2}body.oled .hideable{visibility:hidden}body.oled.showctl .hideable{visibility:visible}body.oled #ring .track{stroke:#181818}body.oled #island{bottom:24px}

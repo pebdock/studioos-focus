@@ -64,6 +64,28 @@ async function cachedDigest(page, version, asset) {
   }, { version, asset });
 }
 
+async function freshInstall(browser, origin, engine) {
+  serving = 'after';
+  const context = await browser.newContext({ serviceWorkers: 'allow' });
+  try {
+    await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    await context.addInitScript(() => {
+      sessionStorage.setItem('focus-ui-first-install-loads', String(Number(sessionStorage.getItem('focus-ui-first-install-loads') || 0) + 1));
+    });
+    const page = await context.newPage();
+    await page.goto(origin + '/app/?norel', { waitUntil: 'load' });
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller && !!window.STUDIOOS_STUDY?.snapshot);
+    await page.waitForTimeout(500);
+    check(await page.evaluate(() => sessionStorage.getItem('focus-ui-first-install-loads') === '1'), engine + ': initial worker claim avoids an extra document load');
+    await context.setOffline(true);
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForFunction(() => !!window.STUDIOOS_STUDY?.snapshot);
+    check(await cachedDigest(page, newVersion, 'index.html') === digest(fs.readFileSync(path.join(root, 'index.html'))), engine + ': fresh installation works offline');
+  } finally {
+    await context.close();
+  }
+}
+
 async function installedUpgrade(browser, origin, engine, active) {
   serving = 'before';
   const item = { engine, activeSession: active, ok: false };
@@ -74,7 +96,6 @@ async function installedUpgrade(browser, origin, engine, active) {
   page.on('pageerror', error => errors.push(String(error)));
   await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
   await context.addInitScript(() => {
-    sessionStorage.setItem('focus-ui-cache-document-loads', String(Number(sessionStorage.getItem('focus-ui-cache-document-loads') || 0) + 1));
     if (localStorage.getItem('focus-ui-cache-seeded')) return;
     const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     const block = { id: 'R20-9001', mat: 'MDP', date, from: '00:00', to: '23:59', min: 90, arg: 'Sessione sintetica: aggiornamento PWA', cons: 'SCALETTA: 00:00–00:35 Teoria — Apri: demo.pdf — Fai: Leggi le definizioni.\nVerifica finale: spiega il risultato.' };
@@ -86,9 +107,9 @@ async function installedUpgrade(browser, origin, engine, active) {
   try {
     await page.goto(origin + '/app/?norel#focus', { waitUntil: 'load' });
     await page.waitForFunction(() => !!navigator.serviceWorker.controller && !!window.STUDIOOS_STUDY);
-    // Chromium can expose the claimed controller just before the adapter's first
-    // automatic reload detaches that document. Observe that real reload first.
-    if (engine === 'chromium') await page.waitForFunction(() => Number(sessionStorage.getItem('focus-ui-cache-document-loads')) >= 2 && !!window.STUDIOOS_STUDY?.snapshot);
+    // Allow legacy shells to finish their automatic reload after the first claim.
+    await page.waitForTimeout(500);
+    await page.waitForLoadState('load');
     await page.reload({ waitUntil: 'load' });
     await page.waitForFunction(() => !!window.STUDIOOS_STUDY?.snapshot);
     check(await page.evaluate(expected => caches.has(expected), oldVersion), engine + ': old shell installed');
@@ -141,6 +162,7 @@ async function installedUpgrade(browser, origin, engine, active) {
       check(await page.evaluate(() => window.__cacheUpdateOldDocument === undefined), engine + ': idle document automatically reloads into the new shell');
     }
     await page.waitForSelector('#ui-glass-guide', { state: 'attached' });
+    await page.waitForFunction(() => !!window.STUDIOOS_STUDY?.snapshot);
     await page.waitForFunction(async expected => (await caches.keys()).includes(expected) && navigator.serviceWorker.controller?.state === 'activated', newVersion);
     check(!(await page.evaluate(expected => caches.has(expected), oldVersion)), engine + ': obsolete application cache removed');
     check(await cachedDigest(page, newVersion, 'index.html') === digest(fs.readFileSync(path.join(root, 'index.html'))), engine + ': upgraded HTML matches the release');
@@ -183,7 +205,10 @@ async function run() {
   for (const [engine, launcher] of Object.entries({ chromium, webkit })) {
     const executablePath = process.env[engine === 'chromium' ? 'UI_CHROMIUM_EXECUTABLE' : 'UI_WEBKIT_EXECUTABLE'];
     const browser = await launcher.launch({ headless: true, ...(executablePath ? { executablePath } : {}) });
-    try { for (const active of [false, true]) await installedUpgrade(browser, origin, engine, active); }
+    try {
+      await freshInstall(browser, origin, engine);
+      for (const active of [false, true]) await installedUpgrade(browser, origin, engine, active);
+    }
     finally { await browser.close(); }
   }
 }

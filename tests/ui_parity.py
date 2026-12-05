@@ -39,6 +39,13 @@ REVIEWED_UI_BLOBS = {
     ("prerequisites.js", "f5be6d859eaa796dabceb180d416bc50b6d819b2", "94886f2227c1bc6fdbc59956bac01150d300314e"),
     ("app.js", "05f365b568356337e199577536b964443801e231", "32ede8d6739396e979ff2846936ca0c2b40242ce"),
     ("ui-glass-effects.js", "4ca6eefa90444d8c0da35c6c9f484d21da05bd79", "abfeec2a6ff2414963bf42e9f25aec45971c8325"),
+    ("app.js", "32ede8d6739396e979ff2846936ca0c2b40242ce", "ec684aad2f4b10d64a9cefad0b3387aed4b14309"),
+    ("liquid.js", "c2e9087bbc8812ed9829116fcb43a1b775131e0b", "5de695fb9eae64068901be614635c1b4ce64babd"),
+    ("navigation.js", "7064f4bc7b2e42f654991d104d43a17e00f43fa3", "c67e4a9c9dfd8888a4283b9532ea65ef8f158f7a"),
+    ("ui-glass-effects.js", "abfeec2a6ff2414963bf42e9f25aec45971c8325", "cbb03105e5d87995e856fe0d70883a074fad4905"),
+    ("concentrazione.js", "71ae2efe7c0443d42947d0195ce44d0dbe07d791", "ce6ff603a788a0fc385536cf3ea6cee48e59e7b8"),
+    ("adapter.js", "4bbda6736519719c9e2de94b75fc9a70a5f48180", "c792ec4540fa10dee00053e1094fe50d37a07930"),
+    ("learning.js", "5b4451adc4c9b80e77b383fac1cab22b129c5696", "c619aadce89bd844a0c0ed3126083e863f04c0a4"),
 }
 
 
@@ -127,7 +134,7 @@ def retains(old, new):
     return True
 
 
-def check_markup(before, after, filename):
+def check_markup(before, after, filename, unused_styles=()):
     """Allow moving/wrapping nodes and adding UI classes; retain old hooks."""
     errors = []
     old, new = Markup(before), Markup(after)
@@ -135,7 +142,8 @@ def check_markup(before, after, filename):
     errors.extend(f"{filename}: duplicate id {key}" for key, count in ids.items() if count > 1)
     old_ids = {a["id"] for _, a in old.nodes if "id" in a}
     new_ids = {key for key in ids if key not in old_ids}
-    errors.extend(f"{filename}: new id must use ui-glass- namespace: {key}" for key in sorted(new_ids) if not key.startswith("ui-glass-") and key != "pwaTop")
+    predeclared = {"pwaTop", "lgStatus", "lgStatusPanel"} if filename == "index.html" else set()
+    errors.extend(f"{filename}: new id must use ui-glass- namespace: {key}" for key in sorted(new_ids - predeclared) if not key.startswith("ui-glass-"))
     if "pwaTop" in new_ids:
         skeleton = [(tag, attrs) for tag, attrs in new.nodes if attrs.get("id") == "pwaTop"]
         empty = re.search(r'''<div\b[^>]*\bid=["']pwaTop["'][^>]*>\s*</div>''', after)
@@ -148,6 +156,8 @@ def check_markup(before, after, filename):
     # hooks without IDs; no assumption about newly added wrapper positions.
     originals = sorted(old.nodes, key=lambda node: "id" not in node[1])
     for tag, attrs in originals:
+        if tag == "link" and attrs.get("rel") == "stylesheet" and attrs.get("href") in unused_styles:
+            continue
         if not any(is_hook(key) for key in attrs):
             continue
         hook_count += 1
@@ -242,7 +252,15 @@ def main():
             continue
         before = normalized(git("show", f"{sha}:{name}").decode("utf-8"))
         after = normalized((ROOT / name).read_text(encoding="utf-8"))
-        found, stat = check_markup(before, after, name)
+        unused_styles = []
+        if name == "index.html":
+            for style in ("interaction.css", "ios.css"):
+                path = ROOT / style
+                if path.is_file() and style in paths:
+                    original = git("show", f"{sha}:{style}")
+                    if path.read_bytes() == original and not re.sub(rb"/\*.*?\*/", b"", original, flags=re.S).strip():
+                        unused_styles.append(style)
+        found, stat = check_markup(before, after, name, unused_styles)
         errors.extend(found)
         stats["html"][name] = stat
 

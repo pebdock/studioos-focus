@@ -10,8 +10,15 @@
   const median=a=>{const b=a.filter(Number.isFinite).sort((x,y)=>x-y);return b.length?b.length%2?b[(b.length-1)/2]:(b[b.length/2-1]+b[b.length/2])/2:null};
   const round=n=>Math.round(n*10)/10;
   function hash(s){let a=2166136261,b=5381;for(const ch of String(s)){a=Math.imul(a^ch.charCodeAt(0),16777619);b=Math.imul(b,33)^ch.charCodeAt(0)}return (a>>>0).toString(16).padStart(8,'0')+(b>>>0).toString(16).padStart(8,'0')}
-  function day(ms){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Rome'}).format(new Date(ms))}
-  function clock(ms){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(ms)).replace(' ','T')}
+  let romeDayFormatter, romeClockFormatter;
+  function day(ms){
+    if(!romeDayFormatter)romeDayFormatter=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Rome'});
+    return romeDayFormatter.format(new Date(ms));
+  }
+  function clock(ms){
+    if(!romeClockFormatter)romeClockFormatter=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+    return romeClockFormatter.format(new Date(ms)).replace(' ','T');
+  }
   function at(iso,hhmm){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(iso||'')||!/^([01]\d|2[0-3]):[0-5]\d$/.test(hhmm||''))return NaN;
     const [y,m,d]=iso.split('-').map(Number),[h,n]=hhmm.split(':').map(Number),utc=Date.UTC(y,m-1,d,h,n);

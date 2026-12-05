@@ -162,9 +162,11 @@
   }
   function syncControls() {
     const bi = $("bInt"), b = $("bPhone"), bar = $("concPause"); if (!bi || !b) return;
-    b.hidden = bi.hidden; b.disabled = bi.disabled;
+    if (b.hidden !== bi.hidden) b.hidden = bi.hidden;
+    if (b.disabled !== bi.disabled) b.disabled = bi.disabled;
     if (!bar) return; const t = pauseText(stateNow(), Date.now());
-    if (bar.textContent !== t) bar.textContent = t; bar.hidden = !t;
+    if (bar.textContent !== t) bar.textContent = t;
+    if (bar.hidden === Boolean(t)) bar.hidden = !t;
   }
   // Stato del timer adesso (fase, inizio fase, motivo dell'attesa), senza modificare la sessione.
   const stateNow = () => { const r = g("run"), adv = g("advance"); if (!r || r.status !== "active") return null; let x = r; try { if (typeof adv === "function") x = adv(r, Date.now()); } catch (e) { } return { phase: x.phase, start: x.phaseStart || 0, why: x.awaitWhy || "" }; };

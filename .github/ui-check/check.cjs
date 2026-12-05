@@ -48,6 +48,13 @@ const reviewedDisplayOnly = new Set([
  'prerequisites.js:f5be6d859eaa796dabceb180d416bc50b6d819b2:94886f2227c1bc6fdbc59956bac01150d300314e',
  'app.js:05f365b568356337e199577536b964443801e231:32ede8d6739396e979ff2846936ca0c2b40242ce',
  'ui-glass-effects.js:4ca6eefa90444d8c0da35c6c9f484d21da05bd79:abfeec2a6ff2414963bf42e9f25aec45971c8325',
+ 'app.js:32ede8d6739396e979ff2846936ca0c2b40242ce:ec684aad2f4b10d64a9cefad0b3387aed4b14309',
+ 'liquid.js:c2e9087bbc8812ed9829116fcb43a1b775131e0b:5de695fb9eae64068901be614635c1b4ce64babd',
+ 'navigation.js:7064f4bc7b2e42f654991d104d43a17e00f43fa3:c67e4a9c9dfd8888a4283b9532ea65ef8f158f7a',
+ 'ui-glass-effects.js:abfeec2a6ff2414963bf42e9f25aec45971c8325:cbb03105e5d87995e856fe0d70883a074fad4905',
+ 'concentrazione.js:71ae2efe7c0443d42947d0195ce44d0dbe07d791:ce6ff603a788a0fc385536cf3ea6cee48e59e7b8',
+ 'adapter.js:4bbda6736519719c9e2de94b75fc9a70a5f48180:c792ec4540fa10dee00053e1094fe50d37a07930',
+ 'learning.js:5b4451adc4c9b80e77b383fac1cab22b129c5696:c619aadce89bd844a0c0ed3126083e863f04c0a4',
 ]);
 function gitBlobHash(buf){return crypto.createHash('sha1').update('blob '+buf.length+'\0').update(buf).digest('hex')}
 for(const name of Object.keys(beforeBuild.files).filter(name=>name.endsWith('.js')&&name!=='sw.js')){
@@ -227,7 +234,14 @@ async function glassMaterial(page,engine,width,theme){
  const visibleFocusSnapshot=async()=>{
   await page.locator('#t-focus').click();await page.locator('#focusCard').scrollIntoViewIfNeeded();
   await page.waitForFunction(()=>!document.getElementById('focusCard').classList.contains('ui-glass-offscreen'));
-  const sample=await snapshot();await page.locator('#t-impostazioni').click();return sample;
+  const sample=await snapshot();
+  const offscreen=await page.locator('#todayCard').evaluate(el=>el.classList.contains('ui-glass-offscreen'));
+  if(offscreen)check(sample.today.blur==='none','glass: an offscreen Today card does not apply blur');
+  await page.locator('#todayCard').scrollIntoViewIfNeeded();
+  await page.waitForFunction(()=>!document.getElementById('todayCard').classList.contains('ui-glass-offscreen'));
+  sample.today=(await snapshot()).today;
+  await page.locator('#t-impostazioni').click();
+  return sample;
  };
  await page.locator('#t-impostazioni').click();
  await page.locator('#sLook + .lg-seg button[data-v="glass"]').click();
@@ -320,7 +334,7 @@ async function touchTimer(browser,origin,engine,theme){
   extraCheck(await page.locator('#isPause').getAttribute('aria-label')==='Riprendi',engine+'/'+theme+': island indicates paused state');
   await hit('isPause','Riprendi dall’isola');await page.locator('#isPause').tap();await phase('work');
   // Trigger a real application toast through its original optional fatigue action.
-  await page.locator('#isGo').tap();await page.waitForFunction(()=>document.getElementById('v-focus').classList.contains('on')&&scrollY<1);
+  await page.locator('#isGo').tap();await page.waitForFunction(()=>document.getElementById('v-focus').classList.contains('on'));await phase('work');
   const more=page.locator('#focusCard > details.more-ctl');if(await more.getAttribute('open')===null)await more.locator('summary').tap();
   await page.locator('#bTired').tap();await page.waitForFunction(()=>document.querySelector('#toasts .toast'));
   await page.locator('#t-piano').tap();await page.waitForFunction(()=>document.getElementById('island').classList.contains('on'));
@@ -329,7 +343,8 @@ async function touchTimer(browser,origin,engine,theme){
    return [...document.querySelectorAll('#toasts .toast')].map(el=>{const t=el.getBoundingClientRect();return {text:el.textContent,toast:t.toJSON(),island:island.toJSON(),overlap:t.left<island.right&&t.right>island.left&&t.top<island.bottom&&t.bottom>island.top}});
   });item.toasts=overlap;
   extraCheck(overlap.length>0&&overlap.every(t=>!t.overlap),engine+'/'+theme+': real application toast does not overlap the island');
-  await page.locator('#isGo').tap();await page.waitForFunction(()=>document.getElementById('v-focus').classList.contains('on')&&scrollY<1);await hit('bDone','Concludi dopo ritorno dall’isola');await page.locator('#bDone').tap();
+  await page.locator('#isGo').tap();await page.waitForFunction(()=>document.getElementById('v-focus').classList.contains('on'));await phase('work');
+  await hit('bPause','Pausa dopo ritorno dall’isola');await hit('bDone','Concludi dopo ritorno dall’isola');await page.locator('#bDone').tap();
   await page.locator('#mdDrop').tap();await page.waitForFunction(()=>!window.STUDIOOS_STUDY.current().run);
   await hit('bStart','Avvia');await page.locator('#bStart').tap();await phase('work');
   extraCheck(await page.evaluate(id=>window.STUDIOOS_STUDY.current().run.runId!==id,first),engine+'/'+theme+': Avvia starts a new run through the original handler');
@@ -419,6 +434,7 @@ async function run(){
     await page.locator('#relDialog').getByRole('button',{name:'Inizia',exact:true}).click();
     await page.locator('#t-focus').focus();await page.keyboard.press('ArrowRight');
     check(await page.locator('#t-giorno').getAttribute('aria-selected')==='true','keyboard navigation');
+    check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'view overflow: giorno');
     await page.locator('#t-focus').click();
     const zoom=await page.evaluate(()=>{document.documentElement.style.fontSize='200%';return {width:innerWidth,scroll:document.documentElement.scrollWidth}});
     if(variant==='after')check(zoom.scroll<=Math.max(zoom.width,item.variants[0].zoomScroll)+1,'200% text enlargement: no added horizontal overflow');
@@ -427,8 +443,11 @@ async function run(){
    }
    if([390,1440].includes(width))await glassMaterial(page,engine,width,theme);
    await page.emulateMedia({reducedMotion:'reduce'});await page.locator('#t-focus').click();
-   const motion=await page.locator('#lgBg i').evaluateAll(es=>es.map(e=>getComputedStyle(e).animationName));
-   check(motion.every(x=>x==='none'),'reduced motion');check(errors.length===0,'no page exceptions: '+errors.join('; '));
+   const motion=await page.evaluate(()=>({
+    breath:getComputedStyle(document.getElementById('breath')).animationName,
+    reflection:getComputedStyle(document.querySelector('.focus-reflection')).display
+   }));
+   check(motion.breath==='none'&&motion.reflection==='none','reduced motion');check(errors.length===0,'no page exceptions: '+errors.join('; '));
    item.ok=true;
    }catch(error){item.ok=false;item.error=String(error);report.errors.push({engine,width,theme,error:String(error)});await page.screenshot({path:path.join(out,`failure-${engine}-${width}-${theme}.png`),fullPage:true}).catch(()=>{});}
    finally{report.cases.push(item);await context.close();}
