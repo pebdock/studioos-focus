@@ -21,8 +21,8 @@
   function save(){S.log=S.log.slice(-4000);if(!store.set(KEY,S))toast("Salvataggio non riuscito: la memoria del browser è piena o bloccata.")}
 
   /* ---------------- esami e piano ---------------- */
-  function daysTo(s,now){const x=B.subjects[s];if(!x)return 99;return Math.ceil((new Date(x.exam+"T09:00:00")-(now||new Date()))/DAY)}
-  function open(s,now){const x=B.subjects[s];return !!x&&new Date((x.end||x.exam)+"T23:59:00")>=(now||new Date())}
+  function daysTo(s,now){const x=B.subjects[s];if(!x||x.off)return 99;return Math.ceil((new Date(x.exam+"T09:00:00")-(now||new Date()))/DAY)}
+  function open(s,now){const x=B.subjects[s];return !!x&&!x.off&&new Date((x.end||x.exam)+"T23:59:00")>=(now||new Date())}
   function readPlan(){
     let best=null;
     try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||!/^sfocus\.(?:[^]*\.)?index$/.test(k))continue;const v=JSON.parse(localStorage.getItem(k));if(v&&v.idx&&typeof v.idx==="object"&&(!best||(v.at||0)>(best.at||0)))best=v}}catch(e){best=null}
@@ -177,12 +177,12 @@
 
   function renderStats(){const now=Date.now();let rows="";
     for(const s of ORDER){const xs=ALL.filter(x=>x.s===s),seen=xs.filter(x=>S.cards[x.id]&&S.cards[x.id].seen),m=xs.reduce((a,x)=>a+C.mastery(S.cards[x.id]),0)/Math.max(1,xs.length),due=xs.filter(x=>S.cards[x.id]&&S.cards[x.id].due&&S.cards[x.id].due<=now).length,hard=xs.filter(x=>S.cards[x.id]&&(S.cards[x.id].lapses||0)>=2).length,d=daysTo(s),st=PL?xs.filter(studied).length:xs.length;
-      rows+=`<tr><th scope="row">${subjPill(s)}</th><td>${open(s)?(d>0?d+" gg":d===0?"oggi":"orale"):"fatto"}${B.subjects[s].est?"*":""}</td><td>${seen.length}/${xs.length}<small class="rp-mute"> · ${st} studiate</small></td><td><span class="rp-bar"><span style="width:${Math.round(m*100)}%"></span></span> ${Math.round(m*100)}%</td><td>${due}${hard?`<small class="rp-mute"> · ${hard} difficili</small>`:""}</td></tr>`}
+      rows+=`<tr><th scope="row">${subjPill(s)}</th><td>${open(s)?(d>0?d+" gg":d===0?"oggi":"orale"):B.subjects[s].off?"estate":"fatto"}${B.subjects[s].est?"*":""}</td><td>${seen.length}/${xs.length}<small class="rp-mute"> · ${st} studiate</small></td><td><span class="rp-bar"><span style="width:${Math.round(m*100)}%"></span></span> ${Math.round(m*100)}%</td><td>${due}${hard?`<small class="rp-mute"> · ${hard} difficili</small>`:""}</td></tr>`}
     const today=iso(new Date()),lt=S.log.filter(l=>iso(new Date(l.t))===today),days=new Set(S.log.map(l=>iso(new Date(l.t))));let streak=0;for(let d=new Date();days.has(iso(d));d=new Date(d-DAY))streak++;
     const worst=Object.entries(S.cards).filter(([id,st])=>BYID.has(id)&&(st.lapses||0)>0).sort((a,b)=>(b[1].lapses||0)-(a[1].lapses||0)).slice(0,8);
     $("rpStats").innerHTML=`<div class="rp-card"><h2>Progressi</h2><div class="rp-kpis"><div><b>${lt.length}</b><small>risposte oggi</small></div><div><b>${lt.length?Math.round(100*lt.filter(l=>l.q>=4).length/lt.length):0}%</b><small>giuste oggi</small></div><div><b>${streak}</b><small>giorni di fila</small></div><div><b>${dueCount()}</b><small>in scadenza</small></div></div>
       <div class="rp-scroll"><table class="rp-table"><thead><tr><th scope="col">Materia</th><th scope="col">Esame</th><th scope="col">Viste</th><th scope="col">Padronanza</th><th scope="col">Scadute</th></tr></thead><tbody>${rows}</tbody></table></div>
-      <p class="rp-hint">Padronanza: risposte giuste di fila con intervalli crescenti (1, 3, 7… giorni), mai oltre un quarto dei giorni che mancano all'esame. *Data RETI stimata: aggiornala quando esce l'appello. Totale domande: ${B.items.length} in banca + ${G.list.length} generatori di esercizi.</p></div>
+      <p class="rp-hint">Padronanza: risposte giuste di fila con intervalli crescenti (1, 3, 7… giorni), mai oltre un quarto dei giorni che mancano all'esame. RETI passa alla sessione estiva 2027: niente data d'esame, le sue domande restano nella pratica libera e nella Mini Fase 1. Totale domande: ${B.items.length} in banca + ${G.list.length} generatori di esercizi.</p></div>
       ${worst.length?`<div class="rp-card"><h3>Le più sbagliate</h3><ul class="rp-list">${worst.map(([id,st])=>{const x=BYID.get(id);return `<li>${subjPill(x.s)} ${esc(x.k==="g"?x.g.title:x.it.q)} <span class="rp-mute">· ${st.lapses} ${st.lapses===1?"errore":"errori"}</span></li>`}).join("")}</ul></div>`:""}
       <div class="rp-card"><h3>Dati di questo dispositivo</h3><p class="rp-hint">Il ripasso salva solo qui (chiave sfocus_rp_state), non su Sheets. Esporta per portarlo su un altro dispositivo.</p><div class="rp-row"><button class="rp-btn" type="button" data-act="export">Esporta</button><label class="rp-btn rp-file">Importa<input id="rpImport" type="file" accept="application/json,.json"></label><button class="rp-btn bad" type="button" data-act="reset">Azzera</button></div></div>
       <div class="rp-row"><button class="rp-btn primary" type="button" data-act="home">Torna al menu</button></div>`;

@@ -3,7 +3,7 @@ const SHEET_ID=(window.STUDIOOS_CFG||{}).sheet||"";
 const ARCH_ID=(window.STUDIOOS_CFG||{}).arch||"";
 const SUBJ=["MDP","BD","MN","FIS","OOP","RETI"];
 /* Presentation scope only; historical/source records retain the six-subject schema. */
-const DISPLAY_SUBJ=SUBJ.filter(s=>s!=="FIS");
+const OFF_SESSION=["FIS","RETI"],DISPLAY_SUBJ=SUBJ.filter(s=>!OFF_SESSION.includes(s));  /* D-080: RETI passa alla sessione estiva 2027 e, come FIS, resta fuori dalla sessione invernale */
 let EXAMS=[["2027-01-11","MDP","Scritto"],["2027-01-13","MDP","Orale"],["2027-01-19","BD","Scritto"],["2027-02-15","MN","Scritto"],[null,"OOP","Data non pubblicata"],[null,"FIS","Data non pubblicata"],[null,"RETI","Data non pubblicata"]];
 const VIEWS=["focus","giorno","piano","registro","settimana","impostazioni"];
 const MIN=60000;
@@ -788,12 +788,12 @@ function renderToday(){if(!$("todayCard"))return;const now=Date.now(),today=toda
   $("tdTodo").innerHTML=(recB.length?`<p><b>Da recuperare:</b> ${recB.slice(0,5).map(b=>`<a href="#" data-go="${b.id}" data-day="${b.date}">${esc(b.mat)} ${b.date.slice(8)}/${b.date.slice(5,7)}</a>`).join(" · ")} <span class="mute">(chiedi una ridistribuzione in Piano)</span></p>`:"")+(dueN?`<p><b>Ripassi di oggi:</b> ${dueN} ${dueN===1?"errore":"errori"} da rifare · <a href="#" id="goRv">apri Studio</a></p>`:"");
   const tp=$("tdPend");tp.hidden=!nPend;tp.textContent=nPend+" dal tutor";
   const S=examSummary(),open=S&&CAREER&&CAREER.appelli?CAREER.appelli(S,null,today).filter(a=>a.state==="aperta"&&!a.booked):[],seen=new Set();
-  $("tdExams").innerHTML=EXAMS.filter(x=>x[0]&&x[0]>=today&&x[1]!=="FIS").slice(0,4).map(([d,m,t])=>`<span class="pill${bookingFor(m,d)?" booked":""}" style="border-color:var(--${m})">${bookingFor(m,d)?"✓ ":""}${m} ${t} · ${Math.round((Date.parse(d+"T12:00:00Z")-Date.parse(today+"T12:00:00Z"))/864e5)} g</span>`).join("")
-    +open.filter(a=>a.subject!=="FIS"&&!seen.has(a.subject)&&seen.add(a.subject)).map(a=>`<a class="pill warn" href="${CAREER.ALMAESAMI}" target="_blank" rel="noopener" title="Appello del ${a.date.split("-").reverse().join("/")}: iscrizioni aperte, non risulti prenotato">${a.subject} iscrizioni aperte · fino al ${a.to.slice(8,10)}/${a.to.slice(5,7)}</a>`).join("");
+  $("tdExams").innerHTML=EXAMS.filter(x=>x[0]&&x[0]>=today&&!OFF_SESSION.includes(x[1])).slice(0,4).map(([d,m,t])=>`<span class="pill${bookingFor(m,d)?" booked":""}" style="border-color:var(--${m})">${bookingFor(m,d)?"✓ ":""}${m} ${t} · ${Math.round((Date.parse(d+"T12:00:00Z")-Date.parse(today+"T12:00:00Z"))/864e5)} g</span>`).join("")
+    +open.filter(a=>!OFF_SESSION.includes(a.subject)&&!seen.has(a.subject)&&seen.add(a.subject)).map(a=>`<a class="pill warn" href="${CAREER.ALMAESAMI}" target="_blank" rel="noopener" title="Appello del ${a.date.split("-").reverse().join("/")}: iscrizioni aperte, non risulti prenotato">${a.subject} iscrizioni aperte · fino al ${a.to.slice(8,10)}/${a.to.slice(5,7)}</a>`).join("");
   renderNews()}
 /* Novità appelli dal ponte (nuove date, iscrizioni aperte o in chiusura): restano visibili 14 giorni o fino a «Visto». */
 function renderNews(){const host=$("tdExams");if(!host||!CAREER||!CAREER.news)return;let box=$("tdNews");if(!box){box=document.createElement("div");box.id="tdNews";box.className="td-news";host.after(box)}
-  const seen=new Set(LS.get("newsSeen",[])),S=examSummary(),list=S?CAREER.news(S,Date.now(),14).filter(e=>!seen.has(e.id)&&e.subject!=="FIS"&&!/fisica/i.test(String(e.msg||""))):[];
+  const seen=new Set(LS.get("newsSeen",[])),S=examSummary(),list=S?CAREER.news(S,Date.now(),14).filter(e=>!seen.has(e.id)&&!OFF_SESSION.includes(e.subject)&&!/fisica/i.test(String(e.msg||""))):[];
   box.innerHTML=list.slice(0,4).map(e=>`<div class="td-new"><span>🔔 ${esc(e.msg)}</span><button class="chipbtn" data-news="${esc(e.id)}">Visto</button></div>`).join("");
   box.querySelectorAll("[data-news]").forEach(b=>b.onclick=()=>{const v=LS.get("newsSeen",[]);v.push(b.dataset.news);LS.set("newsSeen",v.slice(-200));renderNews()})}
 async function startStudy(){unlockAudio();if(run&&run.status==="active"){const b=index[run.blockId];await openSession(run.blockId,b&&b.date,true);show("focus");$("focusCard").scrollIntoView({behavior:settings.rm||matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});return}

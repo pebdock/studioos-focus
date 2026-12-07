@@ -12,7 +12,7 @@
   const subjects={
     MDP:{label:"Matematica discreta e probabilità",exam:"2027-01-11",end:"2027-01-13",fmt:"Scritto: 3 esercizi a più punti (probabilità/combinatoria, v.a. continue, valore atteso/varianza/covarianza); orale il 13/01 se ammesso."},
     BD:{label:"Basi di dati",exam:"2027-01-19",fmt:"Scritto 2 ore, 4 esercizi: E-R (100%), logica o normalizzazione, normalizzazione o fisico/transazioni, algebra + SQL (100%)."},
-    RETI:{label:"Programmazione di reti",exam:"2027-02-11",est:true,fmt:"Al calcolatore 90′: Fase 1 30 domande chiuse in 45′ (soglia 18/30, penalità sulle false), Fase 2 aperte ed esercizi in 45′; voto ((F1+2·F2)/3)/30·33."},
+    RETI:{label:"Programmazione di reti",off:"sessione estiva 2027",fmt:"Al calcolatore 90′: Fase 1 30 domande chiuse in 45′ (soglia 18/30, penalità sulle false), Fase 2 aperte ed esercizi in 45′; voto ((F1+2·F2)/3)/30·33."},
     OOP:{label:"Programmazione ad oggetti",exam:"2027-02-12",fmt:"Prova pratica 90′ in VSCode con JUnit: Es. 1 pattern/Factory + collezioni (17 punti), Es. 2 GUI Swing a griglia (17 punti)."},
     MN:{label:"Metodi numerici per l'IA",exam:"2027-02-15",fmt:"Prova unica 2,5 h: codice Python con discussione dei risultati + 5 domande a risposta multipla + 2 aperte su IA e training delle reti (DomandeIA_25_26.pdf)."}
   };

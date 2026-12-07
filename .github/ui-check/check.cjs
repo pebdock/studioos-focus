@@ -378,15 +378,16 @@ async function informationParity(browser,origin){
   });
   const oldSix='MDP 0.0% · BD 0.0% · MN 0.0% · FIS 0.0% · OOP 0.0% · RETI 0.0%';
   const intendedFive='MDP 0.0% · BD 0.0% · MN 0.0% · OOP 0.0% · RETI 0.0%';
+  const intendedFour='MDP 0.0% · BD 0.0% · MN 0.0% · OOP 0.0%',retiSummer='4 esami in preparazione: MDP, BD, MN e OOP; RETI passa alla sessione estiva 2027.';
   const classDateClarifications = [
    ['Data indicata nel piano, da confermare in AlmaEsami.','Data comunicata a lezione; orario e iscrizione da verificare su AlmaEsami.'],
    ['Per OOP è indicato il','Per OOP il'],
    ['; data e orario da confermare in AlmaEsami.','è stato comunicato a lezione; orario e iscrizione da verificare su AlmaEsami.']
   ];
   const acceptedText=text=>normalized.includes(text)||classDateClarifications.some(([oldText,newText])=>text.includes(oldText)&&normalized.includes(text.replace(oldText,newText)));
-  const missing=before.filter(text=>!acceptedText(text)&&!(text===oldSix&&normalized.includes(intendedFive)));
+  const missing=before.filter(text=>!acceptedText(text)&&!((text===oldSix||text===intendedFive)&&normalized.includes(intendedFour)&&!normalized.includes(intendedFive))&&!(text.startsWith('5 esami in preparazione')&&normalized.includes(retiSummer)));
   extraCheck(classDateClarifications.every(([,text])=>normalized.includes(text)),'OOP date communicated in class; time and booking still unverified');
-  extraCheck(normalized.includes(intendedFive)&&!normalized.includes(oldSix),'five subjects shown in plan percentages; retired FIS row absent');
+  extraCheck(normalized.includes(intendedFour)&&!normalized.includes(intendedFive)&&!normalized.includes(oldSix),'four subjects shown in plan percentages; FIS retired and RETI moved to the summer session');
   report.information.push({baselineFragments:before.length,missing,source:'All informative static/seeded DOM text nodes, including closed disclosures; excludes clock/date, connection status and live toast regions.'});
   extraCheck(before.length>50&&missing.length===0,'all baseline informative text fragments remain in candidate DOM: '+JSON.stringify(missing));
  }catch(error){report.errors.push({information:String(error)});}
