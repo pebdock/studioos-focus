@@ -13,7 +13,7 @@
   var DEADLINE = { MDP: "2027-01-12", BD: "2027-01-18", OOP: "2027-02-11", MN: "2027-02-14" };   /* D-080: RETI fuori dalla sessione invernale (sessione estiva 2027) */
   /* D-075: studio dalle 06:30 fino alle 23:30 con sonno >= 7 h 30, venerdì entro le 19:00 */
   var WIN = [[390, 1410], [390, 1410], [390, 1410], [390, 1410], [390, 1140], [390, 1410], [390, 1410]];
-  var WINDATE = { "2026-12-11": [390, 1380] };   /* D-082: venerdì 11/12 sera fino alle 23:00, eccezione approvata solo per quel giorno */
+  var WINDATE = { "2026-12-11": [390, 1380], "2026-12-18": [390, 1380], "2027-01-08": [390, 1380] };   /* D-082: venerdì 11/12 sera fino alle 23:00; D-084: venerdì 18/12 e 08/01 sera fino alle 23:00 (teoria per l’orale MDP); eccezioni approvate solo per quei giorni */
   var MEALS = [[60, 60], [60, 60], [60, 60], [60, 60], [60, 60], [60, 60], [60, 60]];
   var LUNCH = [720, 780], DINNER = [1140, 1200], PAUSE = 7, MAXNET = 1440, MAXSUBJ = 2, NODES = 1500;   /* pasti 12–13 e 19–20, nessun tetto giornaliero (D-075), intervallo minimo 7′ */
   var WEEKCAP = {};   /* D-075: nessun tetto settimanale (richiesta del 05/12) */
