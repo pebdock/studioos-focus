@@ -13,6 +13,7 @@
   var DEADLINE = { MDP: "2027-01-12", BD: "2027-01-18", OOP: "2027-02-11", MN: "2027-02-14" };   /* D-080: RETI fuori dalla sessione invernale (sessione estiva 2027) */
   /* D-075: studio dalle 06:30 fino alle 23:30 con sonno >= 7 h 30, venerdì entro le 19:00 */
   var WIN = [[390, 1410], [390, 1410], [390, 1410], [390, 1410], [390, 1140], [390, 1410], [390, 1410]];
+  var WINDATE = { "2026-12-11": [390, 1380] };   /* D-082: venerdì 11/12 sera fino alle 23:00, eccezione approvata solo per quel giorno */
   var MEALS = [[60, 60], [60, 60], [60, 60], [60, 60], [60, 60], [60, 60], [60, 60]];
   var LUNCH = [720, 780], DINNER = [1140, 1200], PAUSE = 7, MAXNET = 1440, MAXSUBJ = 2, NODES = 1500;   /* pasti 12–13 e 19–20, nessun tetto giornaliero (D-075), intervallo minimo 7′ */
   var WEEKCAP = {};   /* D-075: nessun tetto settimanale (richiesta del 05/12) */
@@ -22,7 +23,7 @@
   function dow(d) { return (new Date(d + "T00:00:00Z").getUTCDay() + 6) % 7; }
   function addDays(d, n) { return new Date(new Date(d + "T00:00:00Z").getTime() + n * 864e5).toISOString().slice(0, 10); }
   function monday(d) { return addDays(d, -dow(d)); }
-  function win(d) { var w = WIN[dow(d)], lo = w[0], hi = w[1]; if (EXAM[d]) lo = Math.max(lo, 840); return [lo, hi]; }   /* giorni d'esame: studio solo dalle 14:00, dopo la prova */
+  function win(d) { var w = WINDATE[d] || WIN[dow(d)], lo = w[0], hi = w[1]; if (EXAM[d]) lo = Math.max(lo, 840); return [lo, hi]; }   /* giorni d'esame: studio solo dalle 14:00, dopo la prova */
   function meals(d) { var m = MEALS[dow(d)]; return EXAM[d] && win(d)[0] >= 840 ? [0, m[1]] : m; }
   function restNeed(a) { return 450; }   /* riposo minimo 7 h 30 ogni notte (SISTEMA approved_min_rest_minutes, D-075) */
   function hh(t) { return (t < 600 ? "0" : "") + Math.floor(t / 60) + ":" + (t % 60 < 10 ? "0" : "") + (t % 60); }
