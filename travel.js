@@ -25,7 +25,7 @@
   function monday(d) { return addDays(d, -dow(d)); }
   function win(d) { var w = WINDATE[d] || WIN[dow(d)], lo = w[0], hi = w[1]; if (EXAM[d]) lo = Math.max(lo, 840); return [lo, hi]; }   /* giorni d'esame: studio solo dalle 14:00, dopo la prova */
   function meals(d) { var m = MEALS[dow(d)]; return EXAM[d] && win(d)[0] >= 840 ? [0, m[1]] : m; }
-  function restNeed(a) { return 450; }   /* riposo minimo 7 h 30 ogni notte (SISTEMA approved_min_rest_minutes, D-075) */
+  function restNeed(a) { return a >= "2026-12-11" && a <= "2026-12-30" ? 420 : 450; }   /* riposo minimo 7 h 30 ogni notte (SISTEMA approved_min_rest_minutes, D-075); D-091: 7 h le notti dall’11/12 al 31/12 */
   function hh(t) { return (t < 600 ? "0" : "") + Math.floor(t / 60) + ":" + (t % 60 < 10 ? "0" : "") + (t % 60); }
 
   function shiftText(f, delta, lo, hi) {   /* lo/hi: sposta solo gli orari del blocco, non i riferimenti ad altri blocchi */
