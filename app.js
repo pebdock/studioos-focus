@@ -116,6 +116,27 @@ function openHTML(open,mat){if(!FILES.on||!open)return esc(open);return PROGRESS
 function bindFiles(){const c=$("sFiles"),r=$("sFilesRow"),n=$("sFilesNote");if(!c||!r||!isWin)return;r.hidden=false;if(n)n.hidden=false;c.checked=localStorage.getItem(FKEY)==="1";
   c.addEventListener("change",async()=>{localStorage.setItem(FKEY,c.checked?"1":"0");await loadFiles(true);const i=$("sbInner");if(i)i.dataset.h="";if(cur)paintSteps();
     toast(c.checked?(Object.keys(FILES.by).length?"File degli intervalli attivi su questo PC":"Mappa dei file non raggiungibile: per ora resta il testo"):"File degli intervalli spenti")})}
+// Le date e gli orari di PROGRAMMA sono locali di Roma. Non modificare mai l'indice storico.
+function readPlanStart(rules={}){
+  for(const raw of [rules.approved_start_datetime_local,rules.start_datetime_local,rules.start_iso]){
+    const match=/^(\d{4}-\d\d-\d\d)(?:T([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-]\d\d:\d\d)?)?$/.exec(String(raw||"").trim());
+    if(!match)continue;
+    const day=match[1],ms=Date.parse(day+"T12:00:00Z");
+    if(!Number.isFinite(ms)||new Date(ms).toISOString().slice(0,10)!==day)continue;
+    const time=match[2]?match[2]+":"+match[3]:"00:00";
+    return {day,time,key:day+"T"+time,label:day.split("-").reverse().join("/")+(match[2]?" · "+time:"")+" · Europe/Rome"};
+  }
+  return null;
+}
+function beforePlan(b){return !!planStart&&b.date+"T"+b.from<planStart.key}
+function planBlocks(){return Object.values(index).filter(b=>!beforePlan(b))}
+function initialDay(today){return planStart&&today<planStart.day?planStart.day:today}
+function showPlanStart(){
+  const el=$("dayPlanStart");
+  if(!el)return;
+  el.hidden=!planStart||curDay>planStart.day;
+  el.textContent=el.hidden?"":"Avvio del piano · "+planStart.label;
+}
 async function loadIndex(){
   // A single consistent snapshot replaces the previous five separate requests.
   const values=await sheetGet("PROGRAMMA!A6:L1000"),idx={};if(FILES.on)loadFiles().then(()=>{if(cur)paintSteps()}).catch(()=>{});
@@ -133,9 +154,9 @@ async function loadDay(day){
   const request=++dayRequest;
   if(!dayEvents.length&&!daySignature)$("sessions").innerHTML='<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
   if(request!==dayRequest||day!==curDay)return false;
-  const blocks=Object.values(index).filter(b=>b.date===day);
+  const blocks=planBlocks().filter(b=>b.date===day);
   const next=blocks.map(b=>({id:b.id,mat:b.mat,start:at(day,b.from),end:at(day,b.to),title:b.arg,rinv:b.stato==="Rinviato",flag:""}));
-  next.sort((a,b)=>a.start-b.start);const signature=day+SYNC.fingerprint(next);
+  next.sort((a,b)=>a.start-b.start);const signature=day+(planStart?.key||"")+SYNC.fingerprint(next);
   dayEvents=next;if(signature!==daySignature){daySignature=signature;renderDay();renderStats();renderNext();renderToday();}
   return true;
 }
@@ -147,7 +168,7 @@ async function refreshData(force=false){
   if(Date.now()-lastDataRefresh<(force?2000:25000))return;
   lastDataRefresh=Date.now();
   dataRefreshing=(async()=>{try{
-    const today=todayIso();if(today!==lastDataDay){if(curDay===lastDataDay)curDay=today;lastDataDay=today;}
+    const today=todayIso();if(today!==lastDataDay){if(curDay===lastDataDay)curDay=initialDay(today);lastDataDay=today;}
     $("todayLbl").textContent=dayLabel(today);
     const changed=await loadIndex();await loadDay(curDay);
     if(changed){
@@ -422,19 +443,38 @@ function sessHTML(e,compact){const st=statusOf(e.id),b=index[e.id]||{},now=Date.
   ${compact?"":`<div class="mute small">Registro: ${esc(st.sheet||"—")}${st.sheetMin?" ("+st.sheetMin+" min)":""} · Focus: ${st.focusMin} min confermati${st.focusMin&&st.focusMin!==st.sheetMin?` · <a href="#" data-reg="${e.id}">scrivi nel registro</a>`:""}</div>`}
   ${e.flag?`<div class="flag">${esc(e.flag)}</div>`:""}</div>
   <button class="btn" data-open="${e.id}" ${e.rinv?"disabled":""}>Apri</button></div>`}
-function timeline(el,evs){const S=420,E=1410,span=E-S,p=x=>Math.max(0,Math.min(100,(x-S)/span*100));
+function timeline(el,evs){
+  const S=Math.min(420,...evs.filter(e=>!e.rinv).map(e=>mins(hm(e.start)))),E=1410,span=E-S,p=x=>Math.max(0,Math.min(100,(x-S)/span*100));
+  const axis=el.nextElementSibling;
+  if(axis&&axis.classList.contains("tl-ax")){
+    const ticks=Array.from(axis.children);
+    ticks.forEach((tick,i)=>{
+      const mini=el.id==="tlMini";
+      const minute=[S,600,780,960,1140,mini?1320:E][i];
+      if(minute==null)return;
+      tick.style.insetInlineStart=p(minute)+"%";
+      const label=String(Math.floor(minute/60)).padStart(2,"0")+":"+String(minute%60).padStart(2,"0");
+      const shown=mini&&minute%60===0?label.slice(0,2):label;
+      if(tick.textContent!==shown)tick.textContent=shown;
+    });
+  }
   const now=Date.now(),isToday=curDay===todayIso();
   let h=[[780,840],[1140,1200]].map(([a,b])=>`<span class="meal" style="left:${p(a)}%;width:${p(b)-p(a)}%"></span>`).join("");
   for(const e of evs){if(e.rinv)continue;const a=mins(hm(e.start)),b=mins(hm(e.end));const current=isToday&&now>=e.start&&now<e.end;h+=`<b class="${current?"tl-active":""}" style="left:${p(a)}%;width:${Math.max(.6,p(b)-p(a))}%;background:var(--${e.mat},#888)" title="${hm(e.start)}–${hm(e.end)} ${esc(e.mat)}"></b>`}
   if(isToday){const n=romeMin(now);if(n>=S&&n<=E)h+=`<span class="nowl" style="left:${p(n)}%"></span>`}el.innerHTML=h}
-function renderDay(){const lbl=dayLabel(curDay);$("dLabel").textContent=lbl;$("miniLbl").textContent=curDay===todayIso()?"Oggi":lbl;
+function renderDay(){showPlanStart();const lbl=dayLabel(curDay);$("dLabel").textContent=lbl;$("miniLbl").textContent=curDay===todayIso()?"Oggi":lbl;
   const act=dayEvents.filter(e=>!e.rinv&&e.mat!=="FIS"),pl=act.reduce((t,e)=>t+((index[e.id]||{}).min||0),0),reg=act.reduce((t,e)=>t+Math.max(statusOf(e.id).sheetMin,statusOf(e.id).focusMin),0);
   $("dayKpi").innerHTML=`<div class="kpi"><b>${act.length}</b><span>blocchi attivi</span></div><div class="kpi"><b>${Math.floor(pl/60)}h ${String(pl%60).padStart(2,"0")}</b><span>netti pianificati</span></div><div class="kpi"><b>${reg}</b><span>min registrati</span></div><div class="kpi"><b>${dayEvents.filter(e=>e.rinv).length}</b><span>rinviati</span></div>`;
   const historical=dayEvents.filter(e=>e.rinv&&e.mat!=="FIS");
   $("sessions").innerHTML=(act.length?act.map(e=>sessHTML(e,false)).join(""):'<p class="mute">Nessun blocco attivo in questo giorno.</p>')+(historical.length?`<details class="past-sessions"><summary>${historical.length} blocchi rinviati o da riallineare</summary><div>${historical.map(e=>sessHTML(e,false)).join("")}</div></details>`:"");
+  // I blocchi precedenti restano consultabili con stato e minuti originali.
+  if(planStart&&curDay<=planStart.day){
+    const past=Object.values(index).filter(b=>b.date===curDay&&beforePlan(b)&&b.mat!=="FIS").sort((a,b)=>a.from.localeCompare(b.from));
+    if(past.length)$("sessions").insertAdjacentHTML("beforeend",`<details class="past-sessions"><summary>Storico precedente all’avvio (${past.length})</summary>${past.map(b=>`<p><b>${esc(b.from)}–${esc(b.to)} · ${esc(b.mat)}</b> · ${esc(b.arg)}<br><span class="mute">${esc(b.stato)} · ${b.fatti} min registrati · ${statusOf(b.id).focusMin} min confermati in Focus</span></p>`).join("")}</details>`);
+  }
   $("mini").innerHTML=act.length?act.map(e=>sessHTML(e,true)).join(""):'<p class="mute">Nessun blocco attivo.</p>';
   timeline($("tlDay"),dayEvents.filter(e=>e.mat!=="FIS"));timeline($("tlMini"),dayEvents.filter(e=>e.mat!=="FIS"))}
-function nextBlock(){const now=Date.now(),today=todayIso();return Object.values(index).filter(b=>b.stato!=="Rinviato"&&b.date>=today).map(b=>({b,s:at(b.date,b.from),e:at(b.date,b.to)})).filter(x=>x.e>now).sort((x,y)=>x.s-y.s)[0]}
+function nextBlock(){const now=Date.now(),today=todayIso();return planBlocks().filter(b=>b.stato!=="Rinviato"&&b.date>=today).map(b=>({b,s:at(b.date,b.from),e:at(b.date,b.to)})).filter(x=>x.e>now).sort((x,y)=>x.s-y.s)[0]}
 function renderNext(){const now=Date.now(),today=todayIso(),x=nextBlock(),el=$("nextBody");if(!x){el.innerHTML='<p class="mute">Nessun blocco futuro in PROGRAMMA.</p>';return}const live=now>=x.s;
   const dt=Math.round((x.s-now)/60000),when=live?`in corso fino alle ${hm(x.e)}`:dt<120?`tra ${dt} min`:x.b.date===today?`alle ${x.b.from}`:`${dayLabel(x.b.date,{weekday:"short",day:"numeric",month:"short"})} alle ${x.b.from}`;
   el.innerHTML=`<div class="row"><span class="pill subj" style="background:var(--${x.b.mat})">${esc(x.b.mat)}</span><b class="sp">${esc(when)}</b><span class="mute">${x.b.min} min</span></div><div>${esc(x.b.arg)}</div><div class="row"><button class="btn primary" data-go="${x.b.id}" data-day="${x.b.date}">${live?"Apri e avvia":"Apri"}</button><span class="mute small">${x.b.from}–${x.b.to}</span></div>`}
@@ -522,7 +562,7 @@ async function writeRegister(){const c=regCtx;closeSheet("mReg");if(!c)return;
 /* ---------- FOCUS_LOG per l'audit serale ---------- */
 function logRow(day){const rs=Object.values(runs).filter(r=>r.date===day&&r.status!=="discarded"),conf=rs.filter(r=>r.status==="confirmed"),open=rs.filter(r=>r.status==="active");
   const now=Date.now(),m=r=>Math.round((workSec(r,now)+(r.declaredExtraSec||0))/60);
-  const plannedDay=Object.values(index).filter(b=>b.date===day&&b.stato!=="Rinviato").reduce((t,b)=>t+b.min,0);
+  const plannedDay=planBlocks().filter(b=>b.date===day&&b.stato!=="Rinviato").reduce((t,b)=>t+b.min,0);
   const reasons={};for(const r of rs)for(const i of r.interruptions||[])reasons[i.reason]=(reasons[i.reason]||0)+1;
   const fs=conf.map(r=>r.focusScore).filter(Boolean),errs=Object.values(errors).filter(e=>todayIso(new Date(e.at))===day).length;
   const per=SUBJ.map(s=>conf.filter(r=>r.materia===s).reduce((t,r)=>t+m(r),0));
@@ -553,7 +593,7 @@ function renderStats(){const ids=new Set(dayEvents.filter(e=>!e.rinv).map(e=>e.i
   const ver=conf.filter(r=>r.outcome==="Verificato autonomamente").length;const errs=Object.values(errors).filter(e=>ids.has(e.blockId)).length;
   $("statBody").innerHTML=`<div class="kpis"><div class="kpi"><b>${ver}</b><span>verifiche autonome</span></div><div class="kpi"><b>${errs}</b><span>errori registrati</span></div><div class="kpi"><b>${net}/${pl}</b><span>min netti confermati</span></div><div class="kpi"><b>${ints}</b><span>interruzioni</span></div></div><div class="meter" style="margin-top:10px"><i style="width:${pl?Math.min(100,net/pl*100):0}%"></i></div><p class="mute" style="margin:.5em 0 0">La preparazione si misura con le verifiche, non con i minuti.</p>`}
 function renderWeek(){const m=monday(wkRef),days=[...Array(7)].map((_,i)=>addDays(m,i));$("wkLbl").textContent=`Settimana dal ${dayLabel(m,{day:"numeric",month:"long"})}`;
-  const blocks=Object.values(index).filter(b=>days.includes(b.date)&&b.stato!=="Rinviato");const done=b=>Math.min(b.min,Math.max(b.fatti||0,Math.round(netForBlock(b.id)/60)));
+  const blocks=planBlocks().filter(b=>days.includes(b.date)&&b.stato!=="Rinviato");const done=b=>Math.min(b.min,Math.max(b.fatti||0,Math.round(netForBlock(b.id)/60)));
   const pl=blocks.reduce((t,b)=>t+b.min,0),dn=blocks.reduce((t,b)=>t+done(b),0),ver=blocks.filter(b=>b.stato==="Verificato autonomamente").length;
   $("wkKpi").innerHTML=`<div class="kpi"><b>${Math.round(pl/60)} h</b><span>pianificate</span></div><div class="kpi"><b>${Math.round(dn/60)} h</b><span>registrate</span></div><div class="kpi"><b>${blocks.length}</b><span>blocchi</span></div><div class="kpi"><b>${ver}</b><span>verificati</span></div>`;
   const per=days.map(d=>blocks.filter(b=>b.date===d).reduce((t,b)=>t+b.min,0)),mx=Math.max(720,...per);
@@ -699,7 +739,7 @@ async function decide(row,stato,nota){const r=(plan.rows||[]).find(x=>x.row===ro
 async function sendReq(){const t=$("pReq").value.trim();if(!t){toast("Scrivi prima cosa ti serve");return}if(!mcp){toast("Connettori non disponibili: la richiesta resta nel campo");return}
   try{const col=await archGet("PIANO_PROPOSTE!A3:A400");let row=3;while(col[row-3]&&col[row-3][0])row++;
     const d=new Date(),day=todayIso(),hhmm=hm(d.getTime()).replace(":",""),id="R-"+day.replace(/-/g,"")+"-"+hhmm+"-"+Math.random().toString(36).slice(2,4);
-    const plannedDay=Object.values(index).filter(b=>b.date===day&&b.stato!=="Rinviato").reduce((s,b)=>s+b.min,0);
+    const plannedDay=planBlocks().filter(b=>b.date===day&&b.stato!=="Rinviato").reduce((s,b)=>s+b.min,0);
     const conf=Object.values(runs).filter(r=>r.date===day&&r.status==="confirmed").reduce((s,r)=>s+Math.round(workSec(r,Date.now())/60),0);
     const ctx=`Oggi ${day}: pianificati ${plannedDay} min, confermati in Focus ${conf} min${run&&run.status==="active"?", sessione in corso su "+run.blockId:""}${cur?", blocco aperto "+cur.id:""}.`;
     await archSet(`PIANO_PROPOSTE!A${row}:I${row}`,[[id,d.toISOString(),"Focus "+devName+" "+deviceId,"RICHIESTA",t.slice(0,90),t,"",ctx,"IN_ATTESA"]]);
@@ -737,7 +777,7 @@ $("bPlanOff").onclick=async()=>{if(!mcp){toast("Serve la connessione a Sheets");
 /* ---------- R13h · Oggi ---------- */
 function confMin(id){return Math.round(netForBlock(id)/60)}
 function doneMin(b){return Math.max(b.fatti||0,confMin(b.id))}
-function pickStudyBlock(){const now=Date.now(),today=todayIso();const L=Object.values(index).filter(b=>b.date===today&&b.stato!=="Rinviato").sort((x,y)=>x.from.localeCompare(y.from));
+function pickStudyBlock(){const now=Date.now(),today=todayIso();const L=planBlocks().filter(b=>b.date===today&&b.stato!=="Rinviato").sort((x,y)=>x.from.localeCompare(y.from));
   const cur0=L.find(b=>at(today,b.from)<=now&&now<at(today,b.to));if(cur0)return {b:cur0,why:"in corso"};
   const nx=L.find(b=>at(today,b.from)>now);if(nx&&at(today,nx.from)-now<=30*MIN)return {b:nx,why:"tra poco"};
   const missed=L.filter(b=>at(today,b.to)<=now&&doneMin(b)<b.min*.5&&!Object.values(runs).some(r=>r.blockId===b.id&&r.status==="confirmed"));if(missed.length)return {b:missed[missed.length-1],why:"da recuperare"};
@@ -773,13 +813,16 @@ function renderTodayCover(block, today) {
     todayCoverMarkup = markup;
   }
 }
-function renderToday(){if(!$("todayCard"))return;const now=Date.now(),today=todayIso();const L=Object.values(index).filter(b=>b.date===today&&b.stato!=="Rinviato").sort((x,y)=>x.from.localeCompare(y.from));
+function renderToday(){if(!$("todayCard"))return;const now=Date.now(),today=todayIso();const L=planBlocks().filter(b=>b.date===today&&b.stato!=="Rinviato").sort((x,y)=>x.from.localeCompare(y.from));
   const plannedDay=L.reduce((s,b)=>s+b.min,0),conf=Object.values(runs).filter(r=>r.date===today&&r.status==="confirmed").reduce((s,r)=>s+Math.round(workSec(r,now)/60),0),reg=L.reduce((s,b)=>s+(b.fatti||0),0);
   $("tdDate").textContent=dayLabel(today);$("tdHead").textContent=L.length?`${L.length} blocchi · ${Math.floor(plannedDay/60)} h ${plannedDay%60} min`:"Nessun blocco oggi";
   const hour=Math.floor(romeMin(now)/60);$("dailyGreeting").textContent=hour<12?"Buongiorno. Un passo alla volta.":hour<18?"Un po’ di spazio per concentrarti.":"Una cosa alla volta, anche stasera.";
   $("tdKpi").innerHTML=`<div><b>${plannedDay}′</b><span>previsti</span></div><div><b>${Math.max(conf,reg)}′</b><span>confermati</span></div><div><b>${Math.max(0,plannedDay-Math.max(conf,reg))}′</b><span>rimanenti</span></div>`;
   const pk=pickStudyBlock(),act=run&&run.status==="active";const bs=$("bStudy");
+  const waiting=!act&&planStart&&today<planStart.day;
+  if(waiting)$("tdHead").textContent="Avvio del piano · "+planStart.label;
   bs.textContent=act?`Torna alla sessione · ${(index[run.blockId]||{}).mat||""}`:pk?`Inizia a studiare · ${pk.b.mat} ${pk.b.from}${pk.why==="da recuperare"?" (da recuperare)":""}`:"Nessun blocco da iniziare: apri il Calendario";bs.disabled=!act&&!pk;
+  if(waiting)bs.textContent="Primo blocco · "+planStart.time;
   renderTodayCover(act ? index[run.blockId] || cur : pk?.b || nextBlock()?.b, today);
   $("tdNext").innerHTML=L.map(b=>{const st=at(today,b.from),en=at(today,b.to),d=doneMin(b),c=Object.values(runs).some(r=>r.blockId===b.id&&r.status==="confirmed");
     const tag=c?"✓":en<=now?(d?"parziale":"da recuperare"):st<=now?"in corso":"";return `<div class="sess" data-go="${b.id}" data-day="${today}" style="cursor:pointer"><span class="stripe" style="background:var(--${b.mat},#888)"></span><div><b>${b.from}–${b.to} ${esc(b.mat)}</b> · ${b.min}′ ${tag?`<span class="pill">${tag}</span>`:""}<div class="mute">${esc((b.arg||"").slice(0,90))}</div></div><span></span></div>`}).join("");
@@ -838,27 +881,40 @@ $("bSim").onclick=async()=>{const score=Number($("smScore").value),max=Number($(
 /* ---------- R13h · analisi ---------- */
 const EXAMDAYS=new Set(["2027-01-11","2027-01-13","2027-01-19","2027-02-15"]);
 let planMeta=LS.get("planMeta",{rules:{},exams:null,at:0}),metaBusy=null,lastMetaAttempt=0;
+let planStart=readPlanStart(planMeta.rules);
 function planLimit(key,fallback){const n=Number((planMeta.rules||{})[key]);return Number.isFinite(n)&&n>0&&n<=(key.includes("week")?10080:1440)?n:fallback}
 function applyPlanMeta(){if(Array.isArray(planMeta.exams)){EXAMS=planMeta.exams;EXAMDAYS.clear();for(const [d]of EXAMS)if(d)EXAMDAYS.add(d)}renderPlanRules()}
 async function loadPlanMeta(force=false){
   if(!mcp||navigator.onLine===false)return;if(metaBusy)return metaBusy;if(!force&&Date.now()-lastMetaAttempt<180000)return;lastMetaAttempt=Date.now();
   metaBusy=(async()=>{const results=await Promise.allSettled([sheetGet("SISTEMA!A1:D70"),sheetGet("SCADENZE!A1:Q30")]);let changed=false;
-    if(results[0].status==="fulfilled"){const rows=results[0].value,head=rows.findIndex(r=>r[0]==="CHIAVE"&&r[1]==="VALORE");if(head>=0){const keys=["max_net_day_minutes","max_net_week_minutes","start_iso","cutoff_iso","end_iso","versione_piano","planning_frozen_from","baseline_weight_tab"],rules={};for(const r of rows.slice(head+1))if(keys.includes(r[0]))rules[r[0]]=String(r[1]||"");planMeta.rules=rules;planMeta.rulesAt=Date.now();changed=true}}
+    if(results[0].status==="fulfilled"){const rows=results[0].value,head=rows.findIndex(r=>r[0]==="CHIAVE"&&r[1]==="VALORE");if(head>=0){const keys=["max_net_day_minutes","max_net_week_minutes","start_iso","start_datetime_local","approved_start_datetime_local","cutoff_iso","end_iso","versione_piano","planning_frozen_from","baseline_weight_tab"],rules={};for(const r of rows.slice(head+1))if(keys.includes(r[0]))rules[r[0]]=String(r[1]||"");planMeta.rules=rules;planMeta.rulesAt=Date.now();changed=true}}
     if(results[1].status==="fulfilled"){const rows=results[1].value;if(rows[0]?.[0]==="Materia"&&rows[0]?.[1]==="Prova"){const exams=[];for(const r of rows.slice(1)){if(!SUBJ.includes(r[0]))continue;const date=r[7]==="UFFICIALE"?okDate(r[8]):"";exams.push([date||null,r[0],date?String(r[1]||"Appello"):"Data non pubblicata"])}for(const s of SUBJ)if(!exams.some(e=>e[1]===s))exams.push([null,s,"Data non pubblicata"]);planMeta.exams=exams.sort((a,b)=>(a[0]||"9999").localeCompare(b[0]||"9999"));planMeta.examsAt=Date.now();changed=true}}
-    if(changed){planMeta.at=Date.now();LS.set("planMeta",planMeta);applyPlanMeta();renderToday();renderStats();renderWeek();renderAnalysis()}
+    if(changed){
+      const previous=planStart?.key,today=todayIso(),defaultDay=initialDay(today);
+      planStart=readPlanStart(planMeta.rules);
+      planMeta.at=Date.now();LS.set("planMeta",planMeta);applyPlanMeta();
+      if(previous!==planStart?.key){
+        if(!cur&&run?.status!=="active"&&(curDay===today||curDay===defaultDay))curDay=initialDay(today);
+        if(wkRef===today||wkRef===defaultDay)wkRef=initialDay(today);
+        daySignature="";
+        await loadDay(curDay);
+        renderNext();renderProgress();
+      }
+      renderToday();renderStats();renderWeek();renderAnalysis();
+    }
     renderPlanRules();
   })();try{await metaBusy}finally{metaBusy=null}
 }
 function renderPlanRules(){const el=$("planRules");if(!el)return;const rules=planMeta.rules||{},A=analysisData(),total=Math.max(1,A.total);
-  el.innerHTML=`<div class="rule-chips"><span class="pill">${planLimit("max_net_day_minutes",720)}′ / giorno</span><span class="pill">${planLimit("max_net_week_minutes",4800)}′ / settimana</span>${rules.start_iso?`<span class="pill">Avvio ${esc(rules.start_iso)}</span>`:""}</div><p>${rules.planning_frozen_from?"Ripianificazione automatica sospesa dal "+esc(rules.planning_frozen_from)+". ":""}</p><p class="mute">${planMeta.rulesAt?"Regole lette "+new Date(planMeta.rulesAt).toLocaleString("it-IT",{dateStyle:"short",timeStyle:"short"})+(Date.now()-planMeta.rulesAt>240000?" · copia precedente, aggiornamento da verificare":" · controllo automatico ogni 3 minuti a pagina visibile"):"Regole non ancora lette: limiti predefiniti."}</p><p><b>Quote del piano attuale</b> ${DISPLAY_SUBJ.map(s=>`${s} ${(100*A.per[s].plan/total).toFixed(1)}%`).join(" · ")}</p><p class="mute">Quota = minuti pianificati della materia sul totale; non sostituisce i pesi didattici approvati.</p>`;
+  el.innerHTML=`<div class="rule-chips"><span class="pill">${planLimit("max_net_day_minutes",720)}′ / giorno</span><span class="pill">${planLimit("max_net_week_minutes",4800)}′ / settimana</span>${planStart?`<span class="pill">Avvio ${esc(planStart.label)}</span>`:""}</div><p>${rules.planning_frozen_from?"Ripianificazione automatica sospesa dal "+esc(rules.planning_frozen_from)+". ":""}</p><p class="mute">${planMeta.rulesAt?"Regole lette "+new Date(planMeta.rulesAt).toLocaleString("it-IT",{dateStyle:"short",timeStyle:"short"})+(Date.now()-planMeta.rulesAt>240000?" · copia precedente, aggiornamento da verificare":" · controllo automatico ogni 3 minuti a pagina visibile"):"Regole non ancora lette: limiti predefiniti."}</p><p><b>Quote del piano attuale</b> ${DISPLAY_SUBJ.map(s=>`${s} ${(100*A.per[s].plan/total).toFixed(1)}%`).join(" · ")}</p><p class="mute">Quota = minuti pianificati della materia sul totale; non sostituisce i pesi didattici approvati.</p>`;
 }
-function draftRecovery(){const B=Object.values(index).filter(b=>b.stato!=="Rinviato"&&b.stato!=="Verificato autonomamente"&&at(b.date,b.to)<Date.now()&&b.min>doneMin(b)).sort((a,b)=>(a.date+a.from).localeCompare(b.date+b.from));
+function draftRecovery(){const B=planBlocks().filter(b=>b.stato!=="Rinviato"&&b.stato!=="Verificato autonomamente"&&at(b.date,b.to)<Date.now()&&b.min>doneMin(b)).sort((a,b)=>(a.date+a.from).localeCompare(b.date+b.from));
   if(!B.length){toast("Non risultano minuti arretrati nei blocchi attivi passati");return}const per={};for(const b of B)per[b.mat]=(per[b.mat]||0)+Math.max(0,b.min-doneMin(b));
   const total=Object.values(per).reduce((n,v)=>n+v,0),text=`Richiesta di recupero preparata il ${todayIso()}.\nResiduo misurato dei blocchi attivi passati: ${total} min (${Object.entries(per).map(([s,v])=>`${s} ${v} min`).join("; ")}). Per ciascun blocco: massimo(0, netto PROGRAMMA − massimo(minuti registro, minuti Focus confermati senza sovrapposizioni)).\nBlocchi: ${B.map(b=>`${b.id} ${b.mat} ${Math.max(0,b.min-doneMin(b))} min`).join("; ")}.\nPrepara una proposta con confronto prima/dopo. Conserva verifiche, prerequisiti, pasti, riposo, appelli e pesi M-R13; rispetta ${planLimit("max_net_day_minutes",720)} min/giorno e ${planLimit("max_net_week_minutes",4800)} min/settimana. Non applicare cambiamenti prima della mia approvazione.`;
   const field=$("pReq");field.value=(field.value.trim()?field.value.trim()+"\n\n":"")+text;field.focus({preventScroll:true});field.scrollIntoView({behavior:settings.rm||matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});toast("Bozza pronta: controllala e inviala quando vuoi");
 }
 $("pDraft").onclick=draftRecovery;
-function renderProgress(){if(!$("prMetrics"))return;const calc=PROGRESS.calculate(Object.values(index),ckGet,Object.values(runs)),s=$("prSubject").value,a=s?(calc.subjects[s]||PROGRESS.calculate([]).all):calc.all;
+function renderProgress(){if(!$("prMetrics"))return;const calc=PROGRESS.calculate(planBlocks(),ckGet,Object.values(runs)),s=$("prSubject").value,a=s?(calc.subjects[s]||PROGRESS.calculate([]).all):calc.all;
   window.STUDIOOS_STUDY_UI?.render();
   const names={preparation:"Preparazione",theory:"Teoria",practice:"Pratica",exam:"Esame · prove"},num=n=>Number(n.toFixed(1)).toLocaleString("it-IT");
   $("prMetrics").innerHTML=Object.entries(names).map(([k,label])=>{const m=a[k],pct=m.pct==null?"N/D":num(m.pct)+"%";return `<div class="coverage-metric"><span>${label}</span><strong>${pct}</strong><progress max="100" value="${m.pct||0}" aria-label="${label}${s?" "+s:""}: ${pct}"></progress><small>${m.total?num(m.done)+" / "+num(m.total)+" min ponderati":"Nessuna attività classificata"}</small></div>`}).join("");
@@ -866,7 +922,7 @@ function renderProgress(){if(!$("prMetrics"))return;const calc=PROGRESS.calculat
 }
 $("prSubject").onchange=renderProgress;
 function bar(lbl,col,full,part,max,txt){return `<div class="hbar"><b>${esc(lbl)}</b><div class="tr"><i class="b" style="width:${max?100*full/max:0}%;background:${col}"></i><i style="width:${max?100*part/max:0}%;background:${col}"></i></div><span class="mute">${txt}</span></div>`}
-function analysisData(){const now=Date.now(),today=todayIso(),B=Object.values(index).filter(b=>b.stato!=="Rinviato"&&b.min>0);
+function analysisData(){const now=Date.now(),today=todayIso(),B=planBlocks().filter(b=>b.stato!=="Rinviato"&&b.min>0);
   const per={};for(const s of SUBJ)per[s]={plan:0,done:0,backlog:0,future:0,ver:0,blocks:0,sims:0};
   let backlog=0,future=0,total=0;const dayPlan={},wk={};
   for(const b of B){const p=per[b.mat]||(per[b.mat]={plan:0,done:0,backlog:0,future:0,ver:0,blocks:0,sims:0});const d=doneMin(b),st=at(b.date,b.from),en=at(b.date,b.to);
@@ -932,7 +988,7 @@ function renderAnalysis(){renderProgress();if(!$("anHours"))return;const A=analy
     return `<p><b>${s}</b>: ${t}<br><span class="mute">Scenario con programma completato: ${A.per[s].sims} prove a tempo previste; la stima si basa solo sui punteggi che registri, non sulle ore.</span></p>`}).join("")}
 /* ---------- dati e azioni del registro di apprendimento ---------- */
 window.STUDIOOS_STUDY={
-  snapshot:()=>({blocks:Object.values(index),runs:Object.values(runs),errors:Object.values(errors),state:syncState,career,pending:queue().length,rules:planMeta.rules||{},planAt:(LS.get("index",{})||{}).at||null}),
+  snapshot:()=>({blocks:planBlocks(),runs:Object.values(runs),errors:Object.values(errors),state:syncState,career,pending:queue().length,rules:planMeta.rules||{},planAt:(LS.get("index",{})||{}).at||null}),
   current:()=>({block:cur&&index[cur.id],run}),
   checkpoint:async sample=>{if(!run||run.status!=="active")throw Error("Avvia una sessione per salvare il punto");const x=clone(advance(run,Date.now()));x.learning=x.learning||{schema:"learning/1",samples:[]};const block=index[x.blockId],topic=LEARNING?.units(block||{}).find(u=>u.id===sample.topicId);const at=Date.now();x.learning.samples=(x.learning.samples||[]).concat([{...sample,at,stage:"interval",topicId:topic?.id||null}]).slice(-200);await commit(x,"checkpoint");renderProgress()},
   requestTutor:async text=>{$("pReq").value=text;show("piano");await sendReq()},
@@ -942,7 +998,7 @@ window.STUDIOOS_STUDY={
 };
 /* ---------- boot ---------- */
 const BOOT_HASH=location.hash;
-(async function boot(){applySettings();bindSettings();initFiles();bindFiles();installHelp();applyPlanMeta();curView="";show(location.hash.slice(1)||"focus");
+(async function boot(){applySettings();bindSettings();initFiles();bindFiles();installHelp();curDay=initialDay(todayIso());wkRef=curDay;applyPlanMeta();curView="";show(location.hash.slice(1)||"focus");
   runs=LS.get("cacheRuns",{});errors=LS.get("cacheErr",{});syncState=Object.assign(LS.get("cacheState",{}),syncState);for(const [col,id,obj] of queue()){const target=col==="runs"?runs:col==="errors"?errors:syncState;if(!target[id]||SYNC.compare(col+"/"+id,obj,target[id])>=0)target[id]=obj}const ci=LS.get("index",null);if(ci){index=ci.idx;if(curView==="settimana"){renderWeek();renderAnalysis()}else renderProgress()}
   $("todayLbl").textContent=dayLabel(todayIso());const loc=LS.get("active",null);if(loc&&loc.run&&loc.run.status==="active"&&!SYNC.terminal(runs[loc.run.runId])){const cached=runs[loc.run.runId];run=cached&&SYNC.compare("runs/"+cached.runId,cached,loc.run)>0?cached:loc.run;lastKey=keyOf(advance(run,Date.now()))}
   scheduleFrame();if(Object.keys(index).length)await loadDay(curDay);
@@ -953,8 +1009,8 @@ const BOOT_HASH=location.hash;
   if(db){try{await loadArchive();await flush()}catch(e){chip("cDb","warn","Archivio: solo locale")}
     try{const s=await db.doc("state/live").get();if(s.exists)adopt(s.data(),"init")}catch(e){}subscribeLive()}
   else{chip("cDb","bad","Archivio ✗ (solo locale)");syncUI(false,bc?"Sync tra schede":"Sync assente")}
-  if(mcp){try{await loadIndex()}catch(e){const k=Object.keys(index).length;chip("cSh",k?"warn":"bad",k?"Sheets: copia locale":"Sheets ✗")}}
-  await loadDay(curDay);renderStats();renderWeek();renderRuns();renderAllErr();renderPlan();renderToday();renderProgress();renderPlanRules();dataReady=true;lastDataRefresh=Date.now();if(mcp){loadPlan();loadPlanMeta();loadCareer()}if(typeof loadCloudAppelli==="function")loadCloudAppelli();
+  if(mcp){try{await Promise.all([loadIndex(),loadPlanMeta(true)])}catch(e){const k=Object.keys(index).length;chip("cSh",k?"warn":"bad",k?"Sheets: copia locale":"Sheets ✗")}}
+  await loadDay(curDay);renderStats();renderWeek();renderRuns();renderAllErr();renderPlan();renderToday();renderProgress();renderPlanRules();dataReady=true;lastDataRefresh=Date.now();if(mcp){loadPlan();loadCareer()}if(typeof loadCloudAppelli==="function")loadCloudAppelli();
   try{const h=BOOT_HASH.match(/b=(R20-\d{4})/);if(h&&index[h[1]]){openSession(h[1],index[h[1]].date)}}catch(e){}
   if(run&&run.status==="active"){const b=index[run.blockId];openSession(run.blockId,b&&b.date,true);acquireWakeIf();checkGap()}
   setTimeout(()=>logNow(addDays(todayIso(),-1)),8000)})();

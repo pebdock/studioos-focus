@@ -4,8 +4,9 @@
 (function(root){
   "use strict";
   const doc=root.document;if(!doc)return;
-  const VERSION="2.8.7",KEY="sfocus_release_seen";
+  const VERSION="2.8.13",KEY="sfocus_release_seen";
   const NOTES=[
+    ["Avvio del piano (2.8.13)","Giorno si apre sulla prima data operativa. I blocchi precedenti restano nello storico e non vengono proposti come attività da recuperare. La barra oraria include anche gli inizi prima delle 07:00."],
     ["Viaggi (2.8.7)","Dal 12/12 al 31/12 il piano chiede almeno 7 ore di riposo fra una giornata e l’altra invece di 7 h 30 (D-091): il controllo dei viaggi non segnala quelle notti. Dal 01/01 si torna a 7 h 30."],
     ["Viaggi (2.8.6)","Venerdì 18/12 e venerdì 08/01 si studia fino alle 23:00 (teoria per l’orale di MDP): il controllo dei viaggi non segnala i blocchi serali di quei due giorni. Le eccezioni valgono solo per l’11/12, il 18/12 e l’08/01."],
     ["Viaggi (2.8.5)","Venerdì 11/12 si studia fino alle 23:00: il controllo dei viaggi non segnala più i blocchi serali di quel giorno. L’eccezione vale solo per l’11/12."],
