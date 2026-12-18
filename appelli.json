@@ -1,8 +1,8 @@
 {
  "v": 1,
  "source": "Pagine pubbliche UniBo · GitHub Actions ogni 3 ore",
- "checkedAt": "2026-12-17T17:56:49.809Z",
- "changedAt": "2026-12-11T10:56:08.949Z",
+ "checkedAt": "2026-12-18T05:31:43.318Z",
+ "changedAt": "2026-12-18T05:31:43.318Z",
  "status": "ok",
  "error": null,
  "items": [
@@ -444,6 +444,20 @@
   }
  ],
  "eventi": [
+  {
+   "id": "aperta:77776|2027-01-25|09:00|scritto",
+   "kind": "iscrizioni_aperte",
+   "subject": "MDP",
+   "code": "77776",
+   "date": "2027-01-25",
+   "time": "09:00",
+   "type": "Scritto",
+   "from": "2026-12-18",
+   "to": "2027-01-23",
+   "at": "2026-12-18T05:31:43.318Z",
+   "msg": "MDP: iscrizioni aperte per il 25/01/2027 (fino al 23/01/2027)",
+   "silent": false
+  },
   {
    "id": "aperta:70219|2027-01-15|09:00|pratico",
    "kind": "iscrizioni_aperte",
