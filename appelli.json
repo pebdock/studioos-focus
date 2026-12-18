@@ -1,8 +1,8 @@
 {
  "v": 1,
  "source": "Pagine pubbliche UniBo · GitHub Actions ogni 3 ore",
- "checkedAt": "2026-12-18T05:31:43.318Z",
- "changedAt": "2026-12-18T05:31:43.318Z",
+ "checkedAt": "2026-12-18T12:55:32.725Z",
+ "changedAt": "2026-12-18T12:55:32.725Z",
  "status": "ok",
  "error": null,
  "items": [
@@ -103,7 +103,7 @@
   {
    "code": "70219",
    "name": "PROGRAMMAZIONE AD OGGETTI",
-   "teacher": "VIROLI MIRKO",
+   "teacher": "",
    "date": "2027-01-15",
    "time": "09:00",
    "type": "Pratico",
@@ -115,7 +115,6 @@
    "subject": "OOP",
    "key": "70219|2027-01-15|09:00|pratico",
    "sources": [
-    "https://corsi.unibo.it/laurea/IngegneriaScienzeInformatiche/appelli",
     "https://www.unibo.it/sitoweb/mirko.viroli/didattica?tab=appelli"
    ]
   },
@@ -198,7 +197,7 @@
   {
    "code": "70219",
    "name": "PROGRAMMAZIONE AD OGGETTI",
-   "teacher": "VIROLI MIRKO",
+   "teacher": "",
    "date": "2027-01-28",
    "time": "09:00",
    "type": "Pratico",
@@ -210,7 +209,6 @@
    "subject": "OOP",
    "key": "70219|2027-01-28|09:00|pratico",
    "sources": [
-    "https://corsi.unibo.it/laurea/IngegneriaScienzeInformatiche/appelli",
     "https://www.unibo.it/sitoweb/mirko.viroli/didattica?tab=appelli"
    ]
   },
@@ -369,7 +367,7 @@
   {
    "code": "70219",
    "name": "PROGRAMMAZIONE AD OGGETTI",
-   "teacher": "VIROLI MIRKO",
+   "teacher": "",
    "date": "2027-02-12",
    "time": "09:00",
    "type": "Pratico",
@@ -381,7 +379,6 @@
    "subject": "OOP",
    "key": "70219|2027-02-12|09:00|pratico",
    "sources": [
-    "https://corsi.unibo.it/laurea/IngegneriaScienzeInformatiche/appelli",
     "https://www.unibo.it/sitoweb/mirko.viroli/didattica?tab=appelli"
    ]
   },
