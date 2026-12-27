@@ -412,6 +412,9 @@ async function informationParity(browser,origin){
   const missing=before.filter(text=>!acceptedText(text)&&!((text===oldSix||text===intendedFive)&&normalized.includes(intendedFour)&&!normalized.includes(intendedFive))&&!(text.startsWith('5 esami in preparazione')&&normalized.includes(retiSummer)));
   if(functionalContract){
    extraCheck(normalized.includes("Appelli: piano sincronizzato")&&normalized.includes("Turno e iscrizione: verifica AlmaEsami.")&&classDateClarifications.slice(1).every(([,text])=>normalized.includes(text)),"Current plan exam warning and OOP turn/enrollment verification retained");
+   // Analysis is derived lazily when the Week panel opens; verify rendered data, not an empty hidden placeholder.
+   await page.locator("#t-settimana").click();
+   await page.waitForFunction(()=>document.getElementById("anFeas")?.textContent.includes("capacità teorica"));
    const flags=await page.evaluate(()=>({travel:document.getElementById("travelPanel")?.textContent||"",writes:document.querySelectorAll('#travelPanel [data-ta="apply"],#travelPanel [data-ta="restore"]').length,cachedExamCount:typeof EXAMS==="undefined"?-1:EXAMS.length,feas:document.getElementById("anFeas")?.textContent||""}));
    extraCheck(flags.travel.includes("Viaggi: revisione necessaria")&&flags.travel.includes("Nessuna scrittura o ripristino automatico")&&flags.writes===0,"Old travel engine fail-closed with explicit warning, no write controls");
    extraCheck(flags.cachedExamCount===0&&normalized.includes("date non verificate: sincronizza SCADENZE"),"No stale assumed exam dates when synthetic account has no fresh official data");
