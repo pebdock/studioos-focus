@@ -400,7 +400,7 @@ async function informationParity(browser,origin){
    ["Il tutor risponde con proposte da approvare qui sopra. Inviare una richiesta non cambia il piano.","La richiesta non modifica il piano."],
    ["720′ / giorno","835′ / giorno"],["4800′ / settimana","5765′ / settimana"],
    ["720/giorno e 4800/settimana","835/giorno e 5765/settimana"],
-   ["4800 min","5765 min"],["4.800 min/settimana","5.765 min/settimana"],["date predefinite da verificare","date non verificate: sincronizza SCADENZE"],
+   ["4800 min","5765 min"],["4.800 min/settimana","5.765 min/settimana"],["date predefinite da verificare","date non verificate: sincronizza SCADENZE"],["Regole non ancora lette: limiti predefiniti.","Regole non ancora lette: valori indicativi, nessuna ripianificazione autorizzata."],
    ["Focus 2.8.13","Focus 2.9.0"],["aperti solo nei pasti 12–13 e 19–20.","aperti solo nei pasti pianificati 12–12:45 e 19–19:45."]
   ];
   const acceptedText=text=>{
