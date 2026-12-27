@@ -157,6 +157,21 @@
       <div id="mini" class="small"></div></article>
     <article class="card" id="stats"><h3>Bilancio del giorno</h3><div id="statBody" class="small">—</div></article>
   </div>
+<article class="card" id="focusEsiti">
+<h2>Esiti delle attività</h2><p class="mute" id="esiti-title">Seleziona un blocco.</p>
+<p class="mute small">Un esito esplicito per attività. I dettagli sono facoltativi e i minuti non vengono inferiti dal timer. Le correzioni mantengono lo storico.</p>
+<button type="button" class="btn" id="esiti-refresh">Verifica sincronizzazione</button>
+<p class="mute" role="status" id="esiti-status"></p><div id="esiti-units"></div>
+</article>
+<article class="card" id="studySuite">
+<h2>Studio integrativo facoltativo</h2>
+<p class="mute">Importa i file privati. Gli esercizi restano sul dispositivo: non sostituiscono studio, pasti, riposo o sonno.</p>
+<label>Bank JSON <input id="suite-bank" type="file" accept=".json,application/json"></label>
+<label>Mappa attività del piano verificata <input id="suite-map" type="file" accept=".json,application/json"></label>
+<label><input id="suite-auto" type="checkbox"> Proponi automaticamente solo con margine verificato</label>
+<div class="row"><button id="suite-start" class="btn" disabled>Proponi esercizio</button><button id="suite-export" class="btn">Esporta log locale</button></div>
+<p id="suite-status" class="mute" role="status"></p><div id="suite-question"></div>
+</article>
 </section>
 
 <!-- ================= GIORNO ================= -->
@@ -359,6 +374,7 @@
 
 <script src="sync.js"></script>
 <script src="picker-config.js"></script>
+<script src="focus-esiti-core.js"></script>
 <script src="adapter.js"></script>
 <script src="progress.js"></script>
 <script src="career.js"></script>
@@ -404,5 +420,9 @@
 <script src="travel.js"></script>
 <script src="travel-ui.js"></script>
 <script src="concentrazione.js"></script>
+<script src="study-suite-grade.js"></script>
+<script src="study-suite-policy.js"></script>
+<script src="study-suite.js"></script>
+<script src="focus-esiti.js"></script>
 </body>
 </html>

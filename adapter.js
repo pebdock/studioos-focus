@@ -92,14 +92,15 @@
     opt = opt || {};
     for (var attempt = 0; ; attempt++) {
       var t = token();
+      if(opt.authToken&&t!==opt.authToken)throw new Error("Sessione Google cambiata");
       if (!t) { renderPanel(); throw new Error("Accesso a Google necessario"); }
       var headers = { "Authorization": "Bearer " + t };
       if (opt.body) headers["Content-Type"] = "application/json";
       var r;
       try { r = await fetch(url, { signal: typeof AbortSignal!=="undefined"&&AbortSignal.timeout?AbortSignal.timeout(20000):undefined, method: opt.method || "GET", headers: headers, body: opt.body, cache: "no-store", referrerPolicy: "no-referrer" }); }
-      catch (e) { if (attempt < 1) { await sleep(800); continue; } throw new Error("Rete non raggiungibile"); }
+      catch (e) { if (!opt.noRetry && attempt < 1) { await sleep(800); continue; } throw new Error("Rete non raggiungibile"); }
       if (r.status === 401) { ls.del("tok"); setErr("Accesso scaduto: tocca «Collega Google»."); throw new Error("Accesso a Google scaduto"); }
-      if ((r.status === 429 || r.status >= 500) && attempt < 2) { await sleep(700 * Math.pow(2, attempt)); continue; }
+      if (!opt.noRetry && (r.status === 429 || r.status >= 500) && attempt < 2) { await sleep(700 * Math.pow(2, attempt)); continue; }
       if (!r.ok) {
         var m = ""; try { m = (await r.json()).error.message || ""; } catch (e) {}
         if (r.status === 403 || r.status === 404) ls.set("lastApiErr", r.status + " " + m.slice(0, 160));
@@ -142,9 +143,75 @@
     throw new Error("Scrittura fuori dal contratto dati di Focus: " + range);
   }
 
+  /* FOCUS_ESITI is an explicit append-only manual feedback ledger. Other writer rules unchanged. */
+  var esitiChain=Promise.resolve();
+  function esitiAccount(id,session,forWrite){
+    var current=ls.get("cfg2",null),t=token();
+    if(!id||id!==CFG.sheet||fileKey(id)!=="sheet"||!current||current.sheet!==CFG.sheet||current.arch!==CFG.arch||!t)throw new Error("Foglio o sessione esiti non autorizzato");
+    if(!window.STUDIOOS_ESITI)throw new Error("Contratto esiti non disponibile");
+    var now={sheet:current.sheet,arch:current.arch,readOnly:current.readOnly!==false,authToken:t};
+    if(session&&(session.sheet!==now.sheet||session.arch!==now.arch||session.readOnly!==now.readOnly||session.authToken!==now.authToken))throw new Error("Sessione esiti cambiata");
+    if(forWrite&&(now.readOnly||CFG.readOnly))throw new Error("Registrazione esiti in sola lettura");
+    return now;
+  }
+  async function esitiTable(id,session){
+    esitiAccount(id,session);var E=window.STUDIOOS_ESITI,url=SH+enc(id)+"/values/"+enc("FOCUS_ESITI!A1:M"+(E.cap+2))+"?valueRenderOption=UNFORMATTED_VALUE";
+    var a=await g(url,{authToken:session.authToken});esitiAccount(id,session);return E.validateTable(a.values||[]);
+  }
+  async function esitiLiveSource(id,row,session){
+    esitiAccount(id,session);
+    var E=window.STUDIOOS_ESITI, P=window.STUDIOOS_PROGRESS;
+    if(!P?.planKey)throw new Error("Contratto piano non disponibile");
+    var [systems,program]=await Promise.all([
+      g(SH+enc(id)+"/values/"+enc("SISTEMA!A1:D70")+"?valueRenderOption=UNFORMATTED_VALUE",{authToken:session.authToken}),
+      g(SH+enc(id)+"/values/"+enc("PROGRAMMA!A6:L1000")+"?valueRenderOption=FORMATTED_VALUE",{authToken:session.authToken})
+    ]);
+    esitiAccount(id,session);var sys=(systems.values||[]),head=sys.findIndex(x=>x[0]==="CHIAVE"&&x[1]==="VALORE");
+    if(head<0)throw new Error("Regole piano non verificabili");
+    var revisions=sys.slice(head+1).filter(x=>x[0]==="versione_piano");if(revisions.length!==1||String(revisions[0][1]||"")!==row[2])throw new Error("Revisione del piano cambiata");
+    var hit=(program.values||[]).filter(v=>v[11]===row[6]);if(hit.length!==1)throw new Error("Blocco non univoco");
+    var v=hit[0],b={id:v[11],date:v[0],from:v[1],to:v[2],mat:v[3],arg:v[4]||"",cons:v[5]||"",min:+v[6],stato:v[9]||""};
+    var origins=E.validOrigins(b);if(!origins||b.stato==="Rinviato"||b.date!==row[4]||b.mat!==row[7]||!origins.some(x=>x.id===row[5]))throw new Error("Origine non verificabile");
+    var scheduled=Date.parse(toRfc(b.date+"T"+b.from+":00","Europe/Rome"));
+    if(!Number.isFinite(scheduled)||Date.parse(row[1])<scheduled||scheduled>Date.now())throw new Error("Attività futura non registrabile");
+    var allCount=0;for(var item of (program.values||[])){for(var marker of String(item[5]||"").matchAll(/(?:^|\n)\s*\d+\.\s+\d+\s+min netti\s+—\s+origine intervallo\s+(\d+),/g)){if(Number(marker[1])===row[5])allCount++}}
+    if(allCount!==1)throw new Error("Origine non univoca nel piano");
+    var key=await E.sha256(E.keyPayload(b,P.planKey(b)));esitiAccount(id,session);if(key!==row[3])throw new Error("Contenuto del blocco cambiato");
+  }
+  async function esitiBlockRead(id,probes){
+    var session=esitiAccount(id),E=window.STUDIOOS_ESITI;if(!Array.isArray(probes)||!probes.length||probes.length>100)throw new Error("Richiesta esiti non valida");
+    var rows=probes.map(E.validate),first=rows[0];if(rows.some(r=>r[2]!==first[2]||r[3]!==first[3]||r[4]!==first[4]||r[6]!==first[6]||r[7]!==first[7])||new Set(rows.map(r=>r[5])).size!==rows.length)throw new Error("Ambito esiti non valido");
+    var t=await esitiTable(id,session);esitiAccount(id,session);return {events:rows.map(r=>{var l=E.latest(t,r);return {activity_id:r[5],status:l.status,row:l.row}})};
+  }
+  async function esitiOperation(id,row,lookupOnly){
+    var session=esitiAccount(id),E=window.STUDIOOS_ESITI;row=E.validate(row);
+    var table=await esitiTable(id,session),state=E.admission(table,row);
+    if(state==="confirmed"||state==="confirmed_conflict")return {status:state==="confirmed"?"CONFIRMED":"CONFIRMED_CHAIN_CONFLICT",event_id:row[0],duplicate_exact:table.duplicateIds.has(row[0])};
+    if(state==="conflict")return {status:"HOLD_CONFLICT",event_id:row[0]};
+    if(lookupOnly)return {status:"ABSENT_NO_WRITE",event_id:row[0]};
+    if(CFG.readOnly||session.readOnly)return {status:"LOCAL_ONLY",event_id:row[0]};
+    await esitiLiveSource(id,row,session); // Fresh authoritative revision+specific activity, never infer from cached text.
+    // Read again immediately before append; separate devices can still race, exposed by chain validation.
+    table=await esitiTable(id,session);state=E.admission(table,row);
+    if(state!=="append")return {status:state==="confirmed"?"CONFIRMED":state==="confirmed_conflict"?"CONFIRMED_CHAIN_CONFLICT":"HOLD_CONFLICT",event_id:row[0]};
+    esitiAccount(id,session,true);
+    try{
+      await g(SH+enc(id)+"/values/"+enc("FOCUS_ESITI!A:M")+":append?valueInputOption=RAW&insertDataOption=INSERT_ROWS",
+        {method:"POST",noRetry:true,authToken:session.authToken,body:JSON.stringify({majorDimension:"ROWS",values:[row]})});
+    }catch(error){
+      try{table=await esitiTable(id,session);state=E.admission(table,row);if(state==="confirmed"||state==="confirmed_conflict")return {status:state==="confirmed"?"CONFIRMED":"CONFIRMED_CHAIN_CONFLICT",event_id:row[0],duplicate_exact:table.duplicateIds.has(row[0])};if(state==="conflict")return {status:"HOLD_CONFLICT",event_id:row[0]}}catch(e){}
+      return {status:"HOLD_UNCERTAIN_POST",event_id:row[0]};
+    }
+    try{table=await esitiTable(id,session);state=E.admission(table,row);if(state==="confirmed"||state==="confirmed_conflict")return {status:state==="confirmed"?"CONFIRMED":"CONFIRMED_CHAIN_CONFLICT",event_id:row[0],duplicate_exact:table.duplicateIds.has(row[0])};if(state==="conflict")return {status:"HOLD_CONFLICT",event_id:row[0]}}catch(e){}
+    return {status:"HOLD_UNCERTAIN_POST",event_id:row[0]};
+  }
   var mcp = {
     callTool: async function (server, tool, input) {
       input = input || {};
+      if (server === "Google Sheets" && tool === "read_focus_esiti_block")return esitiBlockRead(input.spreadsheetId,input.probes);
+      if (server === "Google Sheets" && (tool === "append_focus_esito" || tool === "lookup_focus_esito")) {
+        var task=esitiChain.then(()=>esitiOperation(input.spreadsheetId,input.row,tool==="lookup_focus_esito")).catch(()=>({status:"HOLD_PREWRITE",event_id:input.row?.[0]||null}));esitiChain=task.catch(()=>{});return task;
+      }
       if (server === "Google Sheets" && tool === "get_values") {
         if (!fileKey(input.spreadsheetId)) throw new Error("Foglio non autorizzato");
         var r = await g(SH + enc(input.spreadsheetId) + "/values/" + enc(input.range) + "?valueRenderOption=FORMATTED_VALUE");

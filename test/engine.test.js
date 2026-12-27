@@ -1,4 +1,4 @@
-/* Test del motore del timer (sezione ENGINE di app.js): pasti 12–13 e 19–20, pause, ripresa, +10′. node test/engine.test.js */
+/* Test del motore del timer (sezione ENGINE di app.js): pasti 12–12:45 e 19–19:45, pause, ripresa, +10′. node test/engine.test.js */
 "use strict";
 const fs = require("fs"), path = require("path"), vm = require("vm"), assert = require("assert");
 const src = fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8");
@@ -23,8 +23,14 @@ x = E.startCycle(run(at("09:00")), at("09:00")); E.actPause(x, at("09:10")); ass
 E.actResume(x, at("09:20")); assert.strictEqual(x.phase, "work"); assert.strictEqual(x.phaseEnd - at("09:20"), 40 * MIN, "residuo dopo la ripresa");
 assert.strictEqual(Math.round(E.workSec(x, at("09:30")) / 60), 20);
 // 6. +10′ una sola volta per ciclo
-const e0 = x.phaseEnd; E.actExtend(x, at("09:25")); E.actExtend(x, at("09:26")); assert.strictEqual(x.phaseEnd - e0, 10 * MIN);
+const e0 = x.phaseEnd; E.actExtend(x, at("09:24")); assert.strictEqual(x.phaseEnd,e0); x.hardEnd=e0+9*MIN; E.actExtend(x, at("09:24")); assert.strictEqual(x.phaseEnd,e0); x.hardEnd=e0+10*MIN; E.actExtend(x, at("09:25")); E.actExtend(x, at("09:26")); assert.strictEqual(x.phaseEnd - e0, 10 * MIN);
 // 7. fine ciclo → pausa → nuovo ciclo automatico
 x = E.startCycle(run(at("09:00")), at("09:00")); const y = E.advance(x, at("09:51"));
 assert.ok(y.phase === "break" || y.phase === "work", "dopo il ciclo: " + y.phase); assert.strictEqual(x.phase, "work", "advance non deve modificare la sessione originale");
-console.log("ok   motore timer (pasti 12–13 e 19–20, pausa/ripresa, +10′ una volta, advance puro)");
+// Strict planned end even manual mode; no resume after end.
+let capped=run(at("09:00")); capped.hardEnd=at("09:04"); capped=E.startCycle(capped,at("09:00"));
+assert.strictEqual(capped.phaseEnd,at("09:04")); capped.cfg.auto=false;
+let ended=E.advance(capped,at("09:10"));assert.strictEqual(ended.phase,"await");assert.strictEqual(ended.awaitWhy,"end");
+E.actResume(ended,at("09:11"));assert.strictEqual(ended.phase,"await");
+let meal=E.startCycle(run(at("12:20")),at("12:20"));assert.strictEqual(meal.phase,"await");assert.strictEqual(meal.awaitWhy,"meal");
+console.log("ok   motore timer (pasti 12–12:45 e 19–19:45, pausa/ripresa, +10′ una volta, advance puro)");

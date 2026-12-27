@@ -4,7 +4,7 @@ const ARCH_ID=(window.STUDIOOS_CFG||{}).arch||"";
 const SUBJ=["MDP","BD","MN","FIS","OOP","RETI"];
 /* Presentation scope only; historical/source records retain the six-subject schema. */
 const OFF_SESSION=["FIS","RETI"],DISPLAY_SUBJ=SUBJ.filter(s=>!OFF_SESSION.includes(s));  /* D-080: RETI passa alla sessione estiva 2027 e, come FIS, resta fuori dalla sessione invernale */
-let EXAMS=[["2027-01-11","MDP","Scritto"],["2027-01-13","MDP","Orale"],["2027-01-19","BD","Scritto"],["2027-02-15","MN","Scritto"],[null,"OOP","Data non pubblicata"],[null,"FIS","Data non pubblicata"],[null,"RETI","Data non pubblicata"]];
+let EXAMS=[]; /* Only current account-local SCADENZE establishes dates. */
 const VIEWS=["focus","giorno","piano","registro","settimana","impostazioni"];
 const MIN=60000;
 /*ENGINE*/
@@ -15,9 +15,11 @@ function romeMin(ms){const s=new Intl.DateTimeFormat("it-IT",{timeZone:"Europe/R
 function closeSegAt(x,t){const s=x.segments[x.segments.length-1];if(s&&!s[1])s[1]=Math.max(s[0],t)}
 /* Pausa intelligente [Stima, regole euristiche dichiarate]:
    1 scaletta del blocco (pause pianificate, spostate del ritardo d'avvio); 2 stanchezza del giorno (oltre 300/450 min cicli più brevi);
-   3 interruzioni (≥2 → cicli da 35'); 4 pausa ≈ 1/5 del ciclo (5–15'), lunga ogni 3 cicli, +5' oltre 6 h; 5 niente pause a cavallo dei pasti (pranzo 12–13, cena 19–20);
+   3 interruzioni (≥2 → cicli da 35'); 4 pausa ≈ 1/5 del ciclo (5–15'), lunga ogni 3 cicli, +5' oltre 6 h; 5 niente pause a cavallo dei pasti (pranzo 12–12:45, cena 19–19:45);
    6 pause entro il margine del blocco (durata del blocco − netto rimanente); 7 nessuna pausa se il blocco o il netto finiscono entro il ciclo. */
 function planCycle(r,t){const c=r.cfg||{},net=workSec(r,t)/60,remain=Math.max(0,(r.plannedMin||0)-net);
+  if(r.hardEnd&&t>=r.hardEnd)return {W:0,B:0,why:"Fine del blocco",end:true};
+  const local=romeMin(t);if((local>=720&&local<765)||(local>=1140&&local<1185))return {W:0,B:0,why:"Ora del pasto",meal:true};
   if(r.plannedMin&&remain<0.5)return {W:0,B:0,why:"Netto pianificato raggiunto"};
   const inBlock=r.hardEnd&&t<r.hardEnd,slack=inBlock?(r.hardEnd-t)/MIN-remain:Infinity,cont=Math.max(0,(t-(r.lastRest||r.startedAt||t))/MIN);
   let W=c.work||50,B=c.brk||10,why="Durata impostata",note="",last=false;
@@ -31,32 +33,33 @@ function planCycle(r,t){const c=r.cfg||{},net=workSec(r,t)/60,remain=Math.max(0,
   if(r.plannedMin&&remain<=W+10){W=Math.max(1,Math.ceil(remain));B=0;why="Ultimo ciclo: completa il netto pianificato";note="";last=true}
   if(!last&&B>0&&slack<B){const nb=Math.floor(slack);B=nb>=3?nb:0;note=B?` · pausa ridotta a ${B}′ per restare nel blocco`:""}
   if(!last&&c.smart&&B<5&&cont+W>=50){B=5;note=" · 5′ minime di pausa dopo 50′ di fila: il netto può sforare il blocco"}
-  if(c.smart){const lm=romeMin(t);for(const m of [720,1140])if(lm<m&&lm+W>m-3){const w2=Math.max(5,m-lm);if(last&&remain>w2+1)note=` · mancheranno ${Math.round(remain-w2)}′ di netto, da riprendere dopo il pasto`;W=w2;B=0;why="Il ciclo finisce all'ora del pasto"}}
-  if(inBlock&&t+W*MIN>r.hardEnd){const w2=Math.max(5,Math.round((r.hardEnd-t)/MIN));note=remain>w2+1?` · mancheranno ${Math.round(remain-w2)}′ di netto`:"";W=w2;B=0;why="Ultimo ciclo prima della fine del blocco"}
+  if(c.smart){const lm=romeMin(t);for(const m of [720,1140])if(lm<m&&lm+W>m-3){const w2=Math.max(0,m-lm);if(last&&remain>w2+1)note=` · mancheranno ${Math.round(remain-w2)}′ di netto, da riprendere dopo il pasto`;W=w2;B=0;why="Il ciclo finisce all'ora del pasto"}}
+  if(inBlock&&t+W*MIN>r.hardEnd){const w2=Math.max(0,Math.floor((r.hardEnd-t)/MIN));note=remain>w2+1?` · mancheranno ${Math.round(remain-w2)}′ di netto`:"";W=w2;B=0;why="Ultimo ciclo prima della fine del blocco"}
   if(!inBlock&&r.hardEnd)note+=" · oltre la fine del blocco";
   return {W:Math.round(W),B:Math.round(B),why:why+note}}
 function startCycle(x,t){const p=planCycle(x,t);x.lastPlan=p;
-  if(p.W<=0){x.phase="await";x.phaseStart=t;x.phaseEnd=null;x.awaitWhy="target";return x}
+  if(p.W<=0){x.phase="await";x.phaseStart=t;x.phaseEnd=null;x.awaitWhy=p.end?"end":p.meal?"meal":"target";return x}
   x.segments=(x.segments||[]).concat([[t,null]]);x.phase="work";x.phaseStart=t;x.phaseEnd=t+p.W*MIN;x.curBrk=p.B;x.ext=false;x.remain=null;return x}
 /* Stato derivato e deterministico: ogni dispositivo calcola le stesse transizioni dagli stessi dati. */
 function advance(r,now){let x=r,ch=false;
   for(let k=0;k<60&&x&&x.status==="active";k++){
-    if(x.phase==="work"&&x.cfg.auto&&x.phaseEnd&&now>=x.phaseEnd){x=ch?x:clone(x);ch=true;const t=x.phaseEnd;closeSegAt(x,t);x.cycle=(x.cycle||0)+1;
-      const B=x.curBrk||0,lm=romeMin(t),meal=(lm>=720&&lm<780)||(lm>=1140&&lm<1200);
-      if(B>0){x.phase="break";x.phaseStart=t;x.phaseEnd=t+B*MIN;x.breaksDone=(x.breaksDone||0)+1}
+    if(x.phase==="work"&&x.cfg.auto&&x.phaseEnd&&now>=x.phaseEnd&&(!x.hardEnd||x.phaseEnd<=x.hardEnd)){x=ch?x:clone(x);ch=true;const t=x.phaseEnd;closeSegAt(x,t);x.cycle=(x.cycle||0)+1;
+      const B=x.curBrk||0,lm=romeMin(t),meal=(lm>=720&&lm<765)||(lm>=1140&&lm<1185);
+      if(x.hardEnd&&t>=x.hardEnd){x.phase="await";x.phaseStart=t;x.phaseEnd=null;x.awaitWhy="end"}
+      else if(B>0){x.phase="break";x.phaseStart=t;x.phaseEnd=t+B*MIN;x.breaksDone=(x.breaksDone||0)+1}
       else if(x.plannedMin&&workSec(x,t)/60>=x.plannedMin-0.5){x.phase="await";x.phaseStart=t;x.phaseEnd=null;x.awaitWhy="target"}
       else if(meal){x.phase="await";x.phaseStart=t;x.phaseEnd=null;x.awaitWhy="meal"}
       else if(x.hardEnd&&t>=x.hardEnd-60000&&x.phaseStart<x.hardEnd){x.phase="await";x.phaseStart=t;x.phaseEnd=null;x.awaitWhy="end"}
       else startCycle(x,t);continue}
     if(x.phase==="break"&&now>=x.phaseEnd){x=ch?x:clone(x);ch=true;const t=x.phaseEnd;x.lastRest=t;if(x.cfg.resume)startCycle(x,t);else{x.phase="await";x.phaseStart=t;x.phaseEnd=null;x.awaitWhy="break"}continue}
-    if(x.phase==="work"&&x.hardEnd&&x.phaseStart<x.hardEnd+30*MIN&&now>=x.hardEnd+30*MIN){x=ch?x:clone(x);ch=true;closeSegAt(x,x.hardEnd+30*MIN);x.phase="paused";x.phaseStart=x.hardEnd+30*MIN;x.remain=0;x.autoStop=true;continue}
+    if(x.phase==="work"&&x.hardEnd&&now>=x.hardEnd){x=ch?x:clone(x);ch=true;closeSegAt(x,x.hardEnd);x.phase="await";x.phaseStart=x.hardEnd;x.phaseEnd=null;x.awaitWhy="end";x.remain=0;x.autoStop=true;continue}
     break}
   return x}
 function actPause(x,t){if(x.phase!=="work")return x;closeSegAt(x,t);x.remain=x.phaseEnd?Math.max(0,x.phaseEnd-t):null;x.phase="paused";x.phaseStart=t;x.pauses=(x.pauses||0)+1;return x}
-function actResume(x,t){if((x.phase==="paused"&&t-x.phaseStart>=5*MIN)||x.phase==="await"||x.phase==="break")x.lastRest=t;if(x.phase==="paused"&&x.remain&&x.remain>60000){x.segments=x.segments.concat([[t,null]]);x.phase="work";x.phaseStart=t;x.phaseEnd=t+x.remain;x.remain=null;return x}
+function actResume(x,t){const lm=romeMin(t);if((lm>=720&&lm<765)||(lm>=1140&&lm<1185)){x.phase="await";x.phaseStart=t;x.phaseEnd=null;x.awaitWhy="meal";x.remain=0;return x}if(x.hardEnd&&t>=x.hardEnd){x.phase="await";x.phaseStart=x.hardEnd;x.phaseEnd=null;x.awaitWhy="end";return x}if((x.phase==="paused"&&t-x.phaseStart>=5*MIN)||x.phase==="await"||x.phase==="break")x.lastRest=t;if(x.phase==="paused"&&x.remain&&x.remain>60000){x.segments=x.segments.concat([[t,null]]);x.phase="work";x.phaseStart=t;x.phaseEnd=x.hardEnd?Math.min(t+x.remain,x.hardEnd):t+x.remain;x.remain=null;return x}
   if(x.phase==="break"&&t<x.phaseEnd){x.skipped=(x.skipped||0)+1}
   return startCycle(x,t)}
-function actExtend(x,t){if(x.phase!=="work"||x.ext||!x.phaseEnd)return x;x.phaseEnd+=10*MIN;x.ext=true;x.extCount=(x.extCount||0)+1;return x}
+function actExtend(x,t){const lm=x.phaseEnd?romeMin(x.phaseEnd):0;if([720,1140].some(m=>(lm<m&&lm+10>m)||(lm>=m&&lm<m+45)))return x;if(x.phase!=="work"||x.ext||!x.phaseEnd||!x.hardEnd||x.phaseEnd+10*MIN>x.hardEnd)return x;x.phaseEnd+=10*MIN;x.ext=true;x.extCount=(x.extCount||0)+1;return x}
 /*END ENGINE*/
 const $=id=>document.getElementById(id);
 const SYNC=window.STUDIOOS_SYNC;
@@ -252,7 +255,7 @@ function resetSeen(){try{return Number(localStorage.getItem("sfocus.resetSeen")|
 async function loadArchive(){
   const st=await getAll("state"),rs=st.find(o=>o&&o.key==="reset"),resetAt=rs?Number(rs.at)||0:0;
   if(resetAt>resetSeen()){let again=false;try{again=sessionStorage.getItem("sfocus.resetTry")===String(resetAt);sessionStorage.setItem("sfocus.resetTry",String(resetAt))}catch(e){}
-    try{Object.keys(localStorage).filter(k=>k.indexOf(DATA_PREFIX)===0&&!/(?:^|\.)cfg2?$/.test(k)).forEach(k=>localStorage.removeItem(k));localStorage.setItem("sfocus.resetSeen",String(resetAt))}catch(e){}
+    try{Object.keys(localStorage).filter(k=>k.indexOf(DATA_PREFIX)===0&&!/(?:^|\.)cfg2?$/.test(k)&&!["suiteBank","suiteMap","suiteLog","suiteAuto","ripasso.v1"].some(s=>k===DATA_PREFIX+s)&&!k.startsWith(DATA_PREFIX+"esitiEvent.")).forEach(k=>localStorage.removeItem(k));localStorage.setItem("sfocus.resetSeen",String(resetAt))}catch(e){}
     if(!again){location.reload();return}}
   for(const [col,tgt,key] of [["runs",runs,"runId"],["errors",errors,"id"],["state",syncState,"key"]]){
     const list=col==="state"?st:await getAll(col);for(const o of list){const k=o[key];if(resetAt&&k!=="reset"&&(Number(o.startedAt||o.createdAt||(o.run&&o.run.startedAt)||(o.endedRun&&o.endedRun.startedAt)||0)||SYNC.stamp(o))<resetAt)continue;if(k&&(!tgt[k]||SYNC.compare(col+"/"+k,o,tgt[k])>=0))tgt[k]=o}
@@ -309,10 +312,10 @@ function planned(c){return (index[c.id]&&index[c.id].min)||Math.round((c.end-c.s
 function dayConfirmedMin(day,exclude){return Math.round(Object.values(runs).filter(r=>r.date===day&&r.status==="confirmed"&&r.runId!==exclude).reduce((t,r)=>t+workSec(r,Date.now())+(r.declaredExtraSec||0),0)/60)}
 function schedFor(c,startAt){const b=index[c.id];if(!b||!STEPS.length)return[];const shift=Math.max(0,startAt-at(b.date,b.from));
   return STEPS.filter(s=>s.pause).map(s=>[at(b.date,s.a)+shift,at(b.date,s.b)+shift])}
-async function startRun(){if(!cur||cur.rinv)return;if(run&&run.status==="active"){toast("C'è già una sessione in corso");return}unlockAudio();const now=Date.now();
+async function startRun(){if(!cur||cur.rinv)return;if(cur.end&&Date.now()>=cur.end){toast("Blocco concluso: prepara un recupero verificato.");return}if(run&&run.status==="active"){toast("C'è già una sessione in corso");return}unlockAudio();const now=Date.now();
   let x={runId:uid(),blockId:cur.id,date:todayIso(),materia:cur.mat,plannedMin:planned(cur),startedAt:now,segments:[],phase:"await",status:"active",device:deviceId,
-    cfg:{work:settings.work,brk:settings.brk,auto:settings.auto,resume:settings.resume,smart:settings.smart},planKey:index[cur.id]?PROGRESS.planKey(index[cur.id]):null,interruptions:[],pauses:0,cycle:0,breaksDone:0,skipped:0,extCount:0,declaredExtraSec:0,
-    notes:$("notes").value||"",steps:LS.get("steps."+cur.id,[]),dayBase:dayConfirmedMin(todayIso()),hardEnd:cur.end&&cur.end>now?cur.end:null,sched:schedFor(cur,now),rev:0};
+    cfg:{work:settings.work,brk:settings.brk,auto:settings.auto,resume:settings.resume,smart:settings.smart},planKey:index[cur.id]?PROGRESS.planKey(index[cur.id]):null,suitePlanRevision:planMeta.rulesAt&&now-planMeta.rulesAt<=240000?String(planMeta.rules?.versione_piano||""):null,interruptions:[],pauses:0,cycle:0,breaksDone:0,skipped:0,extCount:0,declaredExtraSec:0,
+    notes:$("notes").value||"",steps:LS.get("steps."+cur.id,[]),dayBase:dayConfirmedMin(todayIso()),hardEnd:cur.end||null,sched:schedFor(cur,now),rev:0};
   const sample=window.STUDIOOS_STUDY_UI?.capture("start",now);if(sample)x.learning={schema:"learning/1",samples:[sample]};
   startCycle(x,now);lastKey=keyOf(x);await commit(x,"start");render();acquireWakeIf();buzz(18);say("Sessione avviata");window.STUDIOOS_STUDY_UI?.render();if(x.lastPlan)toast(`Ciclo di ${x.lastPlan.W}′ · ${x.lastPlan.why}`)}
 function act(fn,label){if(!run||run.status!=="active")return;const now=Date.now();const x=clone(advance(run,now));fn(x,now);lastKey=keyOf(x);commit(x,label);buzz(12);render()}
@@ -459,7 +462,7 @@ function timeline(el,evs){
     });
   }
   const now=Date.now(),isToday=curDay===todayIso();
-  let h=[[780,840],[1140,1200]].map(([a,b])=>`<span class="meal" style="left:${p(a)}%;width:${p(b)-p(a)}%"></span>`).join("");
+  let h=[[720,765],[1140,1185]].map(([a,b])=>`<span class="meal" style="left:${p(a)}%;width:${p(b)-p(a)}%"></span>`).join("");
   for(const e of evs){if(e.rinv)continue;const a=mins(hm(e.start)),b=mins(hm(e.end));const current=isToday&&now>=e.start&&now<e.end;h+=`<b class="${current?"tl-active":""}" style="left:${p(a)}%;width:${Math.max(.6,p(b)-p(a))}%;background:var(--${e.mat},#888)" title="${hm(e.start)}–${hm(e.end)} ${esc(e.mat)}"></b>`}
   if(isToday){const n=romeMin(now);if(n>=S&&n<=E)h+=`<span class="nowl" style="left:${p(n)}%"></span>`}el.innerHTML=h}
 function renderDay(){showPlanStart();const lbl=dayLabel(curDay);$("dLabel").textContent=lbl;$("miniLbl").textContent=curDay===todayIso()?"Oggi":lbl;
@@ -879,7 +882,7 @@ $("bSim").onclick=async()=>{const score=Number($("smScore").value),max=Number($(
   const id="sim_"+uid(),s={key:id,type:"sim",materia:$("smMat").value,name:$("smName").value.trim(),score,max,min:Number($("smMin").value)||null,err:$("smErr").value.trim(),at:Date.now()};await put("state",id,s);
   ["smName","smScore","smMin","smErr"].forEach(k=>$(k).value="");renderSims();renderAnalysis();toast("Simulazione registrata")};
 /* ---------- R13h · analisi ---------- */
-const EXAMDAYS=new Set(["2027-01-11","2027-01-13","2027-01-19","2027-02-15"]);
+const EXAMDAYS=new Set();
 let planMeta=LS.get("planMeta",{rules:{},exams:null,at:0}),metaBusy=null,lastMetaAttempt=0;
 let planStart=readPlanStart(planMeta.rules);
 function planLimit(key,fallback){const n=Number((planMeta.rules||{})[key]);return Number.isFinite(n)&&n>0&&n<=(key.includes("week")?10080:1440)?n:fallback}
@@ -906,11 +909,11 @@ async function loadPlanMeta(force=false){
   })();try{await metaBusy}finally{metaBusy=null}
 }
 function renderPlanRules(){const el=$("planRules");if(!el)return;const rules=planMeta.rules||{},A=analysisData(),total=Math.max(1,A.total);
-  el.innerHTML=`<div class="rule-chips"><span class="pill">${planLimit("max_net_day_minutes",720)}′ / giorno</span><span class="pill">${planLimit("max_net_week_minutes",4800)}′ / settimana</span>${planStart?`<span class="pill">Avvio ${esc(planStart.label)}</span>`:""}</div><p>${rules.planning_frozen_from?"Ripianificazione automatica sospesa dal "+esc(rules.planning_frozen_from)+". ":""}</p><p class="mute">${planMeta.rulesAt?"Regole lette "+new Date(planMeta.rulesAt).toLocaleString("it-IT",{dateStyle:"short",timeStyle:"short"})+(Date.now()-planMeta.rulesAt>240000?" · copia precedente, aggiornamento da verificare":" · controllo automatico ogni 3 minuti a pagina visibile"):"Regole non ancora lette: limiti predefiniti."}</p><p><b>Quote del piano attuale</b> ${DISPLAY_SUBJ.map(s=>`${s} ${(100*A.per[s].plan/total).toFixed(1)}%`).join(" · ")}</p><p class="mute">Quota = minuti pianificati della materia sul totale; non sostituisce i pesi didattici approvati.</p>`;
+  el.innerHTML=`<div class="rule-chips"><span class="pill">${planLimit("max_net_day_minutes",835)}′ / giorno</span><span class="pill">${planLimit("max_net_week_minutes",5765)}′ / settimana</span>${planStart?`<span class="pill">Avvio ${esc(planStart.label)}</span>`:""}</div><p>${rules.planning_frozen_from?"Ripianificazione automatica sospesa dal "+esc(rules.planning_frozen_from)+". ":""}</p><p class="mute">${planMeta.rulesAt?"Regole lette "+new Date(planMeta.rulesAt).toLocaleString("it-IT",{dateStyle:"short",timeStyle:"short"})+(Date.now()-planMeta.rulesAt>240000?" · copia precedente, aggiornamento da verificare":" · controllo automatico ogni 3 minuti a pagina visibile"):"Regole non ancora lette: valori indicativi, nessuna ripianificazione autorizzata."}</p><p><b>Quote del piano attuale</b> ${DISPLAY_SUBJ.map(s=>`${s} ${(100*A.per[s].plan/total).toFixed(1)}%`).join(" · ")}</p><p class="mute">Quota = minuti pianificati della materia sul totale; non sostituisce i pesi didattici approvati.</p>`;
 }
-function draftRecovery(){const B=planBlocks().filter(b=>b.stato!=="Rinviato"&&b.stato!=="Verificato autonomamente"&&at(b.date,b.to)<Date.now()&&b.min>doneMin(b)).sort((a,b)=>(a.date+a.from).localeCompare(b.date+b.from));
+function draftRecovery(){if(!planMeta.rulesAt||Date.now()-planMeta.rulesAt>240000||!planLimit("max_net_day_minutes",0)||!planLimit("max_net_week_minutes",0)){toast("HOLD: sincronizza le regole attuali da SISTEMA prima di preparare una ripianificazione.");return}const B=planBlocks().filter(b=>b.stato!=="Rinviato"&&b.stato!=="Verificato autonomamente"&&at(b.date,b.to)<Date.now()&&b.min>doneMin(b)).sort((a,b)=>(a.date+a.from).localeCompare(b.date+b.from));
   if(!B.length){toast("Non risultano minuti arretrati nei blocchi attivi passati");return}const per={};for(const b of B)per[b.mat]=(per[b.mat]||0)+Math.max(0,b.min-doneMin(b));
-  const total=Object.values(per).reduce((n,v)=>n+v,0),text=`Richiesta di recupero preparata il ${todayIso()}.\nResiduo misurato dei blocchi attivi passati: ${total} min (${Object.entries(per).map(([s,v])=>`${s} ${v} min`).join("; ")}). Per ciascun blocco: massimo(0, netto PROGRAMMA − massimo(minuti registro, minuti Focus confermati senza sovrapposizioni)).\nBlocchi: ${B.map(b=>`${b.id} ${b.mat} ${Math.max(0,b.min-doneMin(b))} min`).join("; ")}.\nPrepara una proposta con confronto prima/dopo. Conserva verifiche, prerequisiti, pasti, riposo, appelli e pesi M-R13; rispetta ${planLimit("max_net_day_minutes",720)} min/giorno e ${planLimit("max_net_week_minutes",4800)} min/settimana. Non applicare cambiamenti prima della mia approvazione.`;
+  const total=Object.values(per).reduce((n,v)=>n+v,0),text=`Richiesta di recupero preparata il ${todayIso()}.\nResiduo misurato dei blocchi attivi passati: ${total} min (${Object.entries(per).map(([s,v])=>`${s} ${v} min`).join("; ")}). Per ciascun blocco: massimo(0, netto PROGRAMMA − massimo(minuti registro, minuti Focus confermati senza sovrapposizioni)).\nBlocchi: ${B.map(b=>`${b.id} ${b.mat} ${Math.max(0,b.min-doneMin(b))} min`).join("; ")}.\nPrepara una proposta con confronto prima/dopo. Conserva verifiche, prerequisiti, pasti, riposo, appelli e pesi M-R13; rispetta ${planLimit("max_net_day_minutes",835)} min/giorno e ${planLimit("max_net_week_minutes",5765)} min/settimana. Non applicare cambiamenti prima della mia approvazione.`;
   const field=$("pReq");field.value=(field.value.trim()?field.value.trim()+"\n\n":"")+text;field.focus({preventScroll:true});field.scrollIntoView({behavior:settings.rm||matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});toast("Bozza pronta: controllala e inviala quando vuoi");
 }
 $("pDraft").onclick=draftRecovery;
@@ -918,7 +921,7 @@ function renderProgress(){if(!$("prMetrics"))return;const calc=PROGRESS.calculat
   window.STUDIOOS_STUDY_UI?.render();
   const names={preparation:"Preparazione",theory:"Teoria",practice:"Pratica",exam:"Esame · prove"},num=n=>Number(n.toFixed(1)).toLocaleString("it-IT");
   $("prMetrics").innerHTML=Object.entries(names).map(([k,label])=>{const m=a[k],pct=m.pct==null?"N/D":num(m.pct)+"%";return `<div class="coverage-metric"><span>${label}</span><strong>${pct}</strong><progress max="100" value="${m.pct||0}" aria-label="${label}${s?" "+s:""}: ${pct}"></progress><small>${m.total?num(m.done)+" / "+num(m.total)+" min ponderati":"Nessuna attività classificata"}</small></div>`}).join("");
-  $("prQuality").textContent=`${a.blocks} blocchi attivi. Tipi attribuiti al ${a.preparation.total?num(100*(a.theory.total+a.practice.total+a.exam.total)/a.preparation.total):"0"}% del piano: teoria, pratica ed esame si riferiscono a questa quota. ${a.unclassified?num(a.unclassified)+" min con tipo misto o da classificare. ":""}${a.unparsed?num(a.unparsed)+" min con verifica a livello di blocco. ":""}${a.legacy?a.legacy+" checklist precedenti da riconfermare. ":""}100% indica copertura del piano, non superamento dell’esame. Appelli: ${planMeta.examsAt?"SCADENZE letto "+hm(planMeta.examsAt):"date predefinite da verificare"}.`;
+  $("prQuality").textContent=`${a.blocks} blocchi attivi. Tipi attribuiti al ${a.preparation.total?num(100*(a.theory.total+a.practice.total+a.exam.total)/a.preparation.total):"0"}% del piano: teoria, pratica ed esame si riferiscono a questa quota. ${a.unclassified?num(a.unclassified)+" min con tipo misto o da classificare. ":""}${a.unparsed?num(a.unparsed)+" min con verifica a livello di blocco. ":""}${a.legacy?a.legacy+" checklist precedenti da riconfermare. ":""}100% indica copertura del piano, non superamento dell’esame. Appelli: ${planMeta.examsAt?"SCADENZE letto "+hm(planMeta.examsAt):"date non verificate: sincronizza SCADENZE"}.`;
 }
 $("prSubject").onchange=renderProgress;
 function bar(lbl,col,full,part,max,txt){return `<div class="hbar"><b>${esc(lbl)}</b><div class="tr"><i class="b" style="width:${max?100*full/max:0}%;background:${col}"></i><i style="width:${max?100*part/max:0}%;background:${col}"></i></div><span class="mute">${txt}</span></div>`}
@@ -930,8 +933,8 @@ function analysisData(){const now=Date.now(),today=todayIso(),B=planBlocks().fil
     if(en<=now){const miss=Math.max(0,b.min-d);p.backlog+=miss;backlog+=miss}else{const rem=st>=now?b.min:Math.max(0,b.min-d);p.future+=rem;future+=rem;dayPlan[b.date]=(dayPlan[b.date]||0)+b.min}
     const w=monday(b.date);wk[w]=(wk[w]||0)+b.min}
   const last=B.map(b=>b.date).sort().pop()||today;let slack=0,days=0;const wkFree={};
-  for(let d=today;d<=last;d=addDays(d,1)){if(EXAMDAYS.has(d))continue;days++;const free=Math.max(0,planLimit("max_net_day_minutes",720)-(dayPlan[d]||0)-(d===today?Math.max(0,romeMin(now)-420):0));const w=monday(d);wkFree[w]=(wkFree[w]||0)+free}
-  for(const [w,f] of Object.entries(wkFree))slack+=Math.max(0,Math.min(f,planLimit("max_net_week_minutes",4800)-(wk[w]||0)));
+  for(let d=today;d<=last;d=addDays(d,1)){if(EXAMDAYS.has(d))continue;days++;const free=Math.max(0,planLimit("max_net_day_minutes",835)-(dayPlan[d]||0)-(d===today?Math.max(0,romeMin(now)-390):0));const w=monday(d);wkFree[w]=(wkFree[w]||0)+free}
+  for(const [w,f] of Object.entries(wkFree))slack+=Math.max(0,Math.min(f,planLimit("max_net_week_minutes",5765)-(wk[w]||0)));
   return {per,backlog,future,total,slack,days,wk,last,today}}
 /* ---------- carriera UniBo: scheda UNIBO_STATO scritta dal ponte sul PC, letta anche da iPhone ---------- */
 const CAREER=window.STUDIOOS_CAREER;let career=LS.get("career",null),careerBusy=null,lastCareerAttempt=0,careerErr="";
@@ -965,7 +968,7 @@ $("crAsk").onclick=async()=>{if(!mcp){toast("Collega Google per chiedere un aggi
   try{await archSet("UNIBO_STATO!B1",[[new Date().toISOString()]]);buzz(8);toast("Richiesta inviata: con il PC acceso il ponte aggiorna entro pochi minuti",4500);setTimeout(()=>loadCareer(true),180000)}
   catch(e){toast(/Sola lettura/.test(String(e.message||e))?"Registrazione nei fogli spenta qui: rileggo l'ultima copia":"Richiesta non inviata: "+String(e.message||e).slice(0,70),4500)}loadCareer(true)};
 setTimeout(renderCareer,0);
-function renderAnalysis(){renderProgress();if(!$("anHours"))return;const A=analysisData(),now=Date.now(),weekLimit=planLimit("max_net_week_minutes",4800),dayLimit=planLimit("max_net_day_minutes",720);
+function renderAnalysis(){renderProgress();if(!$("anHours"))return;const A=analysisData(),now=Date.now(),weekLimit=planLimit("max_net_week_minutes",5765),dayLimit=planLimit("max_net_day_minutes",835);
   $("anInfo").textContent=`Dati: PROGRAMMA (${Object.keys(index).length} righe, ultimo caricamento ${(LS.get("index",{}).at?new Date(LS.get("index",{}).at).toLocaleString("it-IT",{dateStyle:"short",timeStyle:"short"}):"—")}), registro K e sessioni confermate in Focus. Aggiornato ${new Date(now).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})}.`;
   const mx=Math.max(...DISPLAY_SUBJ.map(s=>A.per[s].plan),1);
   $("anHours").innerHTML=DISPLAY_SUBJ.map(s=>{const p=A.per[s];return bar(s,`var(--${s})`,p.plan,p.done,mx,`${Math.round(p.done/60)}/${Math.round(p.plan/60)} h · ${p.plan?Math.round(100*p.done/p.plan):0}%`)}).join("")+

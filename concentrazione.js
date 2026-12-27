@@ -60,7 +60,7 @@
   const RULES = [
     ["Se… allora", "All’ora del primo blocco ti siedi alla scrivania e apri il primo passo. Se prendi il telefono, lo porti in un’altra stanza e riparti dal passo in corso."],
     ["Telefono fuori", "Durante i blocchi il telefono sta in un’altra stanza, con le notifiche spente."],
-    ["Social bloccati", "Modalità concentrazione o blocco app sugli orari di PROGRAMMA, aperti solo nei pasti 12–13 e 19–20."],
+    ["Social bloccati", "Modalità concentrazione o blocco app sugli orari di PROGRAMMA, aperti solo nei pasti pianificati 12–12:45 e 19–19:45."],
     ["Letto solo per dormire", "Si studia solo alla scrivania. Se ti stendi, ti alzi e riparti dal passo in corso."],
     ["Postazione pronta", "La sera prima lasci aperto il file del primo passo di domani, con foglio e penna."],
     ["Due minuti", "Inizi anche senza voglia e decidi solo dopo due minuti se continuare."],
@@ -105,11 +105,11 @@
   }
   const needGate = () => load().gate !== romeIso() && !active();
   // Il blocco ferma l'avvio solo se la lista si è aperta davvero: con un errore qui, Avvia funziona come prima.
-  /* ---------- orari protetti (2.7.1): pasti 12–13 e 19–20, sonno dopo le 22:30 ---------- */
-  const MEALS = [[720, 780, "pranzo (12–13)"], [1140, 1200, "cena (19–20)"]], NIGHT = 1350;
+  /* ---------- orari protetti (2.7.1): pasti pianificati 12–12:45 e 19–19:45, sonno dopo le 22:30 ---------- */
+  const MEALS = [[720, 765, "pranzo (12–12:45)"], [1140, 1185, "cena (19–19:45)"]], NIGHT = 1350;
   // +10′ a un ciclo che finisce al minuto m (ora di Roma): motivo del rifiuto o "".
   // fine: minuto di fine del blocco pianificato (il piano ha blocchi fino alle 23:30 quando il giorno dopo inizia più tardi)
-  function extendBlock(m, fine) { for (const [s, e, n] of MEALS) if ((m < s && m + 10 > s) || (m >= s && m < e)) return "toccherebbe l’ora di " + n; const lim = Math.max(NIGHT, Number.isFinite(fine) ? fine : 0); return m + 10 > lim ? "andrebbe oltre la fine prevista (" + hm(lim) + "): prima il sonno" : ""; }
+  function extendBlock(m, fine) { for (const [s, e, n] of MEALS) if ((m < s && m + 10 > s) || (m >= s && m < e)) return "toccherebbe l’ora di " + n; const lim = Number.isFinite(fine) ? fine : 0; if (!lim) return "non ha una fine del blocco verificata"; return m + 10 > lim ? "andrebbe oltre la fine prevista (" + hm(lim) + "): prima il sonno" : ""; }
   function timeWarn(m, fine) { for (const [s, e, n] of MEALS) if (m >= s && m < e) return "È l’ora di " + n + ": il piano non prevede studio adesso."; if (Number.isFinite(fine) && m < fine && m >= 360) return ""; return m >= NIGHT || m < 360 ? "Fuori dagli orari del piano: prima il sonno." : ""; }
   const hm = (x) => String(Math.floor(x / 60)).padStart(2, "0") + ":" + String(x % 60).padStart(2, "0");
   const planEnd = () => { const b = curBlock(), now = new Date(); const blk = b && b.date === romeIso(now) ? b : nextToday(now); return blk ? tm(blk.to) : NaN; };

@@ -23,17 +23,14 @@ const ctx = vm.createContext({ window: win, document: doc, localStorage: { getIt
   Intl, Date, JSON, Math, Object, String, Number, Blob: function () { }, URL: { createObjectURL: () => "blob:x", revokeObjectURL() { } }, setTimeout, console });
 vm.runInContext(fs.readFileSync(path.join(root, "travel-ui.js"), "utf8"), ctx);
 const click = a => listeners.click({ target: { closest: () => ({ getAttribute: () => a }) } });
-assert.ok(panel.innerHTML.includes("Viaggi della settimana"), "pannello non renderizzato");
-const ui = win.STUDIOOS_TRAVEL_UI;
-win.STUDIOOS_TRAVEL._bounds({ W0: "2026-12-02" });   /* scenario sintetico 02-03/12: dal 06/12 (D-075) il piano reale non ammette viaggi */
-ui.state.wk = "2026-12-02"; ui.state.trips = [{ n: 1, dir: "andata", d: "2026-12-03", s: hm("13:30"), e: hm("16:30") }];
+assert.ok(panel.innerHTML.includes("Viaggi: revisione necessaria"),"pannello HOLD");
+const ui=win.STUDIOOS_TRAVEL_UI;
+ui.state.wk="2026-12-02";
+ui.state.trips=[{n:1,dir:"andata",d:"2026-12-03",s:hm("13:30"),e:hm("16:30")}];
 click("sim");
-setTimeout(() => {
-  assert.ok(ui.state.res && ui.state.res.ok === true, "simulazione del viaggio sintetico non fattibile: " + JSON.stringify(ui.state.res && ui.state.res.unresolved));
-  assert.ok(ui.state.res.moves.length >= 1, "nessuno spostamento proposto");
-  assert.ok(/FATTIBILE/.test(panel.innerHTML) && /Prima/.test(panel.innerHTML), "esito/diff mancanti");
-  assert.ok(/pausa<7/.test(panel.innerHTML) && /materie>2/.test(panel.innerHTML), "vincoli D-065 non mostrati");
-  click("json"); click("csv"); assert.strictEqual(downloads.length >= 2, true, "esportazioni mancanti");
-  ui.state.trips[0].d = "2027-01-11"; ui.state.res = null; click("sim");
-  setTimeout(() => { assert.strictEqual(ui.state.res.ok, false); assert.ok(/NON FATTIBILE/.test(panel.innerHTML)); console.log("ok   ui smoke (init, simula, esporta, vincoli D-065, rifiuto giorno esame)"); }, 30);
-}, 30);
+setTimeout(()=>{
+ assert.ok(ui.state.res && ui.state.res.ok===false);
+ assert.ok(ui.state.res.unresolved[0].reason.includes("HOLD"));
+ click("apply");click("restore");
+ setTimeout(()=>{assert.ok(toasts.filter(x=>x.includes("HOLD")).length>=2);assert.strictEqual(downloads.length,0);assert.ok(!panel.innerHTML.includes("Applica su Sheets")); console.log("ok UI travel HOLD, no stale apply/restore/export");},30);
+},30);

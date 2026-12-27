@@ -1,3 +1,10 @@
+# Revisione R29 (candidata, non pubblicata)
+- Le date ufficiali e i limiti sono letti da SCADENZE/SISTEMA dell'account connesso. Nessun piano privato incluso.
+- Pasti protetti 45 minuti; estensione +10 solo entro la fine verificata del blocco.
+- Motore viaggi precedente: HOLD per revisione, nessuna scrittura/ripristino con regole obsolete.
+- Esercizi integrativi: import locale privato dei bank JSON e di una mappa blocchi esattamente vincolata alla revisione vigente. Import di anteprime non attivate non ammesso. Proposta opzionale dopo completamento misurato e verifica di margine, 5 minuti prima/dopo; nessuna attività obbligatoria aggiunta. Nessun invio al server. Ripasso non mescola account e non considera il semplice trascorrere del tempo come studio.
+- OAuth e connettori esistenti invariati salvo il nuovo canale append-only FOCUS_ESITI su foglio privato selezionato. Esiti per attività manuali e correzioni con UUID, dettagli facoltativi. Coda locale per evento, sincronizzazione RAW e verifica rilettura; invio incerto solo verifica, nessun reinvio automatico. Nessun test Windows/browser reale o pubblicazione svolti.
+
 # STUDIOOS Focus
 
 Versione autonoma (PWA) di un timer di studio personale. Il sito contiene solo codice statico: nessun dato, nessun identificativo di file e nessun segreto. I dati restano nei fogli Google dell'utente, raggiungibili solo dopo il suo accesso e solo per i file che autorizza (ambito drive.file).
