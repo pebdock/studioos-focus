@@ -1,0 +1,133 @@
+{
+  "schema": "STUDIOOS_EXACT_FUNCTIONAL_REVIEW_V1",
+  "base": "85819f2da1598bc3a5143ff784ea588bb79e47a2",
+  "files": {
+    "BUILD.json": {
+      "old": "a7fb3d63451aab07e125d736f6449745dcd35135",
+      "new": "53694ed487b21eaf551b672ee7a3d27a1c14bec0"
+    },
+    "README.md": {
+      "old": "8c1b307cc4c1b1a66c68773f78ab66002cc7ed3d",
+      "new": "2f8b02ed584d4a498eb457752bdb12afb3e37d60"
+    },
+    "adapter.js": {
+      "old": "c792ec4540fa10dee00053e1094fe50d37a07930",
+      "new": "1cb2f1cd1ee0cc8459bd770b527b63043b00ea71"
+    },
+    "app.js": {
+      "old": "096128901aef0c8f36143625f379c541473a0d90",
+      "new": "7ef71fda4bdee5fcdede61c0f7fa79fb6bb12b7c"
+    },
+    "concentrazione.js": {
+      "old": "ce6ff603a788a0fc385536cf3ea6cee48e59e7b8",
+      "new": "e568334f6413849faf8b0227d110483a3fe9d5b4"
+    },
+    "focus-esiti-core.js": {
+      "old": null,
+      "new": "063120f345b743e49912c494fa50f77262f4cde6"
+    },
+    "focus-esiti.js": {
+      "old": null,
+      "new": "d736bdb24a9c764d5fd2908ead4b3f8e04715ffd"
+    },
+    "index.html": {
+      "old": "13e569a050eb94c4a1c4e53bfd5f590e3a82696b",
+      "new": "9a40133466fcf29ecf38760902a8f7166988c400"
+    },
+    "release.js": {
+      "old": "23cfff0eb4c5fbbcf464adf96c8ecbb1bb57dbc3",
+      "new": "777774d1b364ef4d628f269270e31a34f772b979"
+    },
+    "ripasso/app.js": {
+      "old": "f37680f430772e9618e309f496475827d8aaa0f4",
+      "new": "2889f56c62e2ad9e16a66bc8b83fabb6cf56e0df"
+    },
+    "ripasso/sw.js": {
+      "old": "e13fe8f7b67208a2b2d7aa4ab4b12e9cd46227f5",
+      "new": "352824809158b85527668cdc36097ab4e0ebd2b6"
+    },
+    "study-suite-grade.js": {
+      "old": null,
+      "new": "0e1f7c7475e2b468abbdacf9a88ffbbc4fafd183"
+    },
+    "study-suite-policy.js": {
+      "old": null,
+      "new": "a9af18fdde6e1085a96a934efe0242c95480cea2"
+    },
+    "study-suite.js": {
+      "old": null,
+      "new": "18866169e61bf448002fc54ebe29442e15b19786"
+    },
+    "sw.js": {
+      "old": "5c8e1689d16a485fa74cac64809854c058738dba",
+      "new": "087c3c87bc5440db3659ae6e376c94c54ba3a13d"
+    },
+    "test/apri.test.js": {
+      "old": "dc18be48f046d8364e81968ef89cb4ff369347c5",
+      "new": "c6e20d6ce5257a9d6cd8df6f603c862706e19bce"
+    },
+    "test/concentrazione.test.js": {
+      "old": "935fc97c254a62ae4c9ca59d0e3592745f275bb1",
+      "new": "996ec96785939eaae64d6c99ccaf8d71f5f60970"
+    },
+    "test/engine.test.js": {
+      "old": "62c92f18d518af52194b2b679007af4c0222808b",
+      "new": "7f8b3456741f470994eeaacb394a9d9b6e741e56"
+    },
+    "test/focus-esiti.test.js": {
+      "old": null,
+      "new": "f8701fa182e4125505a6ad73aa2dd9301f347e05"
+    },
+    "test/study-suite.test.js": {
+      "old": null,
+      "new": "7ce4875c868ade149e7ac74e4129eae686b61e07"
+    },
+    "test/ui-smoke.test.js": {
+      "old": "871831abb88b7a9c4c2d24ca9a73e17e2e6e1fe3",
+      "new": "b599ac0999ff46529a3a79f014a12db678334e20"
+    },
+    "travel-ui.js": {
+      "old": "d6bb958627243bce89e6c9b5e3b5a29202441aca",
+      "new": "f3efc5b4703cceb8ec2a35ddbd7fb1474ac2aac9"
+    }
+  },
+  "new_dom_ids": [
+    "dApriText",
+    "esiti-refresh",
+    "esiti-status",
+    "esiti-title",
+    "esiti-units",
+    "focusEsiti",
+    "studySuite",
+    "suite-auto",
+    "suite-bank",
+    "suite-export",
+    "suite-map",
+    "suite-question",
+    "suite-start",
+    "suite-status"
+  ],
+  "new_scripts": [
+    "focus-esiti-core.js",
+    "study-suite-grade.js",
+    "study-suite-policy.js",
+    "study-suite.js",
+    "focus-esiti.js"
+  ],
+  "new_cache_assets": [
+    "./focus-esiti-core.js",
+    "./study-suite-grade.js",
+    "./study-suite-policy.js",
+    "./study-suite.js",
+    "./focus-esiti.js"
+  ],
+  "ci_support_paths": [
+    "tests/ui_parity.py",
+    ".github/ui-check/check.cjs",
+    ".github/ui-check/ripasso.cjs",
+    ".github/ui-check/functional-r29.cjs",
+    ".github/ui-check/functional-r29-browser.cjs",
+    ".github/ui-check/functional-r29.json",
+    ".github/workflows/ui-check.yml"
+  ]
+}

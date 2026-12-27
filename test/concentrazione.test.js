@@ -49,9 +49,10 @@ const busy = context({ index, cur: index["R20-0002"], run: { status: "active", p
 // 7. regole: le nove di INIZIA QUI
 assert.strictEqual(C.RULES.length, 9);
 // 7b. orari protetti: +10′ rifiutato se tocca pranzo, cena o le 22:30; avviso se si avvia durante un pasto
-assert.ok(/pranzo/.test(C.extendBlock(715)) && /cena/.test(C.extendBlock(1135)) && /22:30/.test(C.extendBlock(1345)), "+10′ rifiutati");
-assert.strictEqual(C.extendBlock(700), ""); assert.strictEqual(C.extendBlock(790), ""); assert.strictEqual(C.extendBlock(1330), "");
+assert.ok(/pranzo/.test(C.extendBlock(715)) && /cena/.test(C.extendBlock(1135)) && /22:30/.test(C.extendBlock(1345,1350)), "+10′ rifiutati");
+assert.strictEqual(C.extendBlock(700,720), ""); assert.strictEqual(C.extendBlock(790,900), ""); assert.strictEqual(C.extendBlock(1330,1350), "");
 assert.ok(/pranzo/.test(C.timeWarn(730)) && /cena/.test(C.timeWarn(1150)) && /sonno/.test(C.timeWarn(1360))); assert.strictEqual(C.timeWarn(600), "");
+assert.ok(/verificata/.test(C.extendBlock(700)));
 // blocchi pianificati oltre le 22:30 (es. 03/12 22:32–23:29): niente avviso e +10′ consentito fino alla fine del blocco
 assert.strictEqual(C.timeWarn(1360, 1409), ""); assert.strictEqual(C.extendBlock(1345, 1409), ""); assert.ok(/23:29/.test(C.extendBlock(1400, 1409)));
 // 7c. fascia del timer: richiamo libero nei primi 2′ di pausa, poi pausa senza schermo; pausa finita

@@ -4,8 +4,9 @@
 (function(root){
   "use strict";
   const doc=root.document;if(!doc)return;
-  const VERSION="2.8.13",KEY="sfocus_release_seen";
+  const VERSION="2.9.0",KEY="sfocus_release_seen";
   const NOTES=[
+    ["Esiti ed esercizi integrativi (2.9.0)","Conferma ogni attività con Fatto, Parziale o Non fatto. I dettagli facoltativi e le correzioni mantengono lo storico nel foglio privato collegato. Gli esercizi importati restano locali e si propongono soltanto dopo studio misurato e con margine verificato. Le regole attuali vengono dal piano sincronizzato; i viaggi precedenti richiedono revisione."],
     ["Avvio del piano (2.8.13)","Giorno si apre sulla prima data operativa. I blocchi precedenti restano nello storico e non vengono proposti come attività da recuperare. La barra oraria include anche gli inizi prima delle 07:00."],
     ["Viaggi (2.8.7)","Dal 12/12 al 31/12 il piano chiede almeno 7 ore di riposo fra una giornata e l’altra invece di 7 h 30 (D-091): il controllo dei viaggi non segnala quelle notti. Dal 01/01 si torna a 7 h 30."],
     ["Viaggi (2.8.6)","Venerdì 18/12 e venerdì 08/01 si studia fino alle 23:00 (teoria per l’orale di MDP): il controllo dei viaggi non segnala i blocchi serali di quei due giorni. Le eccezioni valgono solo per l’11/12, il 18/12 e l’08/01."],
@@ -30,7 +31,7 @@
   const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const body=()=>`<p class="eyebrow">Versione stabile · sessione invernale 2026/27</p><h2 id="relTitle">STUDIOOS Focus ${VERSION}</h2>
     <ul class="rel-list">${NOTES.map(([t,d])=>`<li><b>${esc(t)}</b><span>${esc(d)}</span></li>`).join("")}</ul>
-    <p class="rel-bye">Il timer e il piano funzionano come prima: il Ripasso è una sezione a parte, da usare a fine blocco; pause e pasti restano senza schermo. Una cosa alla volta: buono studio e in bocca al lupo per gli appelli.</p>
+    <p class="rel-bye">Il timer rispetta la fine del blocco. Le pause e i pasti restano protetti; il ripasso integrativo è facoltativo. Una cosa alla volta: buono studio e in bocca al lupo per gli appelli.</p>
     <p class="rel-sign">— Claude</p>`;
   function open(){let d=doc.getElementById("relDialog");
     if(!d){d=doc.createElement("dialog");d.id="relDialog";d.className="rel-dialog";d.setAttribute("aria-labelledby","relTitle");

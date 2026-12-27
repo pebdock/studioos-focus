@@ -82,9 +82,9 @@
       <div class="tdkpi" id="tdKpi"></div>
       <div id="tdNext" class="small"></div>
       <div id="tdTodo" class="small"></div>
-      <p class="small"><a href="ripasso/">Ripasso rapido</a> · quiz, schede e domande aperte per fine blocco e ripasso serale · pause e pasti senza schermo</p>
+      <p class="small"><a href="ripasso/">Ripasso rapido</a> · dopo lo studio, mai durante pause o pasti</p>
       <div class="chips" id="tdExams" style="margin-top:8px"></div>
-      <p class="small mute exam-focus-date"><strong>OOP · 12 febbraio 2027</strong> <span>Data comunicata a lezione; orario e iscrizione da verificare su AlmaEsami.</span></p>
+      <p class="small mute exam-focus-date"><strong>Appelli: piano sincronizzato</strong> <span>Turno e iscrizione: verifica AlmaEsami.</span></p>
     </article>
     <article class="card" id="focusCard" aria-labelledby="fTitle">
       <div class="hero-top hideable"><span id="fSub" class="pill">—</span><span id="fTime" class="mute small"></span><span class="sp"></span><span id="fFlag" class="flag"></span></div>
@@ -127,19 +127,19 @@
         <div class="study-ratings" id="studyRatings"></div>
         <label for="studyCheckpointNote">Punto raggiunto, pagina o esercizio</label><input id="studyCheckpointNote" maxlength="1000" placeholder="Es. E2.2, primo tentativo: da controllare i segni">
         <div class="row"><button class="btn" id="studySave">Salva il punto</button><button class="btn ghost" id="studyTutor">Chiedi al tutor</button></div>
-        <p class="small mute">Le valutazioni sono facoltative. Il tempo conta solo dopo la conferma della sessione; il punto si sincronizza con il timer.</p>
+        <p class="small mute">Valutazioni facoltative; tempo confermato a fine sessione.</p>
       </details>
       <div id="studyPrerequisites"></div>
     </article>
     <article class="card" id="scalettaCard" hidden>
       <div class="row"><h3 class="sp">Scaletta del blocco</h3><span id="stepCount" class="mute small"></span></div>
       <ol class="steps" id="steps"></ol>
-      <p class="mute small steps-hint">○ da iniziare · ◐ in corso · ✓ fatto · ◑ parziale · ↺ da recuperare. Tocca un passo per il testo completo. L'esito del blocco si conferma con «Concludi».</p>
+      <p class="mute small steps-hint">○ da iniziare · ◐ in corso · ✓ fatto · ◑ parziale · ↺ da recuperare. Tocca per i dettagli; «Concludi» conferma il blocco.</p>
     </article>
     <article class="card" id="detail" hidden>
       <details><summary>Criterio di completamento</summary><pre class="cons" id="dCrit"></pre></details>
       <details><summary>Consegna completa</summary><pre class="cons" id="dCons"></pre></details>
-      <details><summary>Materiali</summary><div id="dMatList" class="small"></div><pre class="cons" id="dMat" hidden></pre><p><a id="dOpen" href="#" target="_blank" rel="noopener">Apri la cartella o il file su Drive</a> <span class="mute small">(il timer continua)</span></p></details>
+      <details><summary>Materiali</summary><div id="dMatList" class="small"></div><pre class="cons" id="dMat" hidden></pre><p><a id="dOpen" data-focus-doc="drive" href="#" target="_blank" rel="noopener">Apri la cartella o il file su Drive</a> <span class="mute small">(timer attivo)</span> <span id="dApriText" class="mute small"></span></p></details>
       <label for="notes">Note della sessione (punto di arresto, pagina, esercizio)</label>
       <textarea id="notes" rows="3"></textarea>
       <details><summary>Errori di questo blocco</summary>
@@ -149,6 +149,21 @@
         <div class="row" style="margin-top:6px"><button class="btn" id="bErr">Registra errore</button></div>
       </details>
     </article>
+<article class="card" id="focusEsiti">
+<h2>Esiti delle attività</h2><p class="mute" id="esiti-title">Seleziona un blocco.</p>
+<p class="mute small">Esito manuale per attività; dettagli facoltativi, storico delle correzioni conservato.</p>
+<button type="button" class="btn" id="esiti-refresh">Verifica sincronizzazione</button>
+<p class="mute" role="status" id="esiti-status"></p><div id="esiti-units"></div>
+</article>
+<article class="card" id="studySuite">
+<h2>Studio integrativo facoltativo</h2>
+<p class="mute">Esercizi locali, solo nel tempo libero verificato.</p>
+<details><summary>Importa esercizi e mappa privata</summary><label>Bank JSON <input id="suite-bank" type="file" accept=".json,application/json"></label>
+<label>Mappa attività del piano verificata <input id="suite-map" type="file" accept=".json,application/json"></label>
+<label><input id="suite-auto" type="checkbox"> Proponi automaticamente solo con margine verificato</label></details>
+<div class="row"><button id="suite-start" class="btn" disabled>Proponi esercizio</button><button id="suite-export" class="btn">Esporta log locale</button></div>
+<p id="suite-status" class="mute" role="status"></p><div id="suite-question"></div>
+</article>
   </div>
   <div class="stack side">
     <article class="card" id="nextCard"><h3>Adesso</h3><div id="nextBody" class="small">—</div></article>
@@ -188,7 +203,7 @@
   </article>
   <article class="card progress-card" aria-labelledby="prTitle">
     <div class="row"><div class="sp"><span class="eyebrow">Un passo alla volta</span><h2 id="prTitle">La tua preparazione</h2></div><select id="prSubject" aria-label="Materia per le percentuali"><option value="">Tutte le materie</option><option>MDP</option><option>BD</option><option>MN</option><option>OOP</option><option>RETI</option></select></div>
-    <p class="small mute">Copertura del piano attivo basata sui completamenti dichiarati. Il timer, da solo, non completa le attività.</p>
+    <p class="small mute">Copertura da esiti dichiarati, non dal tempo.</p>
     <div id="prMetrics" class="progress-grid"></div><details class="ui-glass-details"><summary>Qualità e limiti dei dati</summary><p id="prQuality" class="small mute"></p></details>
     <details class="formula-details"><summary>Come vengono calcolate le percentuali</summary><div class="small">
       <p>Per ogni blocco attivo: G = minuti netti di PROGRAMMA; d = durata di ciascun passaggio, pause escluse. Il peso del passaggio è <b>w = G × d / somma(d)</b>. Un passaggio conta solo nello stato «Completato». «In corso», «Parziale» e «Da recuperare» contano 0.</p>
@@ -218,7 +233,7 @@
     <details class="ui-glass-details"><summary><h3>Esercizi, verifiche e simulazioni</h3></summary><div id="anEx" class="small"></div></details>
     <details class="ui-glass-details"><summary><h3>Stima del voto</h3></summary><div id="anGrade" class="small"></div></details></article>
   <article class="card"><h3>Appelli</h3><p class="small mute exam-focus-note">4 esami in preparazione: MDP, BD, MN e OOP; RETI passa alla sessione estiva 2027. Per OOP il <strong>12/02/2027</strong> è stato comunicato a lezione; orario e iscrizione da verificare su AlmaEsami.</p><div id="exams"></div></article>
-  <article class="card"><h3>Simula la media</h3><p class="small mute">Un'ipotesi personale: non cambia i voti di AlmaEsami.</p><label for="averageExam">Esame da sostenere</label><select id="averageExam"></select><label for="averageGrade">Voto ipotetico</label><input id="averageGrade" type="number" min="18" max="30" step="1" value="27"><p id="averageResult" role="status"></p></article>
+  <article class="card"><h3>Simula la media</h3><p class="small mute">Simulazione; nessun voto modificato.</p><label for="averageExam">Esame da sostenere</label><select id="averageExam"></select><label for="averageGrade">Voto ipotetico</label><input id="averageGrade" type="number" min="18" max="30" step="1" value="27"><p id="averageResult" role="status"></p></article>
 </section>
 
 <!-- ================= REGISTRO ================= -->
@@ -255,7 +270,7 @@
     <div class="chips" id="pChips"><button class="chipbtn">Oggi ho iniziato in ritardo</button><button class="chipbtn">Sono indietro su una materia</button><button class="chipbtn">Domani ho meno tempo</button><button class="chipbtn">Blocco troppo lungo o stanchezza</button><button class="chipbtn">Argomento più difficile del previsto</button><button class="chipbtn">Vorrei un giorno più leggero</button></div>
     <label for="pReq">Cosa è successo e cosa ti serve (orari, materia, blocchi)</label><textarea id="pReq" rows="3"></textarea>
     <div class="row"><button class="btn primary" id="pSend">Invia al tutor</button></div>
-    <p class="small mute">Il tutor risponde con proposte da approvare qui sopra. Inviare una richiesta non cambia il piano.</p></article>
+    <p class="small mute">La richiesta non modifica il piano.</p></article>
   <article class="card"><h3>Storico</h3><div id="pHist" class="small"></div></article>
 </section>
 
@@ -359,6 +374,7 @@
 
 <script src="sync.js"></script>
 <script src="picker-config.js"></script>
+<script src="focus-esiti-core.js"></script>
 <script src="adapter.js"></script>
 <script src="progress.js"></script>
 <script src="career.js"></script>
@@ -404,5 +420,9 @@
 <script src="travel.js"></script>
 <script src="travel-ui.js"></script>
 <script src="concentrazione.js"></script>
+<script src="study-suite-grade.js"></script>
+<script src="study-suite-policy.js"></script>
+<script src="study-suite.js"></script>
+<script src="focus-esiti.js"></script>
 </body>
 </html>

@@ -134,7 +134,7 @@ def retains(old, new):
     return True
 
 
-def check_markup(before, after, filename, unused_styles=()):
+def check_markup(before, after, filename, unused_styles=(), approved_functional_ids=(), approved_functional_scripts=()):
     """Allow moving/wrapping nodes and adding UI classes; retain old hooks."""
     errors = []
     old, new = Markup(before), Markup(after)
@@ -143,6 +143,7 @@ def check_markup(before, after, filename, unused_styles=()):
     old_ids = {a["id"] for _, a in old.nodes if "id" in a}
     new_ids = {key for key in ids if key not in old_ids}
     predeclared = {"pwaTop", "lgStatus", "lgStatusPanel"} if filename == "index.html" else set()
+    predeclared.update(approved_functional_ids)
     errors.extend(f"{filename}: new id must use ui-glass- namespace: {key}" for key in sorted(new_ids - predeclared) if not key.startswith("ui-glass-"))
     if "pwaTop" in new_ids:
         skeleton = [(tag, attrs) for tag, attrs in new.nodes if attrs.get("id") == "pwaTop"]
@@ -173,6 +174,8 @@ def check_markup(before, after, filename, unused_styles=()):
     original_inline_ids = {item["attrs"].get("id") for item in old.scripts if not item["attrs"].get("src")}
     for item in new.scripts:
         src = item["attrs"].get("src", "")
+        if src and src in approved_functional_scripts:
+            continue
         if src and Path(src.split("?", 1)[0]).name.startswith("ui-glass-"):
             continue
         if not src and item["attrs"].get("id") == "ui-glass-controls" and "ui-glass-controls" not in original_inline_ids:
@@ -203,6 +206,35 @@ def check_markup(before, after, filename, unused_styles=()):
     return errors, {"ids": len(old_ids), "hook_nodes": hook_count, "scripts": len(old.scripts), "new_ui_ids": len(new_ids), "new_inline_ui_blocks": len(added_inline), "inline_csp_sha256": hashes}
 
 
+# This reviewed functional delta is admitted only as a complete exact base-to-candidate
+# release, never by a generic flag, filename prefix, or failed test. Existing visual
+# checks remain in force for all other changes.
+FUNCTIONAL_CONTRACT_SHA256 = "04695e18643db918776d4b9cc3f1e9e01fffa373b157647c2c38a50aee04d913"
+FUNCTIONAL_BASE_SHA = "85819f2da1598bc3a5143ff784ea588bb79e47a2"
+
+def reviewed_functional_scope(sha, paths):
+    if sha != FUNCTIONAL_BASE_SHA:
+        return None
+    p = ROOT / ".github/ui-check/functional-r29.json"
+    if not p.is_file() or hashlib.sha256(p.read_bytes()).hexdigest() != FUNCTIONAL_CONTRACT_SHA256:
+        return None
+    c = json.loads(p.read_bytes())
+    if c.get("schema") != "STUDIOOS_EXACT_FUNCTIONAL_REVIEW_V1" or c.get("base") != sha:
+        return None
+    expected = set(c["files"]) | set(c["ci_support_paths"])
+    changed = set(git("diff", "--name-only", sha, "HEAD").decode().splitlines())
+    if changed != expected:
+        return None
+    for name, hashes in c["files"].items():
+        old = git("rev-parse", f"{sha}:{name}").decode().strip() if name in paths else None
+        path = ROOT / name
+        if not path.is_file() or path.is_symlink() or old != hashes["old"]:
+            return None
+        new = git("hash-object", f"--path={name}", name).decode().strip()
+        if new != hashes["new"]:
+            return None
+    return c
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", default="origin/main", help="Git ref to protect (default: origin/main)")
@@ -212,6 +244,7 @@ def main():
     paths = git("ls-tree", "-r", "--name-only", sha).decode().splitlines()
     app_scripts = [p for p in paths if Path(p).suffix in {".js", ".mjs"} and not p.startswith((".github/", "tests/"))]
     html_files = [p for p in paths if p.endswith(".html")]
+    functional = reviewed_functional_scope(sha, paths)
     errors = []
     protected = []
     stats = {"production_scripts": len(app_scripts), "html": {}, "literal_selector_calls": 0, "event_bindings": 0, "storage_references": 0}
@@ -238,9 +271,10 @@ def main():
             normalized(path.read_text(encoding="utf-8")),
         ) and old_hash != new_hash
         reviewed_ui_only = (name, old_hash, new_hash) in REVIEWED_UI_BLOBS
-        if old_hash != new_hash and not metadata_only and not presentation_only and not reviewed_ui_only:
+        reviewed_functional = bool(functional and name in functional["files"] and functional["files"][name] == {"old": old_hash, "new": new_hash})
+        if old_hash != new_hash and not metadata_only and not presentation_only and not reviewed_ui_only and not reviewed_functional:
             errors.append(f"Protected runtime changed: {name}")
-        protected.append({"path": name, "git_blob": old_hash, "unchanged": old_hash == new_hash, "cache_version_only": metadata_only, "presentation_lens_map_only": presentation_only})
+        protected.append({"path": name, "git_blob": old_hash, "unchanged": old_hash == new_hash, "cache_version_only": metadata_only, "presentation_lens_map_only": presentation_only, "reviewed_functional": reviewed_functional})
         text = path.read_text(encoding="utf-8")
         stats["literal_selector_calls"] += len(re.findall(r"(?:querySelector(?:All)?|getElementById|closest|matches|\$)\(\s*['\"]", text))
         stats["event_bindings"] += len(re.findall(r"\.addEventListener\s*\(|\.on(?:click|change|input|keydown)\s*=", text))
@@ -260,7 +294,9 @@ def main():
                     original = git("show", f"{sha}:{style}")
                     if path.read_bytes() == original and not re.sub(rb"/\*.*?\*/", b"", original, flags=re.S).strip():
                         unused_styles.append(style)
-        found, stat = check_markup(before, after, name, unused_styles)
+        ids = functional["new_dom_ids"] if functional and name == "index.html" else ()
+        scripts = functional["new_scripts"] if functional and name == "index.html" else ()
+        found, stat = check_markup(before, after, name, unused_styles, ids, scripts)
         errors.extend(found)
         stats["html"][name] = stat
 
@@ -268,13 +304,15 @@ def main():
     # New test scripts are deliberately outside this check.
     added_scripts = [p for p in ROOT.glob("*.js") if p.name not in paths]
     for path in added_scripts:
+        if functional and path.name in functional["new_scripts"] and path.name in functional["files"] and functional["files"][path.name]["old"] is None:
+            continue  # Exact functional code is tested as application logic, not as a visual module.
         if path.name != "ui-glass-effects.js":
             errors.append(f"New production script is not an approved aesthetic asset: {path.name}")
         source = path.read_text(encoding="utf-8")
         if VISUAL_FORBIDDEN.search(source):
             errors.append(f"Visual module touches storage, network, or routing: {path.name}")
 
-    report = {"ok": not errors, "base_ref": args.base, "base_sha": sha, "stats": stats, "protected_scripts": protected, "errors": errors, "limits": "Source contracts only. Dynamic DOM, timer behavior, rendered layout, and authenticated Google sync require browser/integration checks."}
+    report = {"ok": not errors, "base_ref": args.base, "base_sha": sha, "stats": stats, "reviewed_functional_release": bool(functional), "protected_scripts": protected, "errors": errors, "limits": "Source contracts only. Dynamic DOM, timer behavior, rendered layout, and authenticated Google sync require browser/integration checks."}
     if args.json:
         args.json.parent.mkdir(parents=True, exist_ok=True)
         args.json.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

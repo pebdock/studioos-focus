@@ -35,6 +35,8 @@
 
   function simulate() {
     var bl = blocks();
+    state.res={ok:false,unresolved:[{reason:"HOLD: regole viaggi non riallineate alla revisione corrente. Richiedi al tutor una proposta verificata."}],moves:[],violations:[],margins:[],blocks:bl}; return state.res;
+    /* Legacy simulator kept for source reconciliation, never called here. */
     if (!bl.length) { state.res = { ok: false, unresolved: [{ reason: "PROGRAMMA non ancora caricato: aggiorna e riprova" }], moves: [], violations: [], margins: [] }; return state.res; }
     state.res = T.simulate(bl, state.trips); state.res.before = bl; return state.res;
   }
@@ -74,6 +76,7 @@
   function render() {
     var box = document.getElementById("travelPanel"); if (!box) return;
     var cfg = jget(KC, {}), a = state.wk, b = T.addDays(a, 6);
+    box.innerHTML = '<h3>Viaggi: revisione necessaria</h3><p class="mute small">Il vecchio motore viaggi non è autorizzato sulla revisione corrente. Nessuna scrittura o ripristino automatico; prepara una richiesta al tutor.</p>'; return;
     box.innerHTML = '<h3>Viaggi della settimana</h3><p class="mute small">2 giorni a scelta, fino al 15/02. Spostiamo solo blocchi “Da iniziare”; Completato, Parziale e Min fatti restano dove sono.</p>' +
       '<div class="trv-nav"><button class="btn ghost" data-ta="prev">◀</button><b>' + it(a) + "–" + it(b) + '</b><button class="btn ghost" data-ta="next">▶</button></div>' +
       state.trips.map(tripRow).join("") +
@@ -87,6 +90,8 @@
     a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000);
   }
   async function post(patch) {
+    throw new Error("HOLD: modifiche viaggi disabilitate finché la revisione corrente non è verificata");
+    /* Legacy transport retained but unreachable. */
     var cfg = jget(KC, {});
     if (!cfg.url || !cfg.token) throw new Error("Web App non configurata");
     var resp = await fetch(cfg.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ token: cfg.token }, patch)) });
@@ -94,6 +99,7 @@
   }
   async function refreshIndex() { if (typeof loadIndex === "function") { try { await loadIndex(); } catch (e) { /* copia locale */ } } }
   async function apply() {
+    say("HOLD: usa una proposta del tutor verificata sul piano corrente."); return;
     if (state.busy) return; state.busy = true;
     try {
       await refreshIndex();
@@ -109,6 +115,7 @@
     } catch (e) { say("Applicazione fallita: " + String(e.message || e).slice(0, 120)); } finally { state.busy = false; }
   }
   async function restore() {
+    say("HOLD: ripristino viaggi richiede una nuova verifica del piano."); return;
     var log = jget(K, {}), cur = log[state.wk];
     if (cur && cur.moves && cur.moves.length) {
       var inv = cur.moves.map(function (m) { return { id: m.id, row: m.row, mat: m.mat, from: m.to, to: m.from, f0: m.f, f: m.f0 }; });

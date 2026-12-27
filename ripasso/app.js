@@ -1,15 +1,15 @@
 /* STUDIOOS Focus · Ripasso · interfaccia (1.0.0)
    Sezione separata da Focus. Legge in sola lettura il piano già scaricato da Focus su questo dispositivo
-   (chiavi sfocus.*index) e salva i propri progressi solo in sfocus_rp_state. Nessuna richiesta di rete. */
+   (chiavi del solo account collegato) e salva i progressi nello stesso spazio locale. Nessuna richiesta di rete. */
 (function(){
   "use strict";
   const C=window.STUDIOOS_RIPASSO_CORE,G=window.STUDIOOS_RIPASSO_GEN,B=window.STUDIOOS_RIPASSO_BANK;
-  const KEY="sfocus_rp_state",DAY=C.DAY,ORDER=["MDP","BD","RETI","OOP","MN"];
+  const SESSION_PREFIX=linkedPrefix(),KEY=(SESSION_PREFIX||"sfocus.unlinked.")+"ripasso.v1",DAY=C.DAY,ORDER=["MDP","BD","RETI","OOP","MN"];
   const TYPE={flash:"Scheda",mcq:"Risposta singola",multi:"Più risposte",open:"Risposta aperta",gen:"Esercizio"};
   const $=id=>document.getElementById(id);
   const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
-  const pad=n=>String(n).padStart(2,"0"),iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
-  const nowMin=d=>d.getHours()*60+d.getMinutes(),toMin=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(t||"");return m?Number(m[1])*60+Number(m[2]):NaN};
+  const pad=n=>String(n).padStart(2,"0"),iso=d=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Rome",year:"numeric",month:"2-digit",day:"2-digit"}).format(d);
+  const nowMin=d=>{const x=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Rome",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(d).split(":");return Number(x[0])*60+Number(x[1])},toMin=t=>{const m=/^(\d{1,2}):(\d{2})/.exec(t||"");return m?Number(m[1])*60+Number(m[2]):NaN};
   const fmtN=x=>{if(typeof x!=="number")return String(x);if(!Number.isFinite(x))return String(x);const a=Math.abs(x);if(a!==0&&(a<1e-3||a>=1e6))return x.toExponential(3).replace(".",",");return String(Math.round(x*1e4)/1e4).replace(".",",")};
   const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
@@ -18,21 +18,24 @@
   function fresh(){return {v:1,cards:{},log:[],prefs:{studied:true},over:0}}
   function load(){const s=store.get(KEY,null);if(!s||typeof s!=="object"||typeof s.cards!=="object")return fresh();const b=fresh();return {v:1,cards:s.cards||{},log:Array.isArray(s.log)?s.log:[],prefs:Object.assign(b.prefs,s.prefs||{}),over:Number(s.over)||0}}
   let S=load();
+  const checkAccount=()=>{if(linkedPrefix()!==SESSION_PREFIX)location.reload()};window.addEventListener("storage",e=>{if(e.key==="sfocus.pwa.cfg2")checkAccount()});document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkAccount()});
   function save(){S.log=S.log.slice(-4000);if(!store.set(KEY,S))toast("Salvataggio non riuscito: la memoria del browser è piena o bloccata.")}
 
   /* ---------------- esami e piano ---------------- */
-  function daysTo(s,now){const x=B.subjects[s];if(!x||x.off)return 99;return Math.ceil((new Date(x.exam+"T09:00:00")-(now||new Date()))/DAY)}
-  function open(s,now){const x=B.subjects[s];return !!x&&!x.off&&new Date((x.end||x.exam)+"T23:59:00")>=(now||new Date())}
+  function linkedPrefix(){try{const cfg=JSON.parse(localStorage.getItem("sfocus.pwa.cfg2")||"null");return cfg&&cfg.sheet&&cfg.arch?"sfocus.data."+cfg.sheet+"."+cfg.arch+".":null}catch(e){return null}}
+  function currentMeta(){try{const p=SESSION_PREFIX;return p?JSON.parse(localStorage.getItem(p+"planMeta")||"null"):null}catch(e){return null}}
+  function knownExam(s){const m=currentMeta();if(!m||!m.examsAt||Date.now()-m.examsAt<0||Date.now()-m.examsAt>240000||!Array.isArray(m.exams))return null;const dates=m.exams.filter(x=>Array.isArray(x)&&x[1]===s&&/^\d{4}-\d{2}-\d{2}$/.test(x[0]||"")).map(x=>x[0]).sort();return dates.length?{first:dates[0],last:dates.at(-1)}:null}
+  function daysTo(s,now){const x=knownExam(s);if(!x)return 99;return Math.round((Date.parse(x.first+"T12:00:00Z")-Date.parse(iso(now||new Date())+"T12:00:00Z"))/DAY)}
+  function open(s,now){const x=B.subjects[s],e=knownExam(s);return !!x&&!x.off&&(!e||e.last>=iso(now||new Date()))}
   function readPlan(){
-    let best=null;
-    try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||!/^sfocus\.(?:[^]*\.)?index$/.test(k))continue;const v=JSON.parse(localStorage.getItem(k));if(v&&v.idx&&typeof v.idx==="object"&&(!best||(v.at||0)>(best.at||0)))best=v}}catch(e){best=null}
-    if(!best)return null;
+    let best=null;try{const p=SESSION_PREFIX;if(p)best=JSON.parse(localStorage.getItem(p+"index")||"null")}catch(e){best=null}
+    if(!best||!best.at||Date.now()-best.at<0||Date.now()-best.at>240000||!best.idx||typeof best.idx!=="object")return null;
     const list=Object.values(best.idx).filter(e=>e&&/^\d{4}-\d{2}-\d{2}$/.test(e.date||"")&&ORDER.includes(e.mat)&&e.stato!=="Rinviato");
     list.sort((a,b)=>(a.date+a.from).localeCompare(b.date+b.from));
     const now=new Date(),today=iso(now),yest=iso(new Date(now-DAY)),m=nowMin(now),P={at:best.at,past:{},all:{},cnt:{},recent:[]};
     for(const s of ORDER){P.past[s]=" ";P.all[s]=" ";P.cnt[s]=0}
     for(const e of list){const txt=" "+C.fold((e.arg||"")+" "+(e.cons||""))+" ";P.all[e.mat]+=txt;
-      const done=e.date<today||(e.date===today&&toMin(e.from)<=m)||/complet|parzial/i.test(e.stato||"");
+      const done=/^(Affrontato|Verificato autonomamente)$/.test(e.stato||"")&&Number(e.fatti)>=Number(e.min)&&Number(e.min)>0;
       if(done){P.past[e.mat]+=txt;P.cnt[e.mat]++}
       if((e.date===today&&toMin(e.from)<=m)||e.date===yest)P.recent.push(e)}
     P.recent.sort((a,b)=>(b.date+b.from).localeCompare(a.date+a.from));
@@ -41,8 +44,8 @@
   const reCache=new Map();
   function tagRe(t){if(reCache.has(t))return reCache.get(t);const f=C.fold(t).replace(/[.*+?^${}()|[\]\\]/g,"\\$&");const r=new RegExp("(^|[^a-z0-9])"+f+(f.length<=3?"($|[^a-z0-9])":""));reCache.set(t,r);return r}
   const tagHits=(x,txt)=>(x.tags||[]).filter(t=>tagRe(t).test(txt)).length;
-  /* «già studiato»: un suo argomento compare in un blocco già iniziato; se il piano non lo nomina mai, basta che la materia sia cominciata */
-  function studied(x){if(!PL)return true;if(tagHits(x,PL.past[x.s]))return true;return !tagHits(x,PL.all[x.s])&&PL.cnt[x.s]>0}
+  /* «già studiato»: solo una corrispondenza con argomento già completato. */
+  function studied(x){return !!PL&&tagHits(x,PL.past[x.s])>0}
 
   /* ---------------- elementi e sessioni ---------------- */
   const ALL=[].concat(B.items.map(it=>({k:"i",id:it.id,s:it.s,w:it.w,tags:it.tags,t:it.t,it})),G.list.map(g=>({k:"g",id:g.id,s:g.s,w:g.w,tags:g.tags,t:"gen",g})));
@@ -100,7 +103,7 @@
   function dueCount(){const now=Date.now();let n=0;for(const id in S.cards){const st=S.cards[id],x=BYID.get(id);if(x&&open(x.s)&&st.due&&st.due<=now)n++}return n}
   function renderHome(){
     PL=readPlan();const now=new Date();
-    $("rpExams").innerHTML=ORDER.map(s=>{const x=B.subjects[s],d=daysTo(s,now);if(!open(s,now))return "";return `<span class="rp-exam rp-s-${s.toLowerCase()}"><b>${s}</b> ${d>0?d+" gg":d===0?"oggi":"orale"}${x.est?" (stima)":""}</span>`}).join("");
+    $("rpExams").innerHTML=ORDER.map(s=>{const x=B.subjects[s],d=daysTo(s,now);if(!open(s,now))return "";return `<span class="rp-exam rp-s-${s.toLowerCase()}"><b>${s}</b> ${knownExam(s)?(d>0?d+" gg":d===0?"oggi":"orale"):"data non verificata"}${x.est?" (stima)":""}</span>`}).join("");
     const sg=suggest();const due=dueCount();
     $("rpSuggest").innerHTML=`<div class="rp-sugg-t">Adesso ti conviene</div><button class="rp-big" type="button" data-act="mode" data-mode="${sg.mode}"${sg.block?` data-block="${esc(sg.block.id)}"`:""}><span class="rp-ico" aria-hidden="true">${MODES[sg.mode].ico}</span><span><b>${esc(MODES[sg.mode].t)}</b><small>${esc(sg.why)}</small></span></button><p class="rp-note">${due?`${due} ${due===1?"domanda è":"domande sono"} in scadenza oggi.`:"Nessuna domanda in scadenza: si parte da quelle che ricorrono di più all'esame."}</p>`;
     $("rpModes").innerHTML=Object.entries(MODES).filter(([k])=>k!=="libero").map(([k,m])=>`<button class="rp-mode" type="button" data-act="mode" data-mode="${k}"><span class="rp-ico" aria-hidden="true">${m.ico}</span><b>${esc(m.t)}</b><small>${esc(m.d)}</small></button>`).join("");
@@ -177,7 +180,7 @@
 
   function renderStats(){const now=Date.now();let rows="";
     for(const s of ORDER){const xs=ALL.filter(x=>x.s===s),seen=xs.filter(x=>S.cards[x.id]&&S.cards[x.id].seen),m=xs.reduce((a,x)=>a+C.mastery(S.cards[x.id]),0)/Math.max(1,xs.length),due=xs.filter(x=>S.cards[x.id]&&S.cards[x.id].due&&S.cards[x.id].due<=now).length,hard=xs.filter(x=>S.cards[x.id]&&(S.cards[x.id].lapses||0)>=2).length,d=daysTo(s),st=PL?xs.filter(studied).length:xs.length;
-      rows+=`<tr><th scope="row">${subjPill(s)}</th><td>${open(s)?(d>0?d+" gg":d===0?"oggi":"orale"):B.subjects[s].off?"estate":"fatto"}${B.subjects[s].est?"*":""}</td><td>${seen.length}/${xs.length}<small class="rp-mute"> · ${st} studiate</small></td><td><span class="rp-bar"><span style="width:${Math.round(m*100)}%"></span></span> ${Math.round(m*100)}%</td><td>${due}${hard?`<small class="rp-mute"> · ${hard} difficili</small>`:""}</td></tr>`}
+      rows+=`<tr><th scope="row">${subjPill(s)}</th><td>${open(s)?(knownExam(s)?(d>0?d+" gg":d===0?"oggi":"orale"):"data non verificata"):B.subjects[s].off?"estate":"fatto"}${B.subjects[s].est?"*":""}</td><td>${seen.length}/${xs.length}<small class="rp-mute"> · ${st} studiate</small></td><td><span class="rp-bar"><span style="width:${Math.round(m*100)}%"></span></span> ${Math.round(m*100)}%</td><td>${due}${hard?`<small class="rp-mute"> · ${hard} difficili</small>`:""}</td></tr>`}
     const today=iso(new Date()),lt=S.log.filter(l=>iso(new Date(l.t))===today),days=new Set(S.log.map(l=>iso(new Date(l.t))));let streak=0;for(let d=new Date();days.has(iso(d));d=new Date(d-DAY))streak++;
     const worst=Object.entries(S.cards).filter(([id,st])=>BYID.has(id)&&(st.lapses||0)>0).sort((a,b)=>(b[1].lapses||0)-(a[1].lapses||0)).slice(0,8);
     $("rpStats").innerHTML=`<div class="rp-card"><h2>Progressi</h2><div class="rp-kpis"><div><b>${lt.length}</b><small>risposte oggi</small></div><div><b>${lt.length?Math.round(100*lt.filter(l=>l.q>=4).length/lt.length):0}%</b><small>giuste oggi</small></div><div><b>${streak}</b><small>giorni di fila</small></div><div><b>${dueCount()}</b><small>in scadenza</small></div></div>
