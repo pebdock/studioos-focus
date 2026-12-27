@@ -3,7 +3,8 @@
 - Pasti protetti 45 minuti; estensione +10 solo entro la fine verificata del blocco.
 - Motore viaggi precedente: HOLD per revisione, nessuna scrittura/ripristino con regole obsolete.
 - Esercizi integrativi: import locale privato dei bank JSON e di una mappa blocchi esattamente vincolata alla revisione vigente. Import di anteprime non attivate non ammesso. Proposta opzionale dopo completamento misurato e verifica di margine, 5 minuti prima/dopo; nessuna attività obbligatoria aggiunta. Nessun invio al server. Ripasso non mescola account e non considera il semplice trascorrere del tempo come studio.
-- OAuth e connettori esistenti invariati salvo il nuovo canale append-only FOCUS_ESITI su foglio privato selezionato. Esiti per attività manuali e correzioni con UUID, dettagli facoltativi. Coda locale per evento, sincronizzazione RAW e verifica rilettura; invio incerto solo verifica, nessun reinvio automatico. Nessun test Windows/browser reale o pubblicazione svolti.
+- I link Apri usano il collegamento esplicito corrente del piano; le destinazioni native discordanti non sono aperte. Le copie Windows restano nel percorso relativo autorizzato dell'account.
+- OAuth esistente invariato; nuovo canale append-only FOCUS_ESITI su foglio privato selezionato. Esiti per attività manuali e correzioni con UUID, dettagli facoltativi. Coda locale per evento, sincronizzazione RAW e verifica rilettura; invio incerto solo verifica, nessun reinvio automatico. Nessun test Windows/browser reale o pubblicazione svolti.
 
 # STUDIOOS Focus
 

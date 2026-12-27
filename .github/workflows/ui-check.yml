@@ -45,6 +45,13 @@ jobs:
           node --version
           npm install --prefix "$RUNNER_TEMP/focus-ui" --no-audit --no-fund --no-save --no-package-lock --ignore-scripts playwright@1.65.1 pngjs@7.0.0
           "$RUNNER_TEMP/focus-ui/node_modules/.bin/playwright" install --with-deps chromium webkit
+      - name: Verify functional study and manual feedback contracts
+        env:
+          NODE_PATH: ${{ runner.temp }}/focus-ui/node_modules
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/focus-browsers
+        run: |
+          for test in test/*.test.js; do node "$test" || exit $?; done
+          node .github/ui-check/functional-r29-browser.cjs
       - name: Verify assets and render synthetic study data
         env:
           NODE_PATH: ${{ runner.temp }}/focus-ui/node_modules

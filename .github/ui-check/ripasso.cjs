@@ -11,8 +11,8 @@ const server=http.createServer((q,r)=>{let p=decodeURIComponent(q.url.split('?')
 const fails=[];let checks=0;
 const check=(c,m)=>{checks++;if(!c){fails.push(m);console.log('FAIL',m)}};
 const PLAN={
-  'R20-9001':{id:'R20-9001',row:6,date:'2026-11-22',from:'09:00',to:'11:00',mat:'MDP',arg:'Probabilità condizionata e Bayes',cons:'esercizi bayes, indipendenza',min:120,stato:'Completato',fatti:120},
-  'R20-9002':{id:'R20-9002',row:7,date:'2026-11-23',from:'14:00',to:'15:30',mat:'BD',arg:'SQL: GROUP BY, HAVING e divisione con NOT EXISTS',cons:'Fai: query con having, null e count',min:90,stato:'Da iniziare',fatti:0},
+  'R20-9001':{id:'R20-9001',row:6,date:'2026-11-22',from:'09:00',to:'11:00',mat:'MDP',arg:'Probabilità condizionata e Bayes',cons:'esercizi bayes, indipendenza',min:120,stato:'Affrontato',fatti:120},
+  'R20-9002':{id:'R20-9002',row:7,date:'2026-11-23',from:'14:00',to:'15:30',mat:'BD',arg:'SQL: GROUP BY, HAVING e divisione con NOT EXISTS',cons:'Fai: query con having, null e count',min:90,stato:'Affrontato',fatti:90},
   'R20-9003':{id:'R20-9003',row:8,date:'2027-01-20',from:'09:00',to:'11:00',mat:'RETI',arg:'TCP congestione',cons:'',min:120,stato:'Da iniziare',fatti:0}};
 async function answerAll(page,limit){
   for(let n=0;n<limit;n++){
@@ -39,9 +39,16 @@ async function run(){
       const page=await context.newPage(),errors=[];
       page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
       await page.clock.setFixedTime(new Date('2026-11-23T15:40:00'));
-      await page.addInitScript(p=>{if(!localStorage.getItem('sfocus.unlinked.index'))localStorage.setItem('sfocus.unlinked.index',JSON.stringify({at:Date.now(),idx:p}))},PLAN);
+      await page.addInitScript(p=>{const prefix='sfocus.data.synthetic-sheet.synthetic-arch.';if(!localStorage.getItem(prefix+'index')){
+       localStorage.setItem('sfocus.pwa.cfg2',JSON.stringify({sheet:'synthetic-sheet',arch:'synthetic-arch',readOnly:true}));
+       localStorage.setItem(prefix+'index',JSON.stringify({at:Date.now(),idx:p}));
+       localStorage.setItem(prefix+'planMeta',JSON.stringify({examsAt:Date.now(),exams:[['2027-01-25','MDP','Sintetico'],['2027-02-03','BD','Sintetico'],['2027-02-12','OOP','Sintetico'],['2027-02-15','MN','Sintetico']]}));
+       localStorage.setItem('sfocus.unlinked.index',JSON.stringify({at:Date.now(),idx:{'R20-9999':{...p['R20-9002'],id:'R20-9999',arg:'non collegato'}}}));
+       localStorage.setItem('sfocus_rp_state',JSON.stringify({sentinel:'legacy-not-imported'}));
+      }},PLAN);
       await page.goto(origin+'/ripasso/',{waitUntil:'load'});
       await page.waitForSelector('#rpModes .rp-mode');
+      check(await page.locator('#rpBlock option[value="R20-9999"]').count()===0,`${tag}: vecchio account escluso`);
       check(await page.locator('#rpModes .rp-mode').count()===7,`${tag}: 7 modalità`);
       check(await page.locator('#rpSuggest .rp-big').getAttribute('data-mode')==='fine',`${tag}: suggerisce fine blocco dopo il blocco BD`);
       check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${tag}: nessuno scorrimento orizzontale`);
@@ -76,9 +83,9 @@ async function run(){
       await home(page);
       await page.click('.rp-top [data-act="stats"]');
       check(await page.locator('.rp-table tbody tr').count()===5,`${tag}: progressi per 5 materie`);
-      const saved=await page.evaluate(()=>Object.keys(JSON.parse(localStorage.getItem('sfocus_rp_state')).cards).length);
-      check(saved>10,`${tag}: progressi salvati`);
-      check((await page.evaluate(()=>Object.keys(localStorage).filter(k=>k!=='sfocus_rp_state'&&k!=='sfocus.unlinked.index'))).length===0,`${tag}: nessuna altra chiave scritta`);
+      const saved=await page.evaluate(()=>Object.keys(JSON.parse(localStorage.getItem('sfocus.data.synthetic-sheet.synthetic-arch.ripasso.v1')).cards).length);
+      check(saved>10,`${tag}: progressi salvati`);check(await page.evaluate(()=>JSON.parse(localStorage.getItem('sfocus_rp_state')).sentinel==='legacy-not-imported'),`${tag}: storico globale non migrato`);
+      check((await page.evaluate(()=>Object.keys(localStorage).filter(k=>!['sfocus_rp_state','sfocus.unlinked.index','sfocus.pwa.cfg2','sfocus.data.synthetic-sheet.synthetic-arch.index','sfocus.data.synthetic-sheet.synthetic-arch.planMeta','sfocus.data.synthetic-sheet.synthetic-arch.ripasso.v1'].includes(k)))).length===0,`${tag}: nessuna altra chiave scritta`);
       await page.reload();await page.waitForSelector('#rpModes .rp-mode');
       check(await page.evaluate(()=>Object.keys(window.STUDIOOS_RIPASSO.state().cards).length)===saved,`${tag}: progressi dopo ricarica`);
       check(errors.length===0,`${tag}: nessun errore in pagina ${errors.join(' | ')}`);

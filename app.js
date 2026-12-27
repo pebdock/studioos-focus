@@ -107,16 +107,32 @@ async function sheetGet(range){const p=await call("Google Sheets","get_values",{
 /* File dell'intervallo (2.8.0): su un PC Windows, se attivato nelle impostazioni, i nomi dei file in «Apri» diventano link.
    PDF -> Zotero alla pagina indicata; altri file -> copia di lavoro (cartella Esercizi) in VS Code; indirizzi web -> nuova scheda.
    La mappa sta nella scheda FILE_APRI (generata da zotero/mappa_apri.py); senza mappa resta il testo. Impostazione solo locale. */
-const FKEY="sfocus_files",FMAP="sfocus_files_map";let FILES={on:false,v:0,at:0,sig:"",base:"",by:{}};
-function setFiles(v){const sig=JSON.stringify(v);if(sig===FILES.sig)return;FILES.sig=sig;const by={};for(const r of v.slice(1))if(r&&r[0]&&r[1]&&r[3])(by[r[0]]=by[r[0]]||[]).push({n:String(r[1]),tipo:String(r[2]||""),id:String(r[3])});FILES.by=by;FILES.base=String((v[1]||[])[6]||"").replace(/\\/g,"/");FILES.v++}
-function initFiles(){const on=isWin&&localStorage.getItem(FKEY)==="1";if(on!==FILES.on){FILES.on=on;FILES.v++}if(on&&!Object.keys(FILES.by).length)try{const c=JSON.parse(localStorage.getItem(FMAP)||"null");if(Array.isArray(c))setFiles(c)}catch(_){}}
+const FKEY=DATA_PREFIX+"files.enabled",FMAP=DATA_PREFIX+"files.map";let FILES={on:false,v:0,at:0,sig:"",base:"",by:{}};
+function sameFilesAccount(){try{const c=JSON.parse(localStorage.getItem("sfocus.pwa.cfg2")||"null");return !!c&&c.sheet===SHEET_ID&&c.arch===ARCH_ID&&DATA_PREFIX.startsWith("sfocus.data.")}catch(_){return false}}
+function safeCopySegments(s){const parts=String(s||"").replace(/\\/g,"/").split("/");return parts.length&&parts.every(x=>x&&x!=="."&&x!==".."&&!/[<>:"|?*%\x00-\x1f\x7f]/.test(x)&&!/[. ]$/.test(x)&&!(/^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i.test(x)))?parts:null}
+function safeCopyBase(s){s=String(s||"").replace(/\\/g,"/").replace(/\/+$/,"");const m=/^([A-Za-z]:)\/(.+)$/.exec(s);const p=m&&safeCopySegments(m[2]);return p?m[1]+"/"+p.join("/"):""}
+function clearFiles(){FILES.by={};FILES.base="";FILES.sig="";FILES.v++}
+function setFiles(v){const sig=JSON.stringify(v);if(sig===FILES.sig)return;if(!Array.isArray(v)||!Array.isArray(v[0])||JSON.stringify(v[0].slice(0,4))!==JSON.stringify(["Materia","Nome nel piano","Tipo","Chiave Zotero o percorso nella cartella delle copie"])){clearFiles();return}
+ const by={},bases=new Set(v.slice(1).map(r=>safeCopyBase(r?.[6])).filter(Boolean));for(const r of v.slice(1)){if(!r||!r[0]||!r[1]||!r[3])continue;const tipo=String(r[2]||""),id=String(r[3]);if(!["zotero-pdf","zotero","copia","copia-pdf"].includes(tipo))continue;
+  if(tipo.startsWith("zotero")&&!/^[A-Z0-9]{8}$/i.test(id))continue;
+  if(tipo.startsWith("copia")){if(bases.size!==1||!safeCopySegments(id))continue}
+  (by[r[0]]=by[r[0]]||[]).push({n:String(r[1]),tipo,id})}
+ FILES.sig=sig;FILES.by=by;FILES.base=bases.size===1?[...bases][0]:"";FILES.v++;
+}
+function initFiles(){const on=isWin&&sameFilesAccount()&&localStorage.getItem(FKEY)==="1";if(on!==FILES.on){FILES.on=on;FILES.v++}if(!on){if(Object.keys(FILES.by).length)clearFiles();return}
+ if(!Object.keys(FILES.by).length)try{const c=JSON.parse(localStorage.getItem(FMAP)||"null");if(c&&c.at<=Date.now()&&Date.now()-c.at<=18e5&&Array.isArray(c.rows))setFiles(c.rows)}catch(_){}}
 async function loadFiles(force){initFiles();if(!FILES.on||(!force&&Date.now()-FILES.at<18e5))return;FILES.at=Date.now();
-  try{const v=await sheetGet("FILE_APRI!A1:H");if(v.length>1){setFiles(v);try{localStorage.setItem(FMAP,JSON.stringify(v))}catch(_){}}}catch(_){FILES.at=0}}
-function fileHref(p){const e=p.e;if(e.tipo==="zotero-pdf")return"zotero://open-pdf/library/items/"+encodeURIComponent(e.id)+(p.page?"?page="+p.page:"");if(e.tipo==="zotero")return"zotero://open/library/items/"+encodeURIComponent(e.id);
-  if(!FILES.base)return"";return"vscode://file/"+(FILES.base.replace(/\/*$/,"/")+e.id).split("/").map((x,i)=>i===0&&/^[A-Za-z]:$/.test(x)?x:encodeURIComponent(x)).join("/")}
-function openHTML(open,mat){if(!FILES.on||!open)return esc(open);return PROGRESS.files(open,FILES.by[mat]).map(p=>{if(p.url)return`<a class="fopen" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.t)}</a>`;const h=p.e?fileHref(p):"";
-  return h?`<a class="fopen" href="${esc(h)}" title="${p.e.tipo.startsWith("zotero")?"Apri in Zotero"+(p.page?" a pagina "+p.page:""):"Apri la copia di lavoro in VS Code"}">${esc(p.t)}</a>`:esc(p.t)}).join("")}
-function bindFiles(){const c=$("sFiles"),r=$("sFilesRow"),n=$("sFilesNote");if(!c||!r||!isWin)return;r.hidden=false;if(n)n.hidden=false;c.checked=localStorage.getItem(FKEY)==="1";
+ try{const v=await sheetGet("FILE_APRI!A1:H1000");if(!sameFilesAccount()){clearFiles();return}setFiles(v);if(Object.keys(FILES.by).length)try{localStorage.setItem(FMAP,JSON.stringify({at:Date.now(),rows:v}))}catch(_){}else localStorage.removeItem(FMAP)}catch(_){FILES.at=0;clearFiles();try{localStorage.removeItem(FMAP)}catch(e){}}}
+function fileHref(p){const e=p.e;if(!e||!sameFilesAccount())return"";if(e.tipo==="zotero-pdf"||e.tipo==="zotero"){if(!/^[A-Z0-9]{8}$/i.test(e.id))return"";const page=Number(p.page);return(e.tipo==="zotero-pdf"?"zotero://open-pdf/library/items/":"zotero://open/library/items/")+encodeURIComponent(e.id)+(e.tipo==="zotero-pdf"&&Number.isInteger(page)&&page>=1&&page<=100000?"?page="+page:"")}
+ if(!["copia","copia-pdf"].includes(e.tipo))return"";const base=safeCopyBase(FILES.base),parts=safeCopySegments(e.id);if(!base||!parts)return"";return"vscode://file/"+(base+"/"+parts.join("/")).split("/").map((x,i)=>i===0&&/^[A-Za-z]:$/.test(x)?x:encodeURIComponent(x)).join("/")}
+function safeDisplayedDrive(raw){try{const u=new URL(String(raw||""));if(u.protocol!=="https:"||u.username||u.password||!["drive.google.com","docs.google.com"].includes(u.hostname))return"";if(u.hostname==="drive.google.com"&&!(/^\/drive(?:\/u\/\d+)?\/folders\/[A-Za-z0-9_-]+\/?$/.test(u.pathname)||/^\/file\/d\/[A-Za-z0-9_-]+(?:\/view)?\/?$/.test(u.pathname)||u.pathname==="/open"&&/^[A-Za-z0-9_-]+$/.test(u.searchParams.get("id")||"")))return"";if(u.hostname==="docs.google.com"&&!/^\/(?:document|spreadsheets|presentation)\/d\/[A-Za-z0-9_-]+(?:\/.*)?$/.test(u.pathname))return"";return u.href}catch(e){return""}}
+function driveFolderId(raw){const safe=safeDisplayedDrive(raw);if(!safe)return"";try{const u=new URL(safe),m=/^\/drive(?:\/u\/\d+)?\/folders\/([A-Za-z0-9_-]+)\/?$/.exec(u.pathname);return m?m[1]:""}catch(e){return""}}
+function verifiedFolderMap(values){const by=new Map(),owners=new Map();for(const v of values){const mat=okMat(v?.[3]),id=driveFolderId(v?.[8]);if(!mat||!id)continue;if(!by.has(mat))by.set(mat,new Set());by.get(mat).add(id);if(!owners.has(id))owners.set(id,new Set());owners.get(id).add(mat)}return new Map([...by].filter(([mat,a])=>a.size===1&&owners.get([...a][0])?.size===1).map(([mat,a])=>[mat,[...a][0]]))}
+function currentApri(b){return sameFilesAccount()&&b?.apriSourceCurrent===true&&apriIndexAt>0&&Date.now()>=apriIndexAt&&Date.now()-apriIndexAt<=240000?safeDisplayedDrive(b.apri):""}
+function openHTML(open,mat){if(!FILES.on||!sameFilesAccount()||!open)return esc(open);return PROGRESS.files(open,FILES.by[mat]).map(p=>{if(p.url){let u;try{u=new URL(p.url)}catch(e){return esc(p.t)}if(u.protocol!=="https:"||u.username||u.password)return esc(p.t);return`<a class="fopen" data-focus-doc="local" href="${esc(u.href)}" target="_blank" rel="noopener noreferrer">${esc(p.t)}</a>`;}const h=p.e?fileHref(p):"";
+  return h?`<a class="fopen" data-focus-doc="local" href="${esc(h)}" title="${p.e.tipo.startsWith("zotero")?"Apri in Zotero"+(p.page?" a pagina "+p.page:""):"Apri la copia di lavoro in VS Code"}">${esc(p.t)}</a>`:esc(p.t)}).join("")}
+document.addEventListener("click",e=>{const a=e.target.closest?.("[data-focus-doc]");if(!a)return;const type=a.dataset.focusDoc,ok=sameFilesAccount()&&(type==="drive"?apriIndexAt>0&&Date.now()>=apriIndexAt&&Date.now()-apriIndexAt<=240000:type==="local"?FILES.on:false);if(!ok){e.preventDefault();e.stopImmediatePropagation();toast("Sorgente da verificare: aggiorna il piano.");}},true);
+function bindFiles(){const c=$("sFiles"),r=$("sFilesRow"),n=$("sFilesNote");if(!c||!r||!isWin||!sameFilesAccount())return;r.hidden=false;if(n)n.hidden=false;c.checked=localStorage.getItem(FKEY)==="1";
   c.addEventListener("change",async()=>{localStorage.setItem(FKEY,c.checked?"1":"0");await loadFiles(true);const i=$("sbInner");if(i)i.dataset.h="";if(cur)paintSteps();
     toast(c.checked?(Object.keys(FILES.by).length?"File degli intervalli attivi su questo PC":"Mappa dei file non raggiungibile: per ora resta il testo"):"File degli intervalli spenti")})}
 // Le date e gli orari di PROGRAMMA sono locali di Roma. Non modificare mai l'indice storico.
@@ -140,15 +156,19 @@ function showPlanStart(){
   el.hidden=!planStart||curDay>planStart.day;
   el.textContent=el.hidden?"":"Avvio del piano · "+planStart.label;
 }
+let apriMetaAt=0,apriIndexAt=0,apriMetadata=new Map();
 async function loadIndex(){
   // A single consistent snapshot replaces the previous five separate requests.
-  const values=await sheetGet("PROGRAMMA!A6:L1000"),idx={};if(FILES.on)loadFiles().then(()=>{if(cur)paintSteps()}).catch(()=>{});
+  const values=await sheetGet("PROGRAMMA!A6:L1000"),idx={};
+  const folderMap=verifiedFolderMap(values);if(Date.now()-apriMetaAt>=180000){apriMetaAt=Date.now();try{const r=await call("Google Sheets","get_programma_apri_links",{spreadsheetId:SHEET_ID});apriMetadata=Array.isArray(r?.links)?new Map(r.links.map(x=>[x.row,x])):new Map()}catch(e){apriMetadata=new Map()}}const nativeApri=apriMetadata;
+if(FILES.on)loadFiles().then(()=>{if(cur)paintSteps()}).catch(()=>{});
   for(let k=0;k<values.length;k++){const v=values[k]||[],id=v[11];
     if(!/^R20-\d{4}$/.test(id||"")||!okDate(v[0])||!okHM(v[1])||!okHM(v[2]))continue;
-    idx[id]={id,row:k+6,date:v[0],from:v[1],to:v[2],mat:okMat(v[3]),arg:v[4]||"",cons:v[5]||"",min:Math.max(0,Math.min(900,Number(v[6]||0)||0)),mats:v[7]||"",apri:safeUrl(v[8]),stato:v[9]||"",fatti:Math.max(0,Number(v[10]||0)||0)};
+    const link=nativeApri.get(k+6),safeDisplay=safeDisplayedDrive(v[8]),folder=driveFolderId(safeDisplay),displayed=folder&&folderMap.get(okMat(v[3]))!==folder?"":safeDisplay,native=link&&link.id===id&&link.label===String(v[8]||"")?safeDisplayedDrive(link.url):"";
+    idx[id]={id,row:k+6,date:v[0],from:v[1],to:v[2],mat:okMat(v[3]),arg:v[4]||"",cons:v[5]||"",min:Math.max(0,Math.min(900,Number(v[6]||0)||0)),mats:v[7]||"",apri:displayed,apriText:String(v[8]||""),apriNativeMismatch:!!(native&&displayed&&native!==displayed),apriSourceCurrent:!!displayed,stato:v[9]||"",fatti:Math.max(0,Number(v[10]||0)||0)};
   }
   const changed=SYNC.fingerprint(idx)!==SYNC.fingerprint(index);
-  index=idx;LS.set("index",{at:Date.now(),idx});chip("cSh","ok","Sheets ✓");
+  index=idx;apriIndexAt=Date.now();LS.set("index",{at:apriIndexAt,idx});chip("cSh","ok","Sheets ✓");
   if($("cSh"))$("cSh").title="Aggiornamento automatico · "+hm(Date.now());
   return changed;
 }
@@ -177,7 +197,7 @@ async function refreshData(force=false){
     if(changed){
       if(cur){const b=index[cur.id];if(b){Object.assign(cur,{mat:b.mat,start:at(b.date,b.from),end:at(b.date,b.to),title:b.arg,rinv:b.stato==="Rinviato"});
         $("fTitle").textContent=b.arg||b.id;$("fTime").textContent=b.from+"–"+b.to+" · "+b.id;
-        if(b.cons!==LS.get("cons."+b.id,"")){applyCons(b.cons,b);LS.set("cons."+b.id,b.cons);}
+        if(b.cons!==LS.get("cons."+b.id,"")){applyCons(b.cons,b);LS.set("cons."+b.id,b.cons);}else{const a=$("dOpen"),u=currentApri(b);a.href=u||"#";a.hidden=!u;if($("dApriText"))$("dApriText").textContent=u?"":(b.apriText||"");}
       }else{cur.rinv=true;$("fFlag").textContent="Blocco rimosso dal piano · la sessione in corso è conservata";}}
       renderNext();renderToday();renderWeek();renderAnalysis();renderPlanRules();renderStats();render();
       if(curView==="registro"&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement&&document.activeElement.tagName||""))renderMats();
@@ -496,7 +516,7 @@ async function openSession(id,dayHint,quiet){if(run&&run.status==="active"&&run.
     $("fTitle").textContent=arg||id;$("dMat").textContent=(h[0]||[])[0]||"";applyCons(cons,b);LS.set("cons."+id,cons)}
   catch(e){if(!cached)$("dCons").textContent="Consegna non leggibile ora (Sheets non raggiungibile). Usa la descrizione dell'evento in Calendar."}}
   else if(!cached)$("dCons").textContent="Consegna non disponibile senza connessione a Sheets."}
-function applyCons(cons,b){$("dCons").textContent=cons;renderDetailMats(b.mats||$("dMat").textContent||"",b);const a=$("dOpen"),u=safeUrl(b.apri);a.href=u||"#";a.hidden=!u;window.STUDIOOS_STUDY_UI?.renderCurrent();
+function applyCons(cons,b){$("dCons").textContent=cons;renderDetailMats(b.mats||$("dMat").textContent||"",b);const a=$("dOpen"),u=currentApri(b);a.href=u||"#";a.hidden=!u;if($("dApriText"))$("dApriText").textContent=u?"":(b.apriText||"");window.STUDIOOS_STUDY_UI?.renderCurrent();
   const crit=cons.split("\n").filter(l=>/^(Verifica|VERIFICA|SIMULAZIONE|REGOLA)/.test(l.trim())).join("\n");$("dCrit").textContent=crit||"Vedi la consegna completa.";cur.crit=$("dCrit").textContent;buildSteps(cons)}
 /* ---------- scaletta ---------- */
 const CK=["Da iniziare","In corso","Completato","Parziale","Da recuperare"];
@@ -798,7 +818,7 @@ function renderTodayCover(block, today) {
   const material = step ? null : parseMats(block.mats || "")[0];
   const materials = step ? openHTML(step.open, block.mat)
     : material ? esc(material.name) + (material.pp ? ` · pp. ${esc(material.pp)}` : "") : "";
-  const drive = safeUrl(block.apri);
+  const drive = currentApri(block);
   const date = block.date && block.date !== today ? dayLabel(block.date, {weekday:"short", day:"numeric", month:"short"}) : "";
   const markup = `<div class="cover-meta">
     ${block.mat ? `<span class="pill cover-subject">${esc(block.mat)}</span>` : ""}
@@ -809,7 +829,7 @@ function renderTodayCover(block, today) {
   <h3 class="cover-title">${esc(title)}</h3>
   ${materials || drive ? `<div class="cover-attachments">
     ${materials ? `<span class="cover-document">${materials}</span>` : ""}
-    ${drive ? `<a class="cover-document" href="${esc(drive)}" target="_blank" rel="noopener">Apri la cartella o il file su Drive</a>` : ""}
+    ${drive ? `<a class="cover-document" data-focus-doc="drive" href="${esc(drive)}" target="_blank" rel="noopener noreferrer">Apri la cartella o il file su Drive</a>` : ""}
   </div>` : ""}`;
   if (markup !== todayCoverMarkup) {
     panel.innerHTML = markup;
@@ -864,7 +884,7 @@ function renderMats(){const q=$("mSearch").value.trim().toLowerCase(),f=$("mFilt
   let L=Object.values(map);if(q)L=L.filter(x=>(x.m.name+" "+[...x.args].join(" ")).toLowerCase().includes(q));
   const today=todayIso();L.sort((x,y)=>{const nx=x.blocks.filter(b=>b.date>=today).map(b=>b.date).sort()[0]||"9",ny=y.blocks.filter(b=>b.date>=today).map(b=>b.date).sort()[0]||"9";return nx.localeCompare(ny)});
   const lim=+($("mList").dataset.lim||12);$("mList").innerHTML=L.length?L.slice(0,lim).map(x=>{const nb=x.blocks.filter(b=>b.date>=today).sort((a,b)=>a.date.localeCompare(b.date))[0];
-    return matRow({name:x.m.name,pp:[...x.pp].slice(0,3).join(", ")},`<div class="mute small">${[...x.mats].join(", ")} · ${x.blocks.length} blocchi${nb?` · prossimo <a href="#" data-go="${nb.id}" data-day="${nb.date}">${nb.date.slice(8)}/${nb.date.slice(5,7)} ${nb.from}</a>`:""}${nb&&safeUrl(nb.apri)?` · <a href="${esc(safeUrl(nb.apri))}" target="_blank" rel="noopener noreferrer">Drive</a>`:""}</div>`,x.mats.size===1?[...x.mats][0]:null)}).join("")+(L.length>lim?`<button class="btn ghost" id="mMore" type="button">Mostra altri ${Math.min(12,L.length-lim)} · ${L.length-lim} rimasti</button>`:""):'<p class="mute">Nessun materiale trovato. I materiali arrivano dalla colonna Materiali di PROGRAMMA.</p>'}
+    return matRow({name:x.m.name,pp:[...x.pp].slice(0,3).join(", ")},`<div class="mute small">${[...x.mats].join(", ")} · ${x.blocks.length} blocchi${nb?` · prossimo <a href="#" data-go="${nb.id}" data-day="${nb.date}">${nb.date.slice(8)}/${nb.date.slice(5,7)} ${nb.from}</a>`:""}${nb&&currentApri(nb)?` · <a data-focus-doc="drive" href="${esc(currentApri(nb))}" target="_blank" rel="noopener noreferrer">Drive</a>`:""}</div>`,x.mats.size===1?[...x.mats][0]:null)}).join("")+(L.length>lim?`<button class="btn ghost" id="mMore" type="button">Mostra altri ${Math.min(12,L.length-lim)} · ${L.length-lim} rimasti</button>`:""):'<p class="mute">Nessun materiale trovato. I materiali arrivano dalla colonna Materiali di PROGRAMMA.</p>'}
 $("mSearch").oninput=()=>{$("mList").dataset.lim=12;renderMats()};$("mFilter").onchange=()=>{$("mList").dataset.lim=12;renderMats()};
 document.addEventListener("click",e=>{if(e.target.id==="mMore"){$("mList").dataset.lim=(+($("mList").dataset.lim||12))+12;renderMats()}});
 document.addEventListener("change",e=>{const p=e.target.closest("[data-pos]");if(p){posSet(p.dataset.pos,p.value.trim());toast("Posizione salvata")}});
@@ -1002,7 +1022,7 @@ window.STUDIOOS_STUDY={
 /* ---------- boot ---------- */
 const BOOT_HASH=location.hash;
 (async function boot(){applySettings();bindSettings();initFiles();bindFiles();installHelp();curDay=initialDay(todayIso());wkRef=curDay;applyPlanMeta();curView="";show(location.hash.slice(1)||"focus");
-  runs=LS.get("cacheRuns",{});errors=LS.get("cacheErr",{});syncState=Object.assign(LS.get("cacheState",{}),syncState);for(const [col,id,obj] of queue()){const target=col==="runs"?runs:col==="errors"?errors:syncState;if(!target[id]||SYNC.compare(col+"/"+id,obj,target[id])>=0)target[id]=obj}const ci=LS.get("index",null);if(ci){index=ci.idx;if(curView==="settimana"){renderWeek();renderAnalysis()}else renderProgress()}
+  runs=LS.get("cacheRuns",{});errors=LS.get("cacheErr",{});syncState=Object.assign(LS.get("cacheState",{}),syncState);for(const [col,id,obj] of queue()){const target=col==="runs"?runs:col==="errors"?errors:syncState;if(!target[id]||SYNC.compare(col+"/"+id,obj,target[id])>=0)target[id]=obj}const ci=LS.get("index",null);if(ci){index=ci.idx;apriIndexAt=Number(ci.at)||0;if(curView==="settimana"){renderWeek();renderAnalysis()}else renderProgress()}
   $("todayLbl").textContent=dayLabel(todayIso());const loc=LS.get("active",null);if(loc&&loc.run&&loc.run.status==="active"&&!SYNC.terminal(runs[loc.run.runId])){const cached=runs[loc.run.runId];run=cached&&SYNC.compare("runs/"+cached.runId,cached,loc.run)>0?cached:loc.run;lastKey=keyOf(advance(run,Date.now()))}
   scheduleFrame();if(Object.keys(index).length)await loadDay(curDay);
   const to=ms=>new Promise(r=>setTimeout(()=>r(null),ms));

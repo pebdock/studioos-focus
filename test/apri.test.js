@@ -23,6 +23,22 @@ assert.deepStrictEqual(pick("https://example.org/a/lezioniNew.pdf. Poi lezioniNe
 const o = "registro ERRORI + lezioniNew.pdf · p. 1 e https://example.org/x"; assert.strictEqual(P.files(o, L).map(p => p.t).join(""), o);
 assert.deepStrictEqual(P.files("nessun file (a memoria)", []), [{t: "nessun file (a memoria)"}]);
 assert.deepStrictEqual(P.files("", L), []);
+// Account-scoped native opener validation, preserving all three typed current formats.
+const vm=require("vm"),src=fs.readFileSync(path.join(__dirname,"..","app.js"),"utf8"),a=src.indexOf('const FKEY=DATA_PREFIX+"files.enabled"'),z=src.indexOf("function bindFiles()",a);
+const cfg={sheet:"synthetic-source",arch:"synthetic-archive"},store={"sfocus.pwa.cfg2":JSON.stringify(cfg)};
+const ctx=vm.createContext({DATA_PREFIX:"sfocus.data.synthetic-source.synthetic-archive.",SHEET_ID:cfg.sheet,ARCH_ID:cfg.arch,isWin:true,localStorage:{getItem:k=>store[k]||null,setItem:(k,v)=>{store[k]=v},removeItem:k=>delete store[k]},URL,Date,JSON,Map,Set,document:{addEventListener(){}},apriIndexAt:Date.now(),PROGRESS:P,esc:x=>String(x),okMat:x=>["BD","MDP","MN","OOP"].includes(x)?x:""});
+vm.runInContext(src.slice(a,z)+"\nthis.F={setFiles,fileHref,safeCopyBase,safeCopySegments,safeDisplayedDrive,verifiedFolderMap,openHTML,FILES};",ctx);
+const F=ctx.F,head=["Materia","Nome nel piano","Tipo","Chiave Zotero o percorso nella cartella delle copie"];
+F.setFiles([head,["BD","uno","copia","Cartella/uno.py","","","C:/Users/Test/Copy"],["BD","due","copia-pdf","due.pdf"],["BD","PDF","zotero-pdf","AAAA1111"],["BD","bad","copia","../outside"]]);
+assert.strictEqual(F.FILES.by.BD.length,3);assert.strictEqual(F.fileHref({e:F.FILES.by.BD[0]}),"vscode://file/C:/Users/Test/Copy/Cartella/uno.py");
+assert.strictEqual(F.fileHref({e:F.FILES.by.BD[1]}),"vscode://file/C:/Users/Test/Copy/due.pdf");assert.strictEqual(F.fileHref({e:F.FILES.by.BD[2],page:12}),"zotero://open-pdf/library/items/AAAA1111?page=12");
+for(const bad of ["../x","C:/x","/x","foo/../x","foo/%2e%2e/x","NUL.txt","file:ads"])assert.strictEqual(F.fileHref({e:{tipo:"copia",id:bad}}),"");
+assert.strictEqual(F.fileHref({e:{tipo:"other",id:"x"}}),"");assert.strictEqual(F.fileHref({e:{tipo:"zotero-pdf",id:"../bad"}}),"");
+assert.ok(F.safeDisplayedDrive("https://drive.google.com/drive/folders/SyntheticA"));assert.strictEqual(F.safeDisplayedDrive("https://drive.google.com.evil.example/drive/folders/SyntheticA"),"");
+const row=(mat,url)=>["","","",mat,"","","","",url];
+const one=F.verifiedFolderMap([row("BD","https://drive.google.com/drive/folders/SyntheticA"),row("MN","https://drive.google.com/drive/folders/SyntheticB")]);assert.strictEqual(one.get("BD"),"SyntheticA");
+assert.strictEqual(F.verifiedFolderMap([row("BD","https://drive.google.com/drive/folders/SyntheticA"),row("MN","https://drive.google.com/drive/folders/SyntheticA")]).size,0);
+store["sfocus.pwa.cfg2"]=JSON.stringify({sheet:"other",arch:"other"});assert.strictEqual(F.fileHref({e:{tipo:"zotero-pdf",id:"AAAA1111"}}),"");
 let real = "fixture privata assente: piano reale non controllato";
 const fx = n => path.join(__dirname, "fixtures", "real", n);
 if (["programma.json", "file_apri.json", "apri_atteso.json"].every(n => fs.existsSync(fx(n)))) {

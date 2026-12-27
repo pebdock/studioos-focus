@@ -154,6 +154,18 @@
     if(forWrite&&(now.readOnly||CFG.readOnly))throw new Error("Registrazione esiti in sola lettura");
     return now;
   }
+  async function programmaApriLinks(id){
+    var session=esitiAccount(id),url=SH+enc(id)+"?ranges="+enc("PROGRAMMA!I6:L1000")+"&includeGridData=true&fields="+enc("sheets(data(startRow,startColumn,rowData(values(hyperlink,formattedValue))) )".replace(/\s/g,""));
+    var result=await g(url,{authToken:session.authToken});esitiAccount(id,session);
+    var links=[],seen=new Set();for(var sheet of result.sheets||[])for(var grid of sheet.data||[]){
+      if(grid.startRow!==5||grid.startColumn!==8||!Array.isArray(grid.rowData)||grid.rowData.length>995)throw new Error("Metadati APRI non verificabili");
+      for(var i=0;i<grid.rowData.length;i++){
+        var row=(grid.rowData[i]||{}).values||[],cell=row[0]||{},block=row[3]||{},idText=String(block.formattedValue||""),h=String(cell.hyperlink||""),n=grid.startRow+i+1;
+        if(!/^R20-\d{4}$/.test(idText)||!/^https:\/\/[^\s"<>]{1,2048}$/i.test(h))continue;
+        if(seen.has(n))throw new Error("Riga APRI duplicata");seen.add(n);links.push({row:n,id:idText,label:String(cell.formattedValue||""),url:h});
+      }
+    }return {links};
+  }
   async function esitiTable(id,session){
     esitiAccount(id,session);var E=window.STUDIOOS_ESITI,url=SH+enc(id)+"/values/"+enc("FOCUS_ESITI!A1:M"+(E.cap+2))+"?valueRenderOption=UNFORMATTED_VALUE";
     var a=await g(url,{authToken:session.authToken});esitiAccount(id,session);return E.validateTable(a.values||[]);
@@ -208,6 +220,7 @@
   var mcp = {
     callTool: async function (server, tool, input) {
       input = input || {};
+      if (server === "Google Sheets" && tool === "get_programma_apri_links")return programmaApriLinks(input.spreadsheetId);
       if (server === "Google Sheets" && tool === "read_focus_esiti_block")return esitiBlockRead(input.spreadsheetId,input.probes);
       if (server === "Google Sheets" && (tool === "append_focus_esito" || tool === "lookup_focus_esito")) {
         var task=esitiChain.then(()=>esitiOperation(input.spreadsheetId,input.row,tool==="lookup_focus_esito")).catch(()=>({status:"HOLD_PREWRITE",event_id:input.row?.[0]||null}));esitiChain=task.catch(()=>{});return task;

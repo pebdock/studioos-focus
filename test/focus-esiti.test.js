@@ -25,10 +25,11 @@ async function adapterTests(){
    if(u.includes(":append")){post++;A.equal(opt.method,"POST");A.equal(opt.noRetry,true);A.ok(u.includes("valueInputOption=RAW"));A.ok(u.includes("insertDataOption=INSERT_ROWS"));let value=JSON.parse(opt.body).values[0];if(mode==="before")throw Error("uncertain");rows.push(value);if(mode==="after")throw Error("response lost");if(mode==="switchAfter")tok="different";return {}}
    if(u.includes("FOCUS_ESITI"))return {values:[E.HEADERS,...rows]};
    if(u.includes("SISTEMA"))return {values:[["CHIAVE","VALORE"],["versione_piano",liveVersion]]};
+   if(u.includes("includeGridData"))return {sheets:[{data:[{startRow:5,startColumn:8,rowData:[{values:[{hyperlink:"https://drive.google.com/drive/folders/SyntheticOld",formattedValue:"https://drive.google.com/drive/folders/SyntheticCurrent"},{},{},{formattedValue:b.id}]},{values:[{hyperlink:"javascript:bad",formattedValue:"test"},{},{},{formattedValue:"R20-0002"}]}]}]}]};
    if(u.includes("PROGRAMMA")){if(mode==="switchBefore")tok="changed";const v=[b.date,b.from,b.to,b.mat,"",b.cons,b.min,"","","Da iniziare",0,b.id];return {values:duplicate?[v,[...v.slice(0,11),"R20-0002"]]:[v]}}
    throw Error("unexpected")
  },JSON,Map,Set,Promise,Date,console,Error});
- vm.runInContext(src.slice(begin,end)+"\nthis.ops={esitiOperation,esitiBlockRead};",ctx);
+ vm.runInContext(src.slice(begin,end)+"\nthis.ops={esitiOperation,esitiBlockRead,programmaApriLinks};",ctx);
  const op=(row,lookup=false)=>ctx.ops.esitiOperation("private-source",row,lookup);
  same((await op(r(1))).status,"CONFIRMED");same(post,1);same((await op(r(1))).status,"CONFIRMED");same(post,1);
  same((await op(r(2,id(1)),true)).status,"ABSENT_NO_WRITE");same(post,1);
@@ -42,7 +43,7 @@ async function adapterTests(){
  mode="before";same((await op(r(3,id(2)))).status,"HOLD_UNCERTAIN_POST");same(post,3);same((await op(r(3,id(2)),true)).status,"ABSENT_NO_WRITE");same(post,3);
  mode="switchAfter";same((await op(r(3,id(2)))).status,"HOLD_UNCERTAIN_POST");same(post,4);tok="synthetic";mode="ok";same((await op(r(3,id(2)),true)).status,"CONFIRMED");same(post,4);
  same((await ctx.ops.esitiBlockRead("private-source",[r(4)])).events[0].row[0],id(3));
- await A.rejects(ctx.ops.esitiOperation("other",r(4),false));count++;same(post,4);
+ await A.rejects(ctx.ops.esitiOperation("other",r(4),false));count++;same(post,4);const links=await ctx.ops.programmaApriLinks("private-source");same(links.links.length,1);same(links.links[0].row,6);same(links.links[0].id,b.id);same(links.links[0].label,"https://drive.google.com/drive/folders/SyntheticCurrent");
  A.ok(src.includes("!opt.noRetry && attempt < 1"));A.ok(src.includes("!opt.noRetry && (r.status === 429"));
  console.log("PASS manual unit ledger",count,"typed/chain/RAW/no-retry/lookup tests, synthetic mock only");
 }
