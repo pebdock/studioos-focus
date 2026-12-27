@@ -38,7 +38,7 @@ async function run(){
       await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
       const page=await context.newPage(),errors=[];
       page.on('pageerror',e=>errors.push(String(e)));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
-      await page.clock.setFixedTime(new Date('2026-11-23T15:40:00'));
+      await page.clock.setFixedTime(new Date('2026-11-23T15:40:00+01:00'));
       await page.addInitScript(p=>{const prefix='sfocus.data.synthetic-sheet.synthetic-arch.';if(!localStorage.getItem(prefix+'index')){
        localStorage.setItem('sfocus.pwa.cfg2',JSON.stringify({sheet:'synthetic-sheet',arch:'synthetic-arch',readOnly:true}));
        localStorage.setItem(prefix+'index',JSON.stringify({at:Date.now(),idx:p}));

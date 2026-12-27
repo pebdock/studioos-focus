@@ -362,15 +362,16 @@ async function touchTimer(browser,origin,engine,theme){
 async function informationParity(browser,origin){
  const context=await browser.newContext({viewport:{width:375,height:812},serviceWorkers:'block'}),page=await context.newPage();
  await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
- const collect=()=>page.evaluate(()=>{
+ const collect=()=>page.evaluate(approvedFunctional=>{
   const normalize=s=>s.replace(/\s+/g,' ').trim(),walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),texts=[];
   while(walker.nextNode()){
    const node=walker.currentNode,parent=node.parentElement;
    if(!parent||parent.closest('script,style,svg,#toasts,#todayLbl,#tdDate,#dailyGreeting,#systemHealth,#lgStatusPop'))continue;
+   if(approvedFunctional&&parent.closest('#travelPanel,#tdExams,#exams,#anFeas'))continue; // Exact functional replacement checked separately below.
    if(parent.closest('p,summary,label,pre,h1,h2,h3,h4,.st-title,.st-open,.st-do,.small')){const text=normalize(node.textContent);if(text.length>1)texts.push(text);}
   }
   return [...new Set(texts)].sort();
- });
+ },!!functionalContract);
  try{
   await page.goto(origin+'/before/?norel#focus',{waitUntil:'load'});await page.waitForFunction(()=>window.STUDIOOS_SECTIONS);await seed(page,'light');const before=await collect();
   await page.goto(origin+'/after/?norel#focus',{waitUntil:'load'});await page.waitForFunction(()=>window.STUDIOOS_SECTIONS);await seed(page,'light');
@@ -387,9 +388,35 @@ async function informationParity(browser,origin){
    ['Per OOP è indicato il','Per OOP il'],
    ['; data e orario da confermare in AlmaEsami.','è stato comunicato a lezione; orario e iscrizione da verificare su AlmaEsami.']
   ];
-  const acceptedText=text=>normalized.includes(text)||classDateClarifications.some(([oldText,newText])=>text.includes(oldText)&&normalized.includes(text.replace(oldText,newText)));
+  const functionalTextReplacements=[
+   ["· quiz, schede e domande aperte per fine blocco e ripasso serale · pause e pasti senza schermo","· dopo lo studio, mai durante pause o pasti"],
+   ["OOP · 12 febbraio 2027","Appelli: piano sincronizzato"],
+   ["Data comunicata a lezione; orario e iscrizione da verificare su AlmaEsami.","Turno e iscrizione: verifica AlmaEsami."],
+   ["Le valutazioni sono facoltative. Il tempo conta solo dopo la conferma della sessione; il punto si sincronizza con il timer.","Valutazioni facoltative; tempo confermato a fine sessione."],
+   ["Tocca un passo per il testo completo. L'esito del blocco si conferma con «Concludi».","Tocca per i dettagli; «Concludi» conferma il blocco."],
+   ["(il timer continua)","(timer attivo)"],
+   ["Copertura del piano attivo basata sui completamenti dichiarati. Il timer, da solo, non completa le attività.","Copertura da esiti dichiarati, non dal tempo."],
+   ["Un'ipotesi personale: non cambia i voti di AlmaEsami.","Simulazione; nessun voto modificato."],
+   ["Il tutor risponde con proposte da approvare qui sopra. Inviare una richiesta non cambia il piano.","La richiesta non modifica il piano."],
+   ["720′ / giorno","835′ / giorno"],["4800′ / settimana","5765′ / settimana"],
+   ["720/giorno e 4800/settimana","835/giorno e 5765/settimana"],
+   ["4800 min","5765 min"],["4.800 min/settimana","5.765 min/settimana"],["date predefinite da verificare","date non verificate: sincronizza SCADENZE"],
+   ["Focus 2.8.13","Focus 2.9.0"],["aperti solo nei pasti 12–13 e 19–20.","aperti solo nei pasti pianificati 12–12:45 e 19–19:45."]
+  ];
+  const acceptedText=text=>{
+   if(normalized.includes(text)||classDateClarifications.some(([oldText,newText])=>text.includes(oldText)&&normalized.includes(text.replace(oldText,newText))))return true;
+   if(!functionalContract)return false;
+   let t=text;for(const [oldText,newText]of functionalTextReplacements)t=t.replace(oldText,newText);
+   return t!==text&&normalized.includes(t);
+  };
   const missing=before.filter(text=>!acceptedText(text)&&!((text===oldSix||text===intendedFive)&&normalized.includes(intendedFour)&&!normalized.includes(intendedFive))&&!(text.startsWith('5 esami in preparazione')&&normalized.includes(retiSummer)));
-  extraCheck(classDateClarifications.every(([,text])=>normalized.includes(text)),'OOP date communicated in class; time and booking still unverified');
+  if(functionalContract){
+   extraCheck(normalized.includes("Appelli: piano sincronizzato")&&normalized.includes("Turno e iscrizione: verifica AlmaEsami.")&&classDateClarifications.slice(1).every(([,text])=>normalized.includes(text)),"Current plan exam warning and OOP turn/enrollment verification retained");
+   const flags=await page.evaluate(()=>({travel:document.getElementById("travelPanel")?.textContent||"",writes:document.querySelectorAll('#travelPanel [data-ta="apply"],#travelPanel [data-ta="restore"]').length,cachedExamCount:typeof EXAMS==="undefined"?-1:EXAMS.length,feas:document.getElementById("anFeas")?.textContent||""}));
+   extraCheck(flags.travel.includes("Viaggi: revisione necessaria")&&flags.travel.includes("Nessuna scrittura o ripristino automatico")&&flags.writes===0,"Old travel engine fail-closed with explicit warning, no write controls");
+   extraCheck(flags.cachedExamCount===0&&normalized.includes("date non verificate: sincronizza SCADENZE"),"No stale assumed exam dates when synthetic account has no fresh official data");
+   extraCheck(["[Stima]","capacità teorica entro 835/giorno e 5765/settimana","La capacità va verificata con i vincoli personali prima di una ridistribuzione","Copertura = quota del piano svolta o recuperabile; non misura la preparazione","Scenario","Margine"].every(t=>flags.feas.includes(t)),"Capacity estimates retain explicit limits, scenario and preparation warning");
+  } else extraCheck(classDateClarifications.every(([,text])=>normalized.includes(text)),'OOP date communicated in class; time and booking still unverified');
   extraCheck(normalized.includes(intendedFour)&&!normalized.includes(intendedFive)&&!normalized.includes(oldSix),'four subjects shown in plan percentages; FIS retired and RETI moved to the summer session');
   report.information.push({baselineFragments:before.length,missing,source:'All informative static/seeded DOM text nodes, including closed disclosures; excludes clock/date, connection status and live toast regions.'});
   extraCheck(before.length>50&&missing.length===0,'all baseline informative text fragments remain in candidate DOM: '+JSON.stringify(missing));
@@ -430,10 +457,13 @@ async function run(){
     }
     await page.evaluate(()=>window.STUDIOOS_RELEASE.open());
     check(await page.locator('#relDialog').isVisible(),'release dialog visible');
-    const modal=await page.locator('#relDialog').evaluate(e=>({width:e.clientWidth,scroll:e.scrollWidth,notes:e.querySelectorAll('.rel-list li').length}));
+    const modal=await page.locator('#relDialog').evaluate(e=>({width:e.clientWidth,scroll:e.scrollWidth,notes:Array.from(e.querySelectorAll('.rel-list li'),x=>x.textContent.replace(/\s+/g,' ').trim())}));
     check(modal.scroll<=modal.width+1,'release dialog horizontal reflow');
     item.releaseNotes??=modal.notes;
-    check(modal.notes===item.releaseNotes,'original release notes retained');
+    if(functionalContract&&variant==="after"){
+     check(modal.notes.length===item.releaseNotes.length+1&&JSON.stringify(modal.notes.slice(1))===JSON.stringify(item.releaseNotes),"All original release notes retained as exact suffix");
+     check(modal.notes[0].startsWith("Esiti ed esercizi integrativi (2.9.0)")&&modal.notes[0].includes("storico nel foglio privato collegato")&&modal.notes[0].includes("margine verificato"),"Exact new functional release note");
+    }else check(JSON.stringify(modal.notes)===JSON.stringify(item.releaseNotes),'original release notes retained');
     if(engine==='chromium'&&[390,1440].includes(width))await page.locator('#relDialog').screenshot({path:path.join(out,`${variant}-${width}-${theme}-notes.jpg`),type:'jpeg',quality:75,animations:'disabled'});
     await page.locator('#relDialog').getByRole('button',{name:'Inizia',exact:true}).click();
     await page.locator('#t-focus').focus();await page.keyboard.press('ArrowRight');
