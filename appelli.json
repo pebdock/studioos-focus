@@ -1,8 +1,8 @@
 {
  "v": 1,
  "source": "Pagine pubbliche UniBo · GitHub Actions ogni 3 ore",
- "checkedAt": "2026-12-28T11:44:12.515Z",
- "changedAt": "2026-12-18T12:55:32.725Z",
+ "checkedAt": "2026-12-28T22:36:06.110Z",
+ "changedAt": "2026-12-28T22:36:06.110Z",
  "status": "ok",
  "error": null,
  "items": [
@@ -173,6 +173,24 @@
    "sources": [
     "https://corsi.unibo.it/laurea/IngegneriaScienzeInformatiche/appelli",
     "https://www.unibo.it/sitoweb/fabrizio.caselli/didattica?tab=appelli"
+   ]
+  },
+  {
+   "code": "70226",
+   "name": "PROGRAMMAZIONE DI RETI",
+   "teacher": "",
+   "date": "2027-01-26",
+   "time": "14:00",
+   "type": "Scritto",
+   "from": "2026-12-28",
+   "to": "2027-01-24",
+   "room": "Laboratorio informatico 3.3 Piano primo (livello 3) Ex-Zuccherificio – Edificio 1, Ingresso Via dell’Università 50 Via dell’Università, 50, Cesena",
+   "notes": "",
+   "component": "",
+   "subject": "RETI",
+   "key": "70226|2027-01-26|14:00|scritto",
+   "sources": [
+    "https://www.unibo.it/sitoweb/franco.callegati/didattica?tab=appelli"
    ]
   },
   {
@@ -402,6 +420,24 @@
    ]
   },
   {
+   "code": "70226",
+   "name": "PROGRAMMAZIONE DI RETI",
+   "teacher": "",
+   "date": "2027-02-17",
+   "time": "16:00",
+   "type": "Scritto",
+   "from": "2027-02-02",
+   "to": "2027-02-15",
+   "room": "Laboratorio informatico 3.3 Piano primo (livello 3) Ex-Zuccherificio – Edificio 1, Ingresso Via dell’Università 50 Via dell’Università, 50, Cesena",
+   "notes": "",
+   "component": "",
+   "subject": "RETI",
+   "key": "70226|2027-02-17|16:00|scritto",
+   "sources": [
+    "https://www.unibo.it/sitoweb/franco.callegati/didattica?tab=appelli"
+   ]
+  },
+  {
    "code": "00405",
    "name": "FISICA",
    "teacher": "GUIDUCCI LUIGI",
@@ -441,6 +477,48 @@
   }
  ],
  "eventi": [
+  {
+   "id": "nuova:70226|2027-01-26|14:00|scritto",
+   "kind": "nuova_data",
+   "subject": "RETI",
+   "code": "70226",
+   "date": "2027-01-26",
+   "time": "14:00",
+   "type": "Scritto",
+   "from": "2026-12-28",
+   "to": "2027-01-24",
+   "at": "2026-12-28T22:36:06.110Z",
+   "msg": "RETI: nuova data d'esame 26/01/2027 14:00 · Scritto",
+   "silent": false
+  },
+  {
+   "id": "aperta:70226|2027-01-26|14:00|scritto",
+   "kind": "iscrizioni_aperte",
+   "subject": "RETI",
+   "code": "70226",
+   "date": "2027-01-26",
+   "time": "14:00",
+   "type": "Scritto",
+   "from": "2026-12-28",
+   "to": "2027-01-24",
+   "at": "2026-12-28T22:36:06.110Z",
+   "msg": "RETI: iscrizioni aperte per il 26/01/2027 (fino al 24/01/2027)",
+   "silent": false
+  },
+  {
+   "id": "nuova:70226|2027-02-17|16:00|scritto",
+   "kind": "nuova_data",
+   "subject": "RETI",
+   "code": "70226",
+   "date": "2027-02-17",
+   "time": "16:00",
+   "type": "Scritto",
+   "from": "2027-02-02",
+   "to": "2027-02-15",
+   "at": "2026-12-28T22:36:06.110Z",
+   "msg": "RETI: nuova data d'esame 17/02/2027 16:00 · Scritto",
+   "silent": false
+  },
   {
    "id": "aperta:77776|2027-01-25|09:00|scritto",
    "kind": "iscrizioni_aperte",
