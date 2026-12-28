@@ -34,6 +34,7 @@
     "tests/ui_parity.py",
     ".github/ui-check/functional-r29.json",
     ".github/ui-check/check.cjs",
-    ".github/ui-check/functional-r29.cjs"
+    ".github/ui-check/functional-r29.cjs",
+    ".github/ui-check/functional-r29-browser.cjs"
   ]
 }
