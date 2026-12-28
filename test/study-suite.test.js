@@ -34,9 +34,12 @@ const digest=async s=>require("crypto").createHash("sha256").update(s,"utf8").di
   r=>{r[1][0]=2},r=>{r[1][1]+="x"},r=>{r[1].push("extra")},r=>r.push([99,"extra"]),r=>r.pop()
  ]){const bad=clone(rows);mutate(bad);await A.rejects(P.syncPayload(bad,digest))}
  A.strictEqual(P.syncMatches([b],map,ctx.hashKey),true);
+ A.strictEqual(P.select({...ctx,index:{[b.id]:b,extra:{...b,id:"extra"}}}),null);
  for(const bs of [[],[b,b],[b,{...b,id:"extra"}],[{...b,cons:b.cons.replace("10 min netti","9 min netti")}],
  [{...b,from:"09:01"}],[{...b,cons:b.cons.replace("origine intervallo 2","origine intervallo 99")}],
  [{...b,mat:"MDP"}]])A.strictEqual(P.syncMatches(bs,map,ctx.hashKey),false);
  A.strictEqual(P.syncMatches([b],map,()=>"b".repeat(64)),false);
+ for(const val of [undefined,null,"false",0])A.throws(()=>P.validateMap({...map,blocks:[{...n,protected:val}]}));
+ A.throws(()=>P.validateMap({...map,blocks:[n,{...n,id:"other",activity_ids:[2,3]}]}));
  console.log("PASS private map manifest, digest, exact active row set, minutes, origins and source key");
 })().catch(err=>{console.error(err);process.exitCode=1});

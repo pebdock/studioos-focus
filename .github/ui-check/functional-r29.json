@@ -4,11 +4,11 @@
   "files": {
     "study-suite-policy.js": {
       "old": "a9af18fdde6e1085a96a934efe0242c95480cea2",
-      "new": "dbd13385cb47e04de26fd9a39c69f140d0780716"
+      "new": "72cd974277c248bc617eb67cd07f8514faeebfa4"
     },
     "study-suite.js": {
       "old": "18866169e61bf448002fc54ebe29442e15b19786",
-      "new": "9642a13ffc984535269ea7751360cc2eac12a965"
+      "new": "4e7b566cfed43c272f5249638ea1f56c2a343dc8"
     },
     "release.js": {
       "old": "6b97b0e4725e5b33bd86d452d47c39c7f7e66d77",
@@ -20,11 +20,11 @@
     },
     "test/study-suite.test.js": {
       "old": "7ce4875c868ade149e7ac74e4129eae686b61e07",
-      "new": "910152108b51ef97e3f54e18e39e2f0d9103ab45"
+      "new": "80be6fd7171cf436408f19060c151fa0709305bd"
     },
     "BUILD.json": {
       "old": "8f10af82b58236d1c9a7fca0bb5acc2dc0db5f6d",
-      "new": "d88c1d4dc2a88ea614d6596c915a7b0f1602c2c8"
+      "new": "253f0a17f038837dbff41339c3a4cd613c687863"
     }
   },
   "new_dom_ids": [],

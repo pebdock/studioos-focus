@@ -15,8 +15,9 @@
  }catch(e){}finally{hashBusy=false}}
  function keyOfRow(b){return cacheIndex===index?keyCache.get(b.id):PROGRESS.planKey(b)}
  function hashOfRow(b){const entry=hashCache.get(b.id);return entry&&entry.key===keyOfRow(b)?entry.sha:null}
- function context(){const now=Date.now(),ci=LS.get("index",null);return {meta:planMeta,index,indexAt:ci?.at,map:mapping,now,runs:Object.values(runs),active:run?.status==="active",bank,log,at,key:keyOfRow,hashKey:hashOfRow,date:todayIso(new Date(now)),minute:romeMin(now)}}
- function eligible(){try{return mapping&&bank.length?P.select(context()):null}catch(e){return null}}
+ function activeMapBlocks(by){const start=typeof planStart!=="undefined"?planStart?.key:null;return Object.values(by).filter(b=>["BD","MDP","OOP","MN"].includes(b.mat)&&b.min>0&&b.stato!=="Rinviato"&&(!start||b.date+"T"+b.from>=start))}
+ function context(){const now=Date.now(),ci=LS.get("index",null),lease=window.STUDIOOS_PWA&&typeof planReadLease==="function"?planReadLease():null;return {meta:planMeta,index,activeBlocks:activeMapBlocks(index),indexAt:window.STUDIOOS_PWA&&!lease?.()?null:ci?.at,map:mapping,now,runs:Object.values(runs),active:run?.status==="active",bank,log,at,key:keyOfRow,hashKey:hashOfRow,date:todayIso(new Date(now)),minute:romeMin(now)}}
+ function eligible(){try{return !mapSyncBusy&&mapping&&bank.length?P.select(context()):null}catch(e){return null}}
  function clear(msg){selected=null;hinted=false;scored=false;$s("question").replaceChildren();if(msg)status(msg)}
  function still(v){const c=context(),m=mapping?.blocks.find(x=>x.id===v.block);if(!m||!P.ready(c)||m.source_key_sha256!==v.source_key_sha256||mapping.revision!==v.revision||c.date!==v.date||c.now>=v.until||c.active)return false;const same=P.select({...c,bank:[{...v.question,minutes:0}],log:scored?c.log.filter(e=>!(e.block===v.block&&e.date===v.date)):c.log});return same?.block===v.block&&same.question.id===v.question.id}
  function show(v){if(!v||selected)return;selected=v;hinted=false;scored=false;const q=v.question,body=$s("question");body.replaceChildren(make("h3",q.subject+" · "+q.minutes+" min facoltativi"),make("p",q.prompt));let inp;
@@ -46,17 +47,29 @@
   try{
    const first=await sheetGet("FOCUS_MAPPA!A1:E101");if(!stable())return;
    const candidate=await P.syncPayload(first,digestText);if(!stable()||candidate.map.revision!==rev)return;
+   if(JSON.stringify(oldMap)===JSON.stringify(candidate.map))return;
    const rulesRows=await sheetGet("SISTEMA!A1:D70");if(!stable())return;
    const head=rulesRows.findIndex(r=>r[0]==="CHIAVE"&&r[1]==="VALORE");if(head<0)return;
    const freshRules={},seenRules=new Set();for(const r of rulesRows.slice(head+1)){if(!["versione_piano","start_iso","start_datetime_local","approved_start_datetime_local"].includes(r[0]))continue;if(seenRules.has(r[0]))return;seenRules.add(r[0]);freshRules[r[0]]=String(r[1]||"")}
    if(freshRules.versione_piano!==rev||readPlanStart(freshRules)?.key!==oldStart)return;
    const rawRows=await sheetGet("PROGRAMMA!A6:L1000");if(!stable())return;
    const active=b=>["BD","MDP","OOP","MN"].includes(b.mat)&&b.min>0&&b.stato!=="Rinviato"&&(!oldStart||b.date+"T"+b.from>=oldStart);
-   const live=rawRows.map(v=>({id:v[11],date:v[0],from:v[1],to:v[2],mat:okMat(v[3]),arg:v[4]||"",cons:v[5]||"",min:Number(v[6]),mats:v[7]||"",stato:v[9]||""})).filter(b=>/^R20-\d{4}$/.test(b.id||"")&&okDate(b.date)&&okHM(b.from)&&okHM(b.to)&&active(b));
+   const live=[];
+   for(const v of rawRows){const b={id:v[11],date:v[0],from:v[1],to:v[2],mat:okMat(v[3]),arg:v[4]||"",cons:v[5]||"",min:Number(v[6]),mats:v[7]||"",stato:v[9]||""};
+    if(b.stato==="Rinviato"||!v.some(x=>x!==""&&x!=null))continue;
+    if(!okDate(b.date)){if(b.id||b.min>0||b.mat)return;continue}
+    if(b.date<oldStart.slice(0,10))continue;
+    if(!okHM(b.from)||!okHM(b.to))return;
+    if(b.date+"T"+b.from<oldStart)continue;
+    if(!/^R20-\d{4}$/.test(b.id||"")||!Number.isSafeInteger(b.min)||b.min<1||b.min>900||!active(b))return;
+    live.push(b)
+   }
    const indexed=Object.values(current).filter(active),hashes=new Map();
    for(const b of indexed){const key=PROGRESS.planKey(b);hashes.set(b.id,{key,sha:await digestText(key)});if(!stable())return}
    const hash=b=>{const x=hashes.get(b.id);return x&&x.key===PROGRESS.planKey(b)?x.sha:null};
    if(!P.syncMatches(indexed,candidate.map,hash)||!P.syncMatches(live,candidate.map,hash))return;
+   const rulesAgain=await sheetGet("SISTEMA!A1:D70");if(!stable()||JSON.stringify(rulesAgain)!==JSON.stringify(rulesRows))return;
+   const rowsAgain=await sheetGet("PROGRAMMA!A6:L1000");if(!stable()||JSON.stringify(rowsAgain)!==JSON.stringify(rawRows))return;
    const second=await sheetGet("FOCUS_MAPPA!A1:E101");if(!stable()||JSON.stringify(second)!==JSON.stringify(first))return;
    if(JSON.stringify(oldMap)===JSON.stringify(candidate.map))return;
    if(!LS.set("suiteMap",candidate.map))return;mapping=candidate.map;cacheIndex=null;hashCache=hashes;clear();refreshKeys();
