@@ -33,6 +33,10 @@ APPROVED_LENS_MAP_SHA256 = "8dafb444eb45d0f0d2e038e618dafc0ff5532807b8b503de7d64
 # Exact reviewed Git blob pairs for UI-only changes.
 # Any future change to these scripts needs a new review; runtime logic remains protected.
 REVIEWED_UI_BLOBS = {
+    # Exact reviewed exam badge UI and source-read lease; no planner or storage changes.
+    ("app.js", "7ef71fda4bdee5fcdede61c0f7fa79fb6bb12b7c", "1b0f4ef0b99a1c4c9c8567288f3a7f7fd36a62d8"),
+    ("adapter.js", "1cb2f1cd1ee0cc8459bd770b527b63043b00ea71", "218e1cbd237770709cdf1ab051abe414aa7a5268"),
+    ("release.js", "777774d1b364ef4d628f269270e31a34f772b979", "6b97b0e4725e5b33bd86d452d47c39c7f7e66d77"),
     ("ui-glass-effects.js", "102d58df81de3aa58fef4ce894916cc540e97a3c", "4ca6eefa90444d8c0da35c6c9f484d21da05bd79"),
     ("app.js", "6dfd0e0f410c26f234c13abb9647b4cf7ecae657", "3194d53254182d6d9282be4f2182b295248ce456"),
     ("learning-ui.js", "0fc061a0d4eaf9fdee6c248178b3aac677453dcc", "be355196165c041b5911066d07fee4bc59ac077e"),

@@ -64,6 +64,8 @@
   function tokObj() { var t = ls.get("tok", null); return t && t.exp > Date.now() ? t : null; }
   function token() { var t = tokObj(); return t ? t.t : null; }
   function hasScope(s) { var t = tokObj(); return !!(t && t.scope && t.scope.indexOf(s) >= 0); }
+  /* A view can check its own fresh read without receiving credentials. */
+  function readLease(sheet,arch) { var t=token(); if(!t||!hasScope(S_FILE)||sheet!==CFG.sheet||arch!==CFG.arch)return null;return function(){return !!token()&&token()===t&&hasScope(S_FILE)&&CFG.sheet===sheet&&CFG.arch===arch;}; }
   function signIn(opts) {
     opts = opts || {};
     if (!/\.apps\.googleusercontent\.com$/.test(CLIENT_ID)) { setErr("Client ID OAuth non configurato in questa build."); return; }
@@ -81,6 +83,7 @@
   }
   function signOut() {
     var t = ls.get("tok", null); ls.del("tok");
+    window.dispatchEvent(new CustomEvent("studioos:exam-source-invalidated"));
     if (t && t.t) fetch("https://oauth2.googleapis.com/revoke", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "token=" + enc(t.t) }).catch(function () {});
     renderPanel();
   }
@@ -587,7 +590,7 @@
 
   window.STUDIOOS_ADAPTER = { version: VERSION, toRfc: toRfc, signIn: signIn, signOut: signOut, configured: configured, diagnose: diagnose, checkWrite: checkWrite,
     canWrite: function () { return !CFG.readOnly && !!token(); }, refresh: function () { return loadAll(0); },
-    storagePrefix: window.STUDIOOS_DATA_PREFIX, cloudStatus: function () { return {ready:tabOK===true,readAt:lastCloudRead,writtenAt:lastCloudWrite||ls.get("cloudWriteAt",0),readOnly:CFG.readOnly}; }, _cfg: function () { return CFG; } };
+    storagePrefix: window.STUDIOOS_DATA_PREFIX, readLease: readLease, cloudStatus: function () { return {ready:tabOK===true,readAt:lastCloudRead,writtenAt:lastCloudWrite||ls.get("cloudWriteAt",0),readOnly:CFG.readOnly}; }, _cfg: function () { return CFG; } };
 })();
 
 

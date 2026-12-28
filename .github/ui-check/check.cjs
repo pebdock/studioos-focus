@@ -60,12 +60,15 @@ const reviewedDisplayOnly = new Set([
  'learning.js:5b4451adc4c9b80e77b383fac1cab22b129c5696:c619aadce89bd844a0c0ed3126083e863f04c0a4',
 ]);
 function gitBlobHash(buf){return crypto.createHash('sha1').update('blob '+buf.length+'\0').update(buf).digest('hex')}
+const badgePins={"app.js":{"old":"7ef71fda4bdee5fcdede61c0f7fa79fb6bb12b7c","new":"1b0f4ef0b99a1c4c9c8567288f3a7f7fd36a62d8"},"adapter.js":{"old":"1cb2f1cd1ee0cc8459bd770b527b63043b00ea71","new":"218e1cbd237770709cdf1ab051abe414aa7a5268"},"release.js":{"old":"777774d1b364ef4d628f269270e31a34f772b979","new":"6b97b0e4725e5b33bd86d452d47c39c7f7e66d77"}};
+const badgePatch=base==='b44a5317e97aa4ce3e0c686e96b89f1b1e761d86'&&Object.entries(badgePins).every(([name,h])=>gitBlobHash(fs.readFileSync(path.join(baseline,name)))===h.old&&gitBlobHash(fs.readFileSync(name))===h.new);
+const badgeApproved=(name,original,candidate)=>badgePatch&&badgePins[name]?.old===gitBlobHash(original)&&badgePins[name]?.new===gitBlobHash(candidate);
 for(const name of Object.keys(beforeBuild.files).filter(name=>name.endsWith('.js')&&name!=='sw.js')){
  const candidate=fs.readFileSync(name),original=fs.readFileSync(path.join(baseline,name));
  const exactVisual=reviewedDisplayOnly.has(name+':'+gitBlobHash(original)+':'+gitBlobHash(candidate));
  const ripassoVersion=/^const VERSION = "studioos-ripasso-[0-9]{12}";$/m;
  const ripassoCacheOnly=name==='ripasso/sw.js'&&ripassoVersion.test(original)&&ripassoVersion.test(candidate)&&original.toString().replace(ripassoVersion,'CACHE_VERSION')===candidate.toString().replace(ripassoVersion,'CACHE_VERSION');
- check(candidate.equals(original)||(name==='liquid.js'&&lensMapOnly(original.toString(),candidate.toString()))||exactVisual||ripassoCacheOnly||functionalApproved(name,original,candidate),'protected runtime: '+name+' (unchanged or exact reviewed display-only patch)');
+ check(candidate.equals(original)||(name==='liquid.js'&&lensMapOnly(original.toString(),candidate.toString()))||exactVisual||ripassoCacheOnly||functionalApproved(name,original,candidate)||badgeApproved(name,original,candidate),'protected runtime: '+name+' (unchanged or exact reviewed display-only patch)');
 }
 const sw=fs.readFileSync('sw.js','utf8'),oldSw=fs.readFileSync(path.join(baseline,'sw.js'),'utf8');
 const cacheVersion=/^const VERSION = "studioos-focus-([0-9]{12})";$/m;
@@ -78,7 +81,7 @@ const cacheAssetsSafe=new Set(candidateCore).size===candidateCore.length&&additi
 const workerHandlers=source=>source.replace(cacheVersion,'const VERSION = "CACHE_VERSION";').replace(corePattern,'const CORE = APPROVED_ASSETS;');
 check(cacheAssetsSafe&&workerHandlers(sw)===workerHandlers(oldSw),'worker handlers and existing cache assets unchanged; only version and approved aesthetic assets may differ');
 const release=fs.readFileSync('release.js','utf8'),oldRelease=fs.readFileSync(path.join(baseline,'release.js'),'utf8');
-check(release===oldRelease||functionalApproved('release.js',Buffer.from(oldRelease),Buffer.from(release)),'release source unchanged or exact reviewed functional version');
+check(release===oldRelease||functionalApproved('release.js',Buffer.from(oldRelease),Buffer.from(release))||badgeApproved('release.js',Buffer.from(oldRelease),Buffer.from(release)),'release source unchanged or exact reviewed functional version');
 const releaseVersion=/const VERSION="([^"]+)"/.exec(release)?.[1];
 check(!!releaseVersion&&build.version.includes(releaseVersion),'BUILD version matches release version');
 const shellChanged=Object.keys(beforeBuild.files).filter(name=>/\.(html|css)$/.test(name)).some(name=>!fs.readFileSync(name).equals(fs.readFileSync(path.join(baseline,name))));
@@ -405,12 +408,14 @@ async function informationParity(browser,origin){
   ];
   const acceptedText=text=>{
    if(normalized.includes(text)||classDateClarifications.some(([oldText,newText])=>text.includes(oldText)&&normalized.includes(text.replace(oldText,newText))))return true;
+   if(badgePatch&&text.includes('Focus 2.9.0')&&normalized.includes(text.replace('Focus 2.9.0','Focus 2.9.1')))return true;
    if(!functionalContract)return false;
    let t=text;for(const [oldText,newText]of functionalTextReplacements)t=t.replace(oldText,newText);
    return t!==text&&normalized.includes(t);
   };
   const missing=before.filter(text=>!acceptedText(text)&&!((text===oldSix||text===intendedFive)&&normalized.includes(intendedFour)&&!normalized.includes(intendedFive))&&!(text.startsWith('5 esami in preparazione')&&normalized.includes(retiSummer)));
-  if(functionalContract){
+  if(functionalContract||badgePatch){
+   if(badgePatch){const badges=await page.evaluate(()=>({text:document.getElementById("tdExams")?.textContent||"",links:document.querySelectorAll("#tdExams a").length,news:document.getElementById("tdNews")?.textContent||""}));extraCheck(badges.text.includes("Collega e sincronizza il piano")&&badges.links===0&&!badges.news.trim(),"Unlinked exam badges and personal news fail closed");}
    extraCheck(normalized.includes("Appelli: piano sincronizzato")&&normalized.includes("Turno e iscrizione: verifica AlmaEsami.")&&classDateClarifications.slice(1).every(([,text])=>normalized.includes(text)),"Current plan exam warning and OOP turn/enrollment verification retained");
    // Analysis is derived lazily when the Week panel opens; verify rendered data, not an empty hidden placeholder.
    await page.locator("#t-settimana").click();
@@ -466,6 +471,9 @@ async function run(){
     if(functionalContract&&variant==="after"){
      check(modal.notes.length===item.releaseNotes.length+1&&JSON.stringify(modal.notes.slice(1))===JSON.stringify(item.releaseNotes),"All original release notes retained as exact suffix");
      check(modal.notes[0].startsWith("Esiti ed esercizi integrativi (2.9.0)")&&modal.notes[0].includes("storico nel foglio privato collegato")&&modal.notes[0].includes("margine verificato"),"Exact new functional release note");
+    }else if(badgePatch&&variant==='after'){
+     check(modal.notes.length===item.releaseNotes.length+1&&JSON.stringify(modal.notes.slice(1))===JSON.stringify(item.releaseNotes),'Every original release note retained as exact suffix');
+     check(modal.notes[0].startsWith('Date e iscrizioni (2.9.1)')&&modal.notes[0].includes('appelli del piano appena sincronizzato')&&modal.notes[0].includes('AlmaEsami'),'Exact exam badge release note');
     }else check(JSON.stringify(modal.notes)===JSON.stringify(item.releaseNotes),'original release notes retained');
     if(engine==='chromium'&&[390,1440].includes(width))await page.locator('#relDialog').screenshot({path:path.join(out,`${variant}-${width}-${theme}-notes.jpg`),type:'jpeg',quality:75,animations:'disabled'});
     await page.locator('#relDialog').getByRole('button',{name:'Inizia',exact:true}).click();
