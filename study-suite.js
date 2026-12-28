@@ -33,6 +33,37 @@
  $s("auto").checked=auto;$s("auto").addEventListener("change",()=>{auto=$s("auto").checked;if(!LS.set("suiteAuto",auto)){auto=false;$s("auto").checked=false;}});
  $s("start").addEventListener("click",()=>{const v=eligible();if(v)show(v);else status("Nessuna finestra facoltativa verificata; mantieni la pausa.")});
  $s("export").addEventListener("click",()=>{const u=URL.createObjectURL(new Blob([JSON.stringify({schema:"STUDIOOS_LOCAL_DRILL_LOG_V1",events:log},null,2)],{type:"application/json"})),a=make("a");a.href=u;a.download="studioos-esercizi-log.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)});
- function tick(){try{const cfg=JSON.parse(localStorage.getItem("sfocus.pwa.cfg2")||"null");if(!cfg||cfg.sheet!==SHEET_ID||cfg.arch!==ARCH_ID){clear("Account cambiato: ricarica Focus.");return}}catch(e){clear("Account da verificare.");return}if(mapping&&cacheIndex!==index)refreshKeys();if(selected&&(!still(selected)||document.visibilityState!=="visible"))clear("Finestra facoltativa conclusa. Riposo.");if(document.visibilityState!=="visible")return;const v=eligible();$s("start").disabled=!v||!!selected;if(!selected&&auto&&v&&v.block!==dismissed&&host.getClientRects().length)show(v);}
+ // Authenticated, fail-closed private map sync. Never changes the bank, history or sheet.
+ let mapSyncBusy=false,lastMapSync=0;
+ const digestText=async raw=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(raw))),n=>n.toString(16).padStart(2,"0")).join("");
+ async function syncMap(){
+  const now=Date.now();if(mapSyncBusy||now-lastMapSync<180000||!window.STUDIOOS_PWA||document.hidden||navigator.onLine===false||selected||run?.status==="active"||!crypto?.subtle)return;
+  const lease=planReadLease();if(!lease)return;const initial=context(),current=index,oldMap=mapping,oldRules=planMeta.rules,oldRulesAt=planMeta.rulesAt,oldStart=planStart?.key,rev=oldRules?.versione_piano;
+  if(!rev||!oldStart||!oldRulesAt||now-oldRulesAt<0||now-oldRulesAt>240000||!initial.indexAt||now-initial.indexAt<0||now-initial.indexAt>240000)return;
+  lastMapSync=now;mapSyncBusy=true;
+  const sameCfg=()=>{try{const cfg=JSON.parse(localStorage.getItem("sfocus.pwa.cfg2")||"null");return !!cfg&&cfg.sheet===SHEET_ID&&cfg.arch===ARCH_ID}catch(e){return false}};
+  const stable=()=>lease()&&sameCfg()&&navigator.onLine!==false&&index===current&&mapping===oldMap&&planMeta.rules===oldRules&&planMeta.rulesAt===oldRulesAt&&planStart?.key===oldStart&&document.visibilityState==="visible"&&!selected&&run?.status!=="active"&&Date.now()-oldRulesAt>=0&&Date.now()-oldRulesAt<=240000&&Date.now()-initial.indexAt>=0&&Date.now()-initial.indexAt<=240000;
+  try{
+   const first=await sheetGet("FOCUS_MAPPA!A1:E101");if(!stable())return;
+   const candidate=await P.syncPayload(first,digestText);if(!stable()||candidate.map.revision!==rev)return;
+   const rulesRows=await sheetGet("SISTEMA!A1:D70");if(!stable())return;
+   const head=rulesRows.findIndex(r=>r[0]==="CHIAVE"&&r[1]==="VALORE");if(head<0)return;
+   const freshRules={},seenRules=new Set();for(const r of rulesRows.slice(head+1)){if(!["versione_piano","start_iso","start_datetime_local","approved_start_datetime_local"].includes(r[0]))continue;if(seenRules.has(r[0]))return;seenRules.add(r[0]);freshRules[r[0]]=String(r[1]||"")}
+   if(freshRules.versione_piano!==rev||readPlanStart(freshRules)?.key!==oldStart)return;
+   const rawRows=await sheetGet("PROGRAMMA!A6:L1000");if(!stable())return;
+   const active=b=>["BD","MDP","OOP","MN"].includes(b.mat)&&b.min>0&&b.stato!=="Rinviato"&&(!oldStart||b.date+"T"+b.from>=oldStart);
+   const live=rawRows.map(v=>({id:v[11],date:v[0],from:v[1],to:v[2],mat:okMat(v[3]),arg:v[4]||"",cons:v[5]||"",min:Number(v[6]),mats:v[7]||"",stato:v[9]||""})).filter(b=>/^R20-\d{4}$/.test(b.id||"")&&okDate(b.date)&&okHM(b.from)&&okHM(b.to)&&active(b));
+   const indexed=Object.values(current).filter(active),hashes=new Map();
+   for(const b of indexed){const key=PROGRESS.planKey(b);hashes.set(b.id,{key,sha:await digestText(key)});if(!stable())return}
+   const hash=b=>{const x=hashes.get(b.id);return x&&x.key===PROGRESS.planKey(b)?x.sha:null};
+   if(!P.syncMatches(indexed,candidate.map,hash)||!P.syncMatches(live,candidate.map,hash))return;
+   const second=await sheetGet("FOCUS_MAPPA!A1:E101");if(!stable()||JSON.stringify(second)!==JSON.stringify(first))return;
+   if(JSON.stringify(oldMap)===JSON.stringify(candidate.map))return;
+   if(!LS.set("suiteMap",candidate.map))return;mapping=candidate.map;cacheIndex=null;hashCache=hashes;clear();refreshKeys();
+   status("Mappa privata aggiornata da Sheets; "+bank.length+" esercizi locali.");
+  }catch(e){/* Offline, missing tab, bad manifest: leave current local map untouched. */}
+  finally{mapSyncBusy=false}
+ }
+ function tick(){try{const cfg=JSON.parse(localStorage.getItem("sfocus.pwa.cfg2")||"null");if(!cfg||cfg.sheet!==SHEET_ID||cfg.arch!==ARCH_ID){clear("Account cambiato: ricarica Focus.");return}}catch(e){clear("Account da verificare.");return}if(mapping&&cacheIndex!==index)refreshKeys();if(selected&&(!still(selected)||document.visibilityState!=="visible"))clear("Finestra facoltativa conclusa. Riposo.");if(document.visibilityState!=="visible")return;syncMap();const v=eligible();$s("start").disabled=!v||!!selected;if(!selected&&auto&&v&&v.block!==dismissed&&host.getClientRects().length)show(v);}
  status(bank.length+" esercizi locali; mappa "+(mapping?"presente":"da importare")+". Nessun avvio durante una pausa protetta.");setInterval(tick,5000);tick();
 })();

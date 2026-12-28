@@ -23,6 +23,21 @@ const SUITE_POLICY=(()=>{
  const originIds=b=>[...String(b?.cons||"").matchAll(/(?:^|\n)\s*\d+\.\s+\d+\s+min netti\s+—\s+origine intervallo\s+(\d+),/g)].map(x=>Number(x[1]));
  const match=(b,m,hashKey)=>!!b&&JSON.stringify(originIds(b))===JSON.stringify(m.activity_ids)&&hashKey(b)===m.source_key_sha256&&b.id===m.id&&b.date===m.date&&b.from===m.from&&b.to===m.to&&b.mat===m.subject&&Number(b.min)===m.min;
  
+ // Map is private sheet content, never bundled. Manifest binds exact encoded JSON.
+ async function syncPayload(rows, digest) {
+   const h=rows?.[0], decimal=x=>/^\d+$/.test(String(x))?Number(x):NaN;
+   if(!Array.isArray(rows)||!Array.isArray(h)||h[0]!=="STUDIOOS_FOCUS_MAP_SYNC_V1"||!text(h[1],160)||!(/^[a-f0-9]{64}$/.test(h[2]||""))||h.length!==5)throw Error("sync_header");
+   const count=decimal(h[3]), origins=decimal(h[4]);
+   if(!Number.isInteger(count)||count<1||count>100||!Number.isInteger(origins)||origins<1||origins>100000||rows.length!==count+1)throw Error("sync_count");
+   let parts=[];for(let i=1;i<=count;i++){const r=rows[i];if(!Array.isArray(r)||r.length!==2||decimal(r[0])!==i||!text(r[1],20000))throw Error("sync_chunk");parts.push(r[1])}
+   const raw=parts.join("");if((await digest(raw))!==h[2])throw Error("sync_hash");
+   const map=validateMap(JSON.parse(raw));if(map.revision!==h[1]||map.blocks.reduce((n,b)=>n+b.activity_ids.length,0)!==origins)throw Error("sync_origins");
+   return {map,raw,hash:h[2]};
+ }
+ function syncMatches(blocks,map,hashKey) {
+   const ids=new Set(blocks.map(b=>b.id));if(ids.size!==blocks.length||ids.size!==map.blocks.length)return false;
+   const by=new Map(blocks.map(b=>[b.id,b]));return map.blocks.every(m=>{const b=by.get(m.id);if(!match(b,m,hashKey))return false;const minutes=[...String(b.cons||"").matchAll(/(?:^|\n)\s*\d+\.\s+(\d+)\s+min netti\s+—\s+origine intervallo\s+\d+,/g)].map(x=>Number(x[1]));return minutes.length===m.activity_ids.length&&minutes.every(x=>Number.isSafeInteger(x)&&x>0)&&minutes.reduce((s,n)=>s+n,0)===m.min});
+ }
  function measured(r,b,revision,key,at){if(!b||r?.suitePlanRevision!==revision||r.planKey!==key(b)||r.date!==b.date||r.materia!==b.mat||r.plannedMin!==b.min||r?.blockId!==b.id||r.status!=="confirmed"||!/^(Affrontato|Verificato autonomamente)$/.test(r.outcome||"")||!Number.isFinite(r.confirmedAt)||!Array.isArray(r.segments)||!r.segments.length)return false;
   const start=at(b.date,b.from),end=at(b.date,b.to);if(r.confirmedAt<start||r.confirmedAt>end)return false;let total=0,last=start;for(const seg of r.segments){if(!Array.isArray(seg)||seg.length!==2||!seg.every(Number.isFinite)||seg[0]<last||seg[1]<seg[0]||seg[1]>r.confirmedAt)return false;last=seg[1];total+=seg[1]-seg[0]}return total>=b.min*M;
  }
@@ -39,6 +54,6 @@ const SUITE_POLICY=(()=>{
   const qs=bank.filter(q=>q.subject===m.subject&&now+q.minutes*M<=end&&q.prereq.every(i=>done.has(i))&&q.source.activity_ids.every(i=>done.has(i))&&due(q)<=now).sort((a,b)=>due(a)-due(b)||((last(a)?.at||0)-(last(b)?.at||0))||a.id.localeCompare(b.id));
   return qs.length?{question:qs[0],block:b.id,date,until:Math.min(end,now+qs[0].minutes*M),streak:last(qs[0])?.streak||0,revision:map.revision,source_key_sha256:m.source_key_sha256}:null;
  }
- return {validateBank,validateMap,measured,ready,select};
+ return {validateBank,validateMap,syncPayload,syncMatches,measured,ready,select};
 })();
 if(typeof module!=="undefined")module.exports=SUITE_POLICY;

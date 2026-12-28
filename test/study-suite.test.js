@@ -21,3 +21,22 @@ for(const c of [
  {...ctx,now:at(date,"09:54"),minute:594,indexAt:at(date,"09:54"),meta:{...ctx.meta,rulesAt:at(date,"09:54"),examsAt:at(date,"09:54")}}
 ])A.strictEqual(P.select(c),null);
 console.log("PASS local exercise policy, grading, source completion, actual spare, revision and protected time");
+
+const digest=async s=>require("crypto").createHash("sha256").update(s,"utf8").digest("hex");
+(async()=>{
+ const raw=JSON.stringify(map),h=await digest(raw),split=60,parts=[];
+ for(let i=0;i<raw.length;i+=split)parts.push(raw.slice(i,i+split));
+ const rows=[["STUDIOOS_FOCUS_MAP_SYNC_V1","R-test",h,parts.length,2],...parts.map((p,i)=>[i+1,p])];
+ A.deepStrictEqual((await P.syncPayload(rows,digest)).map,map);
+ const clone=x=>JSON.parse(JSON.stringify(x));
+ for(const mutate of [
+  r=>{r[0][0]="wrong"},r=>{r[0][1]="wrong"},r=>{r[0][2]="0".repeat(64)},r=>{r[0][3]=999},r=>{r[0][4]=3},
+  r=>{r[1][0]=2},r=>{r[1][1]+="x"},r=>{r[1].push("extra")},r=>r.push([99,"extra"]),r=>r.pop()
+ ]){const bad=clone(rows);mutate(bad);await A.rejects(P.syncPayload(bad,digest))}
+ A.strictEqual(P.syncMatches([b],map,ctx.hashKey),true);
+ for(const bs of [[],[b,b],[b,{...b,id:"extra"}],[{...b,cons:b.cons.replace("10 min netti","9 min netti")}],
+ [{...b,from:"09:01"}],[{...b,cons:b.cons.replace("origine intervallo 2","origine intervallo 99")}],
+ [{...b,mat:"MDP"}]])A.strictEqual(P.syncMatches(bs,map,ctx.hashKey),false);
+ A.strictEqual(P.syncMatches([b],map,()=>"b".repeat(64)),false);
+ console.log("PASS private map manifest, digest, exact active row set, minutes, origins and source key");
+})().catch(err=>{console.error(err);process.exitCode=1});
