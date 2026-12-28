@@ -836,6 +836,15 @@ function renderTodayCover(block, today) {
     todayCoverMarkup = markup;
   }
 }
+function todayExamFresh(mcp,planMeta,now,pwa,adapter){
+  return !!mcp&&!!planMeta.examsAt&&now-planMeta.examsAt>=0&&now-planMeta.examsAt<=240000&&(!pwa||!!(adapter?.configured()&&adapter?.cloudStatus().ready));
+}
+function todayExamBadges(exams,open,today,verified,booking){
+  if(!verified)return '<span class="mute small">Collega e sincronizza il piano per vedere date e iscrizioni.</span>';
+  const planned=exams.filter(x=>x[0]&&x[0]>=today&&!OFF_SESSION.includes(x[1])),seen=new Set();
+  return planned.slice(0,4).map(([d,m,t])=>`<span class="pill${booking(m,d)?" booked":""}" style="border-color:var(--${m})">${booking(m,d)?"✓ ":""}${m} ${esc(t)} · ${Math.round((Date.parse(d+"T12:00:00Z")-Date.parse(today+"T12:00:00Z"))/864e5)} g</span>`).join("")
+    +open.filter(a=>planned.some(([d,m])=>d===a.date&&m===a.subject)&&!booking(a.subject,a.date)&&!seen.has(a.subject+'|'+a.date)&&seen.add(a.subject+'|'+a.date)).map(a=>`<a class="pill warn" href="${CAREER.ALMAESAMI}" target="_blank" rel="noopener" title="Appello del ${a.date.split("-").reverse().join("/")}: verifica l’iscrizione su AlmaEsami">${a.subject} ${a.date.slice(8,10)}/${a.date.slice(5,7)} · iscrizioni fino al ${a.to.slice(8,10)}/${a.to.slice(5,7)}</a>`).join("");
+}
 function renderToday(){if(!$("todayCard"))return;const now=Date.now(),today=todayIso();const L=planBlocks().filter(b=>b.date===today&&b.stato!=="Rinviato").sort((x,y)=>x.from.localeCompare(y.from));
   const plannedDay=L.reduce((s,b)=>s+b.min,0),conf=Object.values(runs).filter(r=>r.date===today&&r.status==="confirmed").reduce((s,r)=>s+Math.round(workSec(r,now)/60),0),reg=L.reduce((s,b)=>s+(b.fatti||0),0);
   $("tdDate").textContent=dayLabel(today);$("tdHead").textContent=L.length?`${L.length} blocchi · ${Math.floor(plannedDay/60)} h ${plannedDay%60} min`:"Nessun blocco oggi";
@@ -853,9 +862,9 @@ function renderToday(){if(!$("todayCard"))return;const now=Date.now(),today=toda
   const recB=[...new Set(rec.map(b=>b.id))].map(id=>index[id]),dueN=dueErrors().filter(e=>e.materia!=="FIS").length,nPend=(plan.rows||[]).filter(pend).length;
   $("tdTodo").innerHTML=(recB.length?`<p><b>Da recuperare:</b> ${recB.slice(0,5).map(b=>`<a href="#" data-go="${b.id}" data-day="${b.date}">${esc(b.mat)} ${b.date.slice(8)}/${b.date.slice(5,7)}</a>`).join(" · ")} <span class="mute">(chiedi una ridistribuzione in Piano)</span></p>`:"")+(dueN?`<p><b>Ripassi di oggi:</b> ${dueN} ${dueN===1?"errore":"errori"} da rifare · <a href="#" id="goRv">apri Studio</a></p>`:"");
   const tp=$("tdPend");tp.hidden=!nPend;tp.textContent=nPend+" dal tutor";
-  const S=examSummary(),open=S&&CAREER&&CAREER.appelli?CAREER.appelli(S,null,today).filter(a=>a.state==="aperta"&&!a.booked):[],seen=new Set();
-  $("tdExams").innerHTML=EXAMS.filter(x=>x[0]&&x[0]>=today&&!OFF_SESSION.includes(x[1])).slice(0,4).map(([d,m,t])=>`<span class="pill${bookingFor(m,d)?" booked":""}" style="border-color:var(--${m})">${bookingFor(m,d)?"✓ ":""}${m} ${t} · ${Math.round((Date.parse(d+"T12:00:00Z")-Date.parse(today+"T12:00:00Z"))/864e5)} g</span>`).join("")
-    +open.filter(a=>!OFF_SESSION.includes(a.subject)&&!seen.has(a.subject)&&seen.add(a.subject)).map(a=>`<a class="pill warn" href="${CAREER.ALMAESAMI}" target="_blank" rel="noopener" title="Appello del ${a.date.split("-").reverse().join("/")}: iscrizioni aperte, non risulti prenotato">${a.subject} iscrizioni aperte · fino al ${a.to.slice(8,10)}/${a.to.slice(5,7)}</a>`).join("");
+  const S=examSummary(),open=S&&CAREER&&CAREER.appelli?CAREER.appelli(S,null,today).filter(a=>a.state==="aperta"):[],fresh=todayExamFresh(mcp,planMeta,now,window.STUDIOOS_PWA,window.STUDIOOS_ADAPTER);
+  const booked=(m,d)=>fresh&&career&&now-career.readAt>=0&&now-career.readAt<=240000&&CAREER.freshness(career,now).level==="ok"?bookingFor(m,d):null;
+  $("tdExams").innerHTML=todayExamBadges(EXAMS,open,today,fresh,booked);
   renderNews()}
 /* Novità appelli dal ponte (nuove date, iscrizioni aperte o in chiusura): restano visibili 14 giorni o fino a «Visto». */
 function renderNews(){const host=$("tdExams");if(!host||!CAREER||!CAREER.news)return;let box=$("tdNews");if(!box){box=document.createElement("div");box.id="tdNews";box.className="td-news";host.after(box)}

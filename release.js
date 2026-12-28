@@ -4,8 +4,9 @@
 (function(root){
   "use strict";
   const doc=root.document;if(!doc)return;
-  const VERSION="2.9.0",KEY="sfocus_release_seen";
+  const VERSION="2.9.1",KEY="sfocus_release_seen";
   const NOTES=[
+    ["Date e iscrizioni (2.9.1)","In Oggi compaiono solo gli appelli del piano appena sincronizzato. Le iscrizioni vanno verificate su AlmaEsami."],
     ["Esiti ed esercizi integrativi (2.9.0)","Conferma ogni attività con Fatto, Parziale o Non fatto. I dettagli facoltativi e le correzioni mantengono lo storico nel foglio privato collegato. Gli esercizi importati restano locali e si propongono soltanto dopo studio misurato e con margine verificato. Le regole attuali vengono dal piano sincronizzato; i viaggi precedenti richiedono revisione."],
     ["Avvio del piano (2.8.13)","Giorno si apre sulla prima data operativa. I blocchi precedenti restano nello storico e non vengono proposti come attività da recuperare. La barra oraria include anche gli inizi prima delle 07:00."],
     ["Viaggi (2.8.7)","Dal 12/12 al 31/12 il piano chiede almeno 7 ore di riposo fra una giornata e l’altra invece di 7 h 30 (D-091): il controllo dei viaggi non segnala quelle notti. Dal 01/01 si torna a 7 h 30."],

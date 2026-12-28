@@ -1,0 +1,18 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
+const app=fs.readFileSync(path.join(__dirname,'..','app.js'),'utf8'),start=app.indexOf('function todayExamFresh('),end=app.indexOf('function renderToday(){',start);
+assert.ok(start>=0&&end>start);const ctx=vm.createContext({OFF_SESSION:['FIS','RETI'],CAREER:{ALMAESAMI:'https://almaesami.unibo.it/'},esc:s=>String(s).replaceAll('<','&lt;').replaceAll('>','&gt;')});vm.runInContext(app.slice(start,end),ctx);
+const {todayExamBadges:b,todayExamFresh:f}=ctx,now=1000000,today='2026-12-28',ex=[['2027-01-25','MDP','scritto'],['2027-01-27','MDP','orale'],['2027-02-03','BD','scritto'],['2027-02-12','OOP','scritto'],['2027-02-15','MN','scritto'],['2027-01-10','RETI','scritto']],o=[{date:'2027-01-11',subject:'MDP',to:'2027-01-09'},{date:'2027-01-25',subject:'MDP',to:'2027-01-23'},{date:'2027-01-27',subject:'MDP',to:'2027-01-26'},{date:'2027-01-07',subject:'BD',to:'2027-01-05'},{date:'2027-02-03',subject:'BD',to:'2027-02-01'},{date:'2027-01-10',subject:'RETI',to:'2027-01-08'}];
+const ready={configured:()=>true,cloudStatus:()=>({ready:true})},blocked={configured:()=>true,cloudStatus:()=>({ready:false})};
+assert.equal(f(null,{examsAt:now},now,true,ready),false);
+assert.equal(f({}, {examsAt:0},now,true,ready),false);
+assert.equal(f({}, {examsAt:now-240001},now,true,ready),false);
+assert.equal(f({}, {examsAt:now+1},now,true,ready),false);
+assert.equal(f({}, {examsAt:now},now,true,blocked),false);
+assert.equal(f({}, {examsAt:now},now,true,ready),true);
+assert.equal(f({}, {examsAt:now},now,false,null),true);
+const unlinked=b(ex,o,today,false,()=>{throw Error('booking read without live plan')});assert.match(unlinked,/Collega/);assert.doesNotMatch(unlinked,/2027|prenotato|Appello del/);
+const linked=b(ex,o,today,true,()=>null);assert.match(linked,/25\/01\/2027/);assert.match(linked,/27\/01\/2027/);assert.match(linked,/03\/02\/2027/);assert.doesNotMatch(linked,/11\/01\/2027|07\/01\/2027|RETI|non risulti prenotato/);assert.match(linked,/verifica l’iscrizione/);
+const booked=b(ex,o,today,true,(s,d)=>s==='MDP'&&d==='2027-01-25');assert.match(booked,/✓ MDP scritto/);assert.doesNotMatch(booked,/25\/01\/2027/);assert.match(booked,/27\/01\/2027/);
+assert.match(app,/\$\("tdExams"\)\.innerHTML=todayExamBadges\(EXAMS,open,today,fresh,booked\)/);
+console.log('PASS 18 exam badge source/booking tests; synthetic only');
