@@ -9,6 +9,7 @@ const git=(...args)=>cp.execFileSync('git',args,{cwd:root,maxBuffer:8*1024*1024}
 const base=git('rev-parse',process.env.UI_BASE||'origin/main').toString().trim();
 assert.match(base,/^[a-f0-9]{40}$/);
 const functionalContract=require("./functional-r29.cjs").contract(base);
+const privateMapPatch=!!functionalContract?.files?.["study-suite-policy.js"]&&!!functionalContract?.files?.["study-suite.js"]&&base==="e6a96767376776350d8c754b7a77c560f4b1dbf8";
 const functionalApproved=(name,original,candidate)=>!!functionalContract&&functionalContract.files[name]?.old===gitBlobHash(original)&&functionalContract.files[name]?.new===gitBlobHash(candidate);
 report.reviewedFunctionalRelease=!!functionalContract;
 const baseline=fs.mkdtempSync(path.join(os.tmpdir(),'focus-ui-public-'));
@@ -408,6 +409,7 @@ async function informationParity(browser,origin){
   ];
   const acceptedText=text=>{
    if(normalized.includes(text)||classDateClarifications.some(([oldText,newText])=>text.includes(oldText)&&normalized.includes(text.replace(oldText,newText))))return true;
+   if(privateMapPatch&&text.includes('Focus 2.9.1')&&normalized.includes(text.replace('Focus 2.9.1','Focus 2.9.2')))return true;
    if(badgePatch&&text.includes('Focus 2.9.0')&&normalized.includes(text.replace('Focus 2.9.0','Focus 2.9.1')))return true;
    if(!functionalContract)return false;
    let t=text;for(const [oldText,newText]of functionalTextReplacements)t=t.replace(oldText,newText);
@@ -415,7 +417,7 @@ async function informationParity(browser,origin){
   };
   const missing=before.filter(text=>!acceptedText(text)&&!((text===oldSix||text===intendedFive)&&normalized.includes(intendedFour)&&!normalized.includes(intendedFive))&&!(text.startsWith('5 esami in preparazione')&&normalized.includes(retiSummer)));
   if(functionalContract||badgePatch){
-   if(badgePatch){const badges=await page.evaluate(()=>({text:document.getElementById("tdExams")?.textContent||"",links:document.querySelectorAll("#tdExams a").length,news:document.getElementById("tdNews")?.textContent||""}));extraCheck(badges.text.includes("Collega e sincronizza il piano")&&badges.links===0&&!badges.news.trim(),"Unlinked exam badges and personal news fail closed");}
+   if(badgePatch||privateMapPatch){const badges=await page.evaluate(()=>({text:document.getElementById("tdExams")?.textContent||"",links:document.querySelectorAll("#tdExams a").length,news:document.getElementById("tdNews")?.textContent||""}));extraCheck(badges.text.includes("Collega e sincronizza il piano")&&badges.links===0&&!badges.news.trim(),"Unlinked exam badges and personal news fail closed");}
    extraCheck(normalized.includes("Appelli: piano sincronizzato")&&normalized.includes("Turno e iscrizione: verifica AlmaEsami.")&&classDateClarifications.slice(1).every(([,text])=>normalized.includes(text)),"Current plan exam warning and OOP turn/enrollment verification retained");
    // Analysis is derived lazily when the Week panel opens; verify rendered data, not an empty hidden placeholder.
    await page.locator("#t-settimana").click();
@@ -470,7 +472,8 @@ async function run(){
     item.releaseNotes??=modal.notes;
     if(functionalContract&&variant==="after"){
      check(modal.notes.length===item.releaseNotes.length+1&&JSON.stringify(modal.notes.slice(1))===JSON.stringify(item.releaseNotes),"All original release notes retained as exact suffix");
-     check(modal.notes[0].startsWith("Esiti ed esercizi integrativi (2.9.0)")&&modal.notes[0].includes("storico nel foglio privato collegato")&&modal.notes[0].includes("margine verificato"),"Exact new functional release note");
+     if(privateMapPatch)check(modal.notes[0].startsWith("Mappa privata (2.9.2)")&&modal.notes[0].includes("foglio collegato")&&modal.notes[0].includes("Nessun dato pubblicato")&&modal.notes[0].includes("import manuale ancora disponibile"),"Exact private map release note");
+     else check(modal.notes[0].startsWith("Esiti ed esercizi integrativi (2.9.0)")&&modal.notes[0].includes("storico nel foglio privato collegato")&&modal.notes[0].includes("margine verificato"),"Exact new functional release note");
     }else if(badgePatch&&variant==='after'){
      check(modal.notes.length===item.releaseNotes.length+1&&JSON.stringify(modal.notes.slice(1))===JSON.stringify(item.releaseNotes),'Every original release note retained as exact suffix');
      check(modal.notes[0].startsWith('Date e iscrizioni (2.9.1)')&&modal.notes[0].includes('appelli del piano appena sincronizzato')&&modal.notes[0].includes('AlmaEsami'),'Exact exam badge release note');

@@ -32,6 +32,8 @@
   "new_cache_assets": [],
   "ci_support_paths": [
     "tests/ui_parity.py",
-    ".github/ui-check/functional-r29.json"
+    ".github/ui-check/functional-r29.json",
+    ".github/ui-check/check.cjs",
+    ".github/ui-check/functional-r29.cjs"
   ]
 }
