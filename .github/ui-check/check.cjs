@@ -414,7 +414,8 @@ async function informationParity(browser,origin){
    return t!==text&&normalized.includes(t);
   };
   const missing=before.filter(text=>!acceptedText(text)&&!((text===oldSix||text===intendedFive)&&normalized.includes(intendedFour)&&!normalized.includes(intendedFive))&&!(text.startsWith('5 esami in preparazione')&&normalized.includes(retiSummer)));
-  if(functionalContract){
+  if(functionalContract||badgePatch){
+   if(badgePatch){const badges=await page.evaluate(()=>({text:document.getElementById("tdExams")?.textContent||"",links:document.querySelectorAll("#tdExams a").length,news:document.getElementById("tdNews")?.textContent||""}));extraCheck(badges.text.includes("Collega e sincronizza il piano")&&badges.links===0&&!badges.news.trim(),"Unlinked exam badges and personal news fail closed");}
    extraCheck(normalized.includes("Appelli: piano sincronizzato")&&normalized.includes("Turno e iscrizione: verifica AlmaEsami.")&&classDateClarifications.slice(1).every(([,text])=>normalized.includes(text)),"Current plan exam warning and OOP turn/enrollment verification retained");
    // Analysis is derived lazily when the Week panel opens; verify rendered data, not an empty hidden placeholder.
    await page.locator("#t-settimana").click();
