@@ -24,9 +24,31 @@ if(tool==="read_focus_esiti_block")return {events:input.probes.map(r=>{const x=E
 if(tool==="append_focus_esito"){const r=E.validate(input.row),x=E.admission(t,r);if(x==="append")ledger.push(r);return {event_id:r[0],status:x==="append"||x==="confirmed"?"CONFIRMED":"HOLD_CONFLICT"}}
 if(tool==="lookup_focus_esito")return {event_id:input.row[0],status:E.admission(t,input.row)==="confirmed"?"CONFIRMED":"ABSENT_NO_WRITE"};throw Error("unexpected")}
 </script><script src="/apri-fixture.js"></script><script src="/focus-esiti.js"></script><script src="/study-suite.js"></script>`;
+
+// Additive browser coverage of automatic map fetch; no actual Google account or user data.
+const syncRaw=JSON.stringify(map),syncDigest=crypto.createHash("sha256").update(syncRaw,"utf8").digest("hex");
+function syncHtml(mode){
+ const old={...map,blocks:[{...map.blocks[0],protected:true}]},ledger=[{block:b.id,family:"synthetic-old",at:now,date,result:"correct",streak:1}];
+ const manifest=[["STUDIOOS_FOCUS_MAP_SYNC_V1","R-test",mode==="bad"?"0".repeat(64):syncDigest,1,2],[1,syncRaw]];
+ const raw=[[b.date,b.from,b.to,b.mat,b.arg,b.cons,b.min,"","",b.stato,b.fatti,b.id]];
+ const setup=`<script>
+ window.STUDIOOS_PWA=true;const planStart={key:"${date}T09:00"};
+ const mockMode=${JSON.stringify(mode)},mockManifest=${JSON.stringify(manifest)},mockRows=${JSON.stringify(raw)};
+ window.mapReads=0;window.allReads=[];
+ function planReadLease(){return ()=>true}
+ function readPlanStart(r){return {key:r.approved_start_datetime_local}}
+ function okDate(s){return /^\\d{4}-\\d{2}-\\d{2}$/.test(s||"")?s:""}
+ function okHM(s){return /^\\d{2}:\\d{2}$/.test(s||"")?s:""}
+ async function sheetGet(range){window.allReads.push(range);if(range.startsWith("FOCUS_MAPPA")){window.mapReads++;return mockMode==="missing"?[]:mockManifest}
+ if(range.startsWith("SISTEMA"))return [["CHIAVE","VALORE"],["versione_piano","R-test"],["approved_start_datetime_local","${date}T09:00"]];
+ if(range.startsWith("PROGRAMMA"))return mockRows;throw Error("unexpected range")}
+ LS.set("suiteMap",${JSON.stringify(old)});LS.set("suiteBank",${JSON.stringify(bank.questions)});LS.set("suiteLog",${JSON.stringify(ledger)});
+ </script>`;
+ return html.replace('<script src="/focus-esiti.js"></script>',setup);
+}
 const appSource=fs.readFileSync(path.join(ROOT,"app.js"),"utf8"),apriStart=appSource.indexOf('const FKEY=DATA_PREFIX+"files.enabled"'),apriEnd=appSource.indexOf("function bindFiles()",apriStart);A.ok(apriStart>=0&&apriEnd>apriStart);const apriFixture=appSource.slice(apriStart,apriEnd)+"\nwindow.syntheticApri={setFiles,FILES,openHTML,fileHref,safeDisplayedDrive,verifiedFolderMap};";
 const files=new Set(["progress.js","focus-esiti-core.js","focus-esiti.js","study-suite-grade.js","study-suite-policy.js","study-suite.js"]);
-const server=http.createServer((req,res)=>{const u=new URL(req.url,"http://127.0.0.1");if(u.pathname==="/fixture"){res.writeHead(200,{"content-type":"text/html; charset=utf-8"});res.end(html);return}const name=u.pathname.slice(1);if(name==="apri-fixture.js"){res.writeHead(200,{"content-type":"application/javascript; charset=utf-8"});res.end(apriFixture);return}if(!files.has(name)){res.writeHead(404);res.end();return}res.writeHead(200,{"content-type":"application/javascript; charset=utf-8","cache-control":"no-store"});fs.createReadStream(path.join(ROOT,name)).pipe(res)});
+const server=http.createServer((req,res)=>{const u=new URL(req.url,"http://127.0.0.1");if(u.pathname==="/fixture"){res.writeHead(200,{"content-type":"text/html; charset=utf-8"});res.end(u.searchParams.has("sync")?syncHtml(u.searchParams.get("sync")):html);return}const name=u.pathname.slice(1);if(name==="apri-fixture.js"){res.writeHead(200,{"content-type":"application/javascript; charset=utf-8"});res.end(apriFixture);return}if(!files.has(name)){res.writeHead(404);res.end();return}res.writeHead(200,{"content-type":"application/javascript; charset=utf-8","cache-control":"no-store"});fs.createReadStream(path.join(ROOT,name)).pipe(res)});
 (async()=>{await new Promise(r=>server.listen(0,"127.0.0.1",r));const origin="http://127.0.0.1:"+server.address().port,report=[];
 try{for(const [name,engine] of Object.entries({chromium,webkit})){const browser=await engine.launch({headless:true});try{const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});await context.route("**/*",route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(String(e)));await page.clock.setFixedTime(new Date(now));await page.goto(origin+"/fixture",{waitUntil:"load"});
 const opener=await page.evaluate(()=>{const F=window.syntheticApri;F.setFiles([["Materia","Nome nel piano","Tipo","Chiave Zotero o percorso nella cartella delle copie"],["BD","demo.py","copia","Esercizi/demo.py","","","C:/Users/Test/Copy"],["BD","demo.pdf","zotero-pdf","AAAA1111"],["BD","bad.txt","copia","../bad.txt"]]);F.FILES.on=true;const temp=document.createElement("div");temp.innerHTML=F.openHTML("demo.py + demo.pdf p. 12 + bad.txt + https://example.org/help + http://example.org/plain","BD");return Array.from(temp.querySelectorAll("a"),a=>({href:a.getAttribute("href"),rel:a.getAttribute("rel")}))});
@@ -45,5 +67,13 @@ await page.waitForFunction(()=>!document.getElementById("suite-start").disabled,
 await page.locator("#suite-start").click();A.ok(await page.locator("#suite-question").textContent().then(s=>s.includes("Quanto fa")));await page.locator("#suite-question textarea").fill("4");await page.locator("#suite-question").getByRole("button",{name:"Verifica",exact:true}).click();
 await page.waitForFunction(prefix=>JSON.parse(localStorage.getItem(prefix+"suiteLog")||"[]").length===1,prefix);
 A.equal(await page.evaluate(prefix=>JSON.parse(localStorage.getItem(prefix+"suiteLog"))[0].result,prefix),"correct");
-A.deepEqual(errors,[]);await page.screenshot({path:path.join(OUT,name+".png"),fullPage:true});report.push({engine:name,manualFeedback:true,syntheticAppend:lock,localDrill:true,documentLinkTargets:true,externalNetwork:false});await context.close()}finally{await browser.close()}}}
+A.deepEqual(errors,[]);await page.screenshot({path:path.join(OUT,name+".png"),fullPage:true});report.push({engine:name,manualFeedback:true,syntheticAppend:lock,localDrill:true,documentLinkTargets:true,externalNetwork:false});for(const mode of ["valid","bad","missing"]){await page.goto(origin+"/fixture?sync="+mode,{waitUntil:"load"});
+ await page.waitForFunction(()=>window.mapReads>=1);
+ if(mode==="valid"){await page.waitForFunction(prefix=>JSON.parse(localStorage.getItem(prefix+"suiteMap")||"null")?.blocks[0]?.protected===false,prefix,{timeout:15000});
+ A.equal(await page.evaluate(()=>window.allReads.length),6);A.ok((await page.locator("#suite-status").textContent()).includes("Mappa privata aggiornata da Sheets"));}
+ else{await page.waitForTimeout(100);A.equal(await page.evaluate(prefix=>JSON.parse(localStorage.getItem(prefix+"suiteMap")).blocks[0].protected,prefix),true);}
+ A.deepEqual(await page.evaluate(prefix=>JSON.parse(localStorage.getItem(prefix+"suiteBank")),prefix),bank.questions);A.equal(await page.evaluate(prefix=>JSON.parse(localStorage.getItem(prefix+"suiteLog")).length,prefix),1);
+ if(mode==="missing"){await page.locator("#suite-map").setInputFiles({name:"synthetic-fallback.json",mimeType:"application/json",buffer:Buffer.from(syncRaw)});await page.waitForFunction(prefix=>JSON.parse(localStorage.getItem(prefix+"suiteMap")).blocks[0].protected===false,prefix);}
+ A.deepEqual(errors,[])}
+ report[report.length-1].privateMapAutoSync=true;report[report.length-1].privateMapFallback=true;await context.close()}finally{await browser.close()}}}
 finally{server.close();fs.writeFileSync(path.join(OUT,"report.json"),JSON.stringify(report,null,2))}console.log(JSON.stringify({ok:true,report}));})().catch(e=>{console.error(e);process.exit(1)});
