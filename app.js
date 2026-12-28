@@ -836,9 +836,10 @@ function renderTodayCover(block, today) {
     todayCoverMarkup = markup;
   }
 }
-function todayExamFresh(mcp,planMeta,now,pwa,adapter){
-  return !!mcp&&!!planMeta.examsAt&&now-planMeta.examsAt>=0&&now-planMeta.examsAt<=240000&&(!pwa||!!(adapter?.configured()&&adapter?.cloudStatus().ready));
+function todayExamFresh(mcp,planMeta,now,pwa,adapter,lease){
+  return !!mcp&&typeof lease==='function'&&lease()&&!!planMeta.examsAt&&now-planMeta.examsAt>=0&&now-planMeta.examsAt<=240000&&(!pwa||!!(adapter?.configured()&&adapter?.cloudStatus().ready));
 }
+function careerViewFresh(career,now,lease){return typeof lease==='function'&&lease()&&!!career&&now-career.readAt>=0&&now-career.readAt<=240000&&career.outcome==="ok"&&Date.parse(career.checkedAt)<=now&&CAREER.freshness(career,now).level==="ok"}
 function todayExamBadges(exams,open,today,verified,booking){
   if(!verified)return '<span class="mute small">Collega e sincronizza il piano per vedere date e iscrizioni.</span>';
   const planned=exams.filter(x=>x[0]&&x[0]>=today&&!OFF_SESSION.includes(x[1])),seen=new Set();
@@ -862,13 +863,13 @@ function renderToday(){if(!$("todayCard"))return;const now=Date.now(),today=toda
   const recB=[...new Set(rec.map(b=>b.id))].map(id=>index[id]),dueN=dueErrors().filter(e=>e.materia!=="FIS").length,nPend=(plan.rows||[]).filter(pend).length;
   $("tdTodo").innerHTML=(recB.length?`<p><b>Da recuperare:</b> ${recB.slice(0,5).map(b=>`<a href="#" data-go="${b.id}" data-day="${b.date}">${esc(b.mat)} ${b.date.slice(8)}/${b.date.slice(5,7)}</a>`).join(" · ")} <span class="mute">(chiedi una ridistribuzione in Piano)</span></p>`:"")+(dueN?`<p><b>Ripassi di oggi:</b> ${dueN} ${dueN===1?"errore":"errori"} da rifare · <a href="#" id="goRv">apri Studio</a></p>`:"");
   const tp=$("tdPend");tp.hidden=!nPend;tp.textContent=nPend+" dal tutor";
-  const S=examSummary(),open=S&&CAREER&&CAREER.appelli?CAREER.appelli(S,null,today).filter(a=>a.state==="aperta"):[],fresh=todayExamFresh(mcp,planMeta,now,window.STUDIOOS_PWA,window.STUDIOOS_ADAPTER);
-  const booked=(m,d)=>fresh&&career&&now-career.readAt>=0&&now-career.readAt<=240000&&CAREER.freshness(career,now).level==="ok"?bookingFor(m,d):null;
+  const S=examSummary(),open=S&&CAREER&&CAREER.appelli?CAREER.appelli(S,null,today).filter(a=>a.state==="aperta"):[],fresh=todayExamFresh(mcp,planMeta,now,window.STUDIOOS_PWA,window.STUDIOOS_ADAPTER,examReadLease);
+  const booked=(m,d)=>fresh&&careerViewFresh(career,now,careerReadLease)?bookingFor(m,d):null;
   $("tdExams").innerHTML=todayExamBadges(EXAMS,open,today,fresh,booked);
   renderNews()}
 /* Novità appelli dal ponte (nuove date, iscrizioni aperte o in chiusura): restano visibili 14 giorni o fino a «Visto». */
 function renderNews(){const host=$("tdExams");if(!host||!CAREER||!CAREER.news)return;let box=$("tdNews");if(!box){box=document.createElement("div");box.id="tdNews";box.className="td-news";host.after(box)}
-  const seen=new Set(LS.get("newsSeen",[])),S=examSummary(),list=S?CAREER.news(S,Date.now(),14).filter(e=>!seen.has(e.id)&&!OFF_SESSION.includes(e.subject)&&!/fisica/i.test(String(e.msg||""))):[];
+  const now=Date.now(),fresh=todayExamFresh(mcp,planMeta,now,window.STUDIOOS_PWA,window.STUDIOOS_ADAPTER,examReadLease),seen=new Set(LS.get("newsSeen",[])),S=fresh?CAREER.mergeCloud(careerViewFresh(career,now,careerReadLease)?career.summary:null,cloudAp):null,list=S?CAREER.news(S,now,14).filter(e=>!seen.has(e.id)&&EXAMS.some(([d,m])=>d===e.date&&m===e.subject)&&!OFF_SESSION.includes(e.subject)&&!/fisica/i.test(String(e.msg||""))):[];
   box.innerHTML=list.slice(0,4).map(e=>`<div class="td-new"><span>🔔 ${esc(e.msg)}</span><button class="chipbtn" data-news="${esc(e.id)}">Visto</button></div>`).join("");
   box.querySelectorAll("[data-news]").forEach(b=>b.onclick=()=>{const v=LS.get("newsSeen",[]);v.push(b.dataset.news);LS.set("newsSeen",v.slice(-200));renderNews()})}
 async function startStudy(){unlockAudio();if(run&&run.status==="active"){const b=index[run.blockId];await openSession(run.blockId,b&&b.date,true);show("focus");$("focusCard").scrollIntoView({behavior:settings.rm||matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});return}
@@ -912,15 +913,16 @@ $("bSim").onclick=async()=>{const score=Number($("smScore").value),max=Number($(
   ["smName","smScore","smMin","smErr"].forEach(k=>$(k).value="");renderSims();renderAnalysis();toast("Simulazione registrata")};
 /* ---------- R13h · analisi ---------- */
 const EXAMDAYS=new Set();
-let planMeta=LS.get("planMeta",{rules:{},exams:null,at:0}),metaBusy=null,lastMetaAttempt=0;
+let planMeta=LS.get("planMeta",{rules:{},exams:null,at:0}),metaBusy=null,lastMetaAttempt=0,examReadLease=null,careerReadLease=null;
+function planReadLease(){if(!mcp)return null;return window.STUDIOOS_PWA?window.STUDIOOS_ADAPTER?.readLease?.(SHEET_ID,ARCH_ID)||null:()=>!!mcp;}
 let planStart=readPlanStart(planMeta.rules);
 function planLimit(key,fallback){const n=Number((planMeta.rules||{})[key]);return Number.isFinite(n)&&n>0&&n<=(key.includes("week")?10080:1440)?n:fallback}
 function applyPlanMeta(){if(Array.isArray(planMeta.exams)){EXAMS=planMeta.exams;EXAMDAYS.clear();for(const [d]of EXAMS)if(d)EXAMDAYS.add(d)}renderPlanRules()}
 async function loadPlanMeta(force=false){
-  if(!mcp||navigator.onLine===false)return;if(metaBusy)return metaBusy;if(!force&&Date.now()-lastMetaAttempt<180000)return;lastMetaAttempt=Date.now();
-  metaBusy=(async()=>{const results=await Promise.allSettled([sheetGet("SISTEMA!A1:D70"),sheetGet("SCADENZE!A1:Q30")]);let changed=false;
+  if(!mcp||navigator.onLine===false)return;if(metaBusy)return metaBusy;if(!force&&Date.now()-lastMetaAttempt<180000)return;lastMetaAttempt=Date.now();const lease=planReadLease();if(!lease)return;
+  metaBusy=(async()=>{const results=await Promise.allSettled([sheetGet("SISTEMA!A1:D70"),sheetGet("SCADENZE!A1:Q30")]);if(!lease())return;let changed=false;
     if(results[0].status==="fulfilled"){const rows=results[0].value,head=rows.findIndex(r=>r[0]==="CHIAVE"&&r[1]==="VALORE");if(head>=0){const keys=["max_net_day_minutes","max_net_week_minutes","start_iso","start_datetime_local","approved_start_datetime_local","cutoff_iso","end_iso","versione_piano","planning_frozen_from","baseline_weight_tab"],rules={};for(const r of rows.slice(head+1))if(keys.includes(r[0]))rules[r[0]]=String(r[1]||"");planMeta.rules=rules;planMeta.rulesAt=Date.now();changed=true}}
-    if(results[1].status==="fulfilled"){const rows=results[1].value;if(rows[0]?.[0]==="Materia"&&rows[0]?.[1]==="Prova"){const exams=[];for(const r of rows.slice(1)){if(!SUBJ.includes(r[0]))continue;const date=r[7]==="UFFICIALE"?okDate(r[8]):"";exams.push([date||null,r[0],date?String(r[1]||"Appello"):"Data non pubblicata"])}for(const s of SUBJ)if(!exams.some(e=>e[1]===s))exams.push([null,s,"Data non pubblicata"]);planMeta.exams=exams.sort((a,b)=>(a[0]||"9999").localeCompare(b[0]||"9999"));planMeta.examsAt=Date.now();changed=true}}
+    if(results[1].status==="fulfilled"){const rows=results[1].value;if(rows[0]?.[0]==="Materia"&&rows[0]?.[1]==="Prova"){const exams=[];for(const r of rows.slice(1)){if(!SUBJ.includes(r[0]))continue;const date=r[7]==="UFFICIALE"?okDate(r[8]):"";exams.push([date||null,r[0],date?String(r[1]||"Appello"):"Data non pubblicata"])}for(const s of SUBJ)if(!exams.some(e=>e[1]===s))exams.push([null,s,"Data non pubblicata"]);planMeta.exams=exams.sort((a,b)=>(a[0]||"9999").localeCompare(b[0]||"9999"));planMeta.examsAt=Date.now();examReadLease=lease;changed=true}}
     if(changed){
       const previous=planStart?.key,today=todayIso(),defaultDay=initialDay(today);
       planStart=readPlanStart(planMeta.rules);
@@ -975,11 +977,12 @@ let cloudAp=LS.get("cloudAp",null),cloudAt=0;
 function examSummary(){const s=career&&career.summary;return CAREER&&CAREER.mergeCloud?CAREER.mergeCloud(s,cloudAp):s}
 async function loadCloudAppelli(force=false){if(!/^https?:$/.test(location.protocol)||navigator.onLine===false)return;if(!force&&Date.now()-cloudAt<600000)return;cloudAt=Date.now();
   try{const r=await fetch("appelli.json?t="+Date.now(),{cache:"no-store"});if(!r.ok)return;const j=await r.json();if(j&&Array.isArray(j.items)&&j.checkedAt!==(cloudAp&&cloudAp.checkedAt)){cloudAp=j;LS.set("cloudAp",j);renderExamsOnly()}}catch(e){}}
-async function loadCareer(force=false){if(!mcp||!CAREER||navigator.onLine===false){renderCareer();return}if(careerBusy)return careerBusy;if(!force&&Date.now()-lastCareerAttempt<180000)return;lastCareerAttempt=Date.now();
-  careerBusy=(async()=>{try{const st=CAREER.parse(await archGet("UNIBO_STATO!A1:J2"));careerErr="";if(st){career=Object.assign(st,{readAt:Date.now()});LS.set("career",career)}else if(!career)careerErr="Il ponte non ha ancora scritto dati"}
+async function loadCareer(force=false){if(!mcp||!CAREER||navigator.onLine===false){renderCareer();return}if(careerBusy)return careerBusy;if(!force&&Date.now()-lastCareerAttempt<180000)return;lastCareerAttempt=Date.now();const lease=planReadLease();if(!lease)return;
+  careerBusy=(async()=>{try{const st=CAREER.parse(await archGet("UNIBO_STATO!A1:J2"));if(!lease())return;careerErr="";if(st){careerReadLease=lease;career=Object.assign(st,{readAt:Date.now()});LS.set("career",career)}else if(!career)careerErr="Il ponte non ha ancora scritto dati"}
     catch(e){careerErr=/range|400|not found/i.test(String(e&&e.message||e))?"Scheda UNIBO_STATO non trovata nell'archivio":"Lettura non riuscita: resta l'ultima copia"}
     renderCareer();renderExamsOnly()})();try{await careerBusy}finally{careerBusy=null}}
 function renderExamsOnly(){try{renderWeek()}catch(e){}try{renderToday()}catch(e){}}
+window.addEventListener("studioos:exam-source-invalidated",()=>{examReadLease=null;careerReadLease=null;renderExamsOnly()});
 function renderCareer(){const el=$("crBody");if(!el||!CAREER)return;const f=CAREER.freshness(career,Date.now()),fr=$("crFresh");
   fr.className="small career-fresh lvl-"+f.level;fr.textContent=[careerErr,f.label,career&&career.readAt?"letto qui alle "+new Date(career.readAt).toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"}):""].filter(Boolean).join(" · ");
   if(!career){el.innerHTML='<p class="small mute">Ancora nessun riepilogo. Sul PC il ponte UniBoh scrive la scheda nascosta UNIBO_STATO dell\'archivio: da lì i dati arrivano qui e sull\'iPhone.</p>';$("crAll").innerHTML="";return}
