@@ -1,8 +1,8 @@
 {
  "v": 1,
  "source": "Pagine pubbliche UniBo · GitHub Actions ogni 3 ore",
- "checkedAt": "2026-12-28T22:36:06.110Z",
- "changedAt": "2026-12-28T22:36:06.110Z",
+ "checkedAt": "2026-12-29T07:18:26.670Z",
+ "changedAt": "2026-12-29T07:18:26.670Z",
  "status": "ok",
  "error": null,
  "items": [
@@ -477,6 +477,20 @@
   }
  ],
  "eventi": [
+  {
+   "id": "aperta:77776|2027-01-13|09:00|orale",
+   "kind": "iscrizioni_aperte",
+   "subject": "MDP",
+   "code": "77776",
+   "date": "2027-01-13",
+   "time": "09:00",
+   "type": "Orale",
+   "from": "2026-12-29",
+   "to": "2027-01-12",
+   "at": "2026-12-29T07:18:26.670Z",
+   "msg": "MDP: iscrizioni aperte per il 13/01/2027 (fino al 12/01/2027)",
+   "silent": false
+  },
   {
    "id": "nuova:70226|2027-01-26|14:00|scritto",
    "kind": "nuova_data",
