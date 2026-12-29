@@ -133,6 +133,9 @@ async function timerSmoke(browser,origin){
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(String(e)));
   const item={variant,viewport:'1440x900',theme:'light'};
   try{
+   // Use the same non-meal clock for the legacy and current runtime; the
+   // fixture tests controls, not the runner's wall-clock availability.
+   await page.clock.install({time:new Date('2030-01-03T09:00:00Z')});
    await page.goto(origin+'/'+variant+'/?norel#focus',{waitUntil:'load'});
    await page.waitForFunction(()=>window.STUDIOOS_STUDY?.snapshot().blocks.some(b=>b.id==='R20-9001')&&!document.getElementById('bStudy').disabled);
    await page.locator('#bStudy').click();
@@ -320,7 +323,10 @@ async function touchTimer(browser,origin,engine,theme){
   return window.STUDIOOS_STUDY.current().run?.phase===expected&&!button.hidden&&!button.disabled&&button.textContent===(expected==='paused'?'Riprendi':'Pausa');
  },expected);await page.evaluate(()=>new Promise(resolve=>{let y=scrollY,changed=performance.now();function sample(){const now=performance.now();if(y!==scrollY){y=scrollY;changed=now}if(now-changed>=200)resolve();else requestAnimationFrame(sample)}requestAnimationFrame(sample)}));};
  try{
-  await page.goto(origin+'/after/?norel#focus',{waitUntil:'load'});
+  // Use the same non-meal clock for the legacy and current runtime; the
+   // fixture tests controls, not the runner's wall-clock availability.
+   await page.clock.install({time:new Date('2030-01-03T09:00:00Z')});
+   await page.goto(origin+'/after/?norel#focus',{waitUntil:'load'});
   await page.waitForFunction(()=>window.STUDIOOS_STUDY?.snapshot().blocks.some(b=>b.id==='R20-9001')&&!document.getElementById('bStudy').disabled);
   await hit('bStudy','Inizia a studiare');await page.locator('#bStudy').tap();
   if (await page.locator('#mConc.on').isVisible()) {
