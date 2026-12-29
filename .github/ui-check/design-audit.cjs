@@ -31,6 +31,14 @@ const server = http.createServer((req,res)=>{
 });
 async function seed(context,theme) {
  await context.addInitScript(({theme})=>{
+  // A deterministic advancing document clock keeps gallery fixture actions out of meals.
+  const NativeDate=globalThis.Date, key='focus-browser-gallery-clock-offset';
+  let offset=Number(sessionStorage.getItem(key));
+  if(sessionStorage.getItem(key)===null||!Number.isFinite(offset)){
+   offset=NativeDate.parse('2030-01-03T09:00:00Z')-NativeDate.now();sessionStorage.setItem(key,String(offset));
+  }
+  function FixtureDate(...args){if(!new.target)return new NativeDate(NativeDate.now()+offset).toString();return Reflect.construct(NativeDate,args.length?args:[NativeDate.now()+offset],new.target)}
+  Object.setPrototypeOf(FixtureDate,NativeDate);FixtureDate.prototype=NativeDate.prototype;FixtureDate.now=()=>NativeDate.now()+offset;globalThis.Date=FixtureDate;
   if(localStorage.getItem('liquid-glass-audit-seeded')) return;
   const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   const block={id:'R20-9001',row:2,mat:'MDP',date:day,from:'00:00',to:'23:59',min:90,arg:'Sessione sintetica di studio',stato:'Da iniziare',fatti:0,mats:'demo.pdf · pp. 1–4',cons:'SCALETTA: 09:00–09:35 Teoria — Apri: demo.pdf — Fai: Leggi le definizioni; pausa 09:35–09:40; 09:40–10:30 Esercizi — Apri: demo.pdf — Fai: Risolvi due esercizi\nVerifica finale: spiega il risultato senza consultare la soluzione.'};
@@ -70,6 +78,7 @@ async function run(){
    const page=await context.newPage();page.on('pageerror',e=>report.errors.push({engine,viewport,theme,error:String(e)}));
    try{
     await page.goto(origin+'/?norel#giorno',{waitUntil:'load'});
+    if(!await page.evaluate(()=>{const d=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());return d==='2030-01-03'&&JSON.parse(localStorage.getItem('sfocus.unlinked.index')||'{}').idx?.['R20-9001']?.date===d;}))throw Error('Gallery fixture clock and block date do not match');
     await page.waitForFunction(()=>window.STUDIOOS_STUDY?.snapshot().blocks.some(b=>b.id==='R20-9001'));
     await page.locator('#t-giorno').click();
     await page.locator('#sessions [data-open="R20-9001"]').waitFor();
@@ -95,7 +104,7 @@ async function run(){
     await page.locator('details.more-ctl > summary').click();
     await page.waitForFunction(()=>document.querySelector('details.more-ctl').open);
     await capture(page,engine,viewport,theme,'other-options','details.more-ctl');
-   }catch(e){report.errors.push({engine,viewport,theme,error:String(e)});console.error(engine,viewport,theme,String(e));}
+   }catch(e){const diagnostic=await page.evaluate(()=>{const api=window.STUDIOOS_STUDY,current=api?.current();return {now:new Date().toISOString(),rome:new Intl.DateTimeFormat('it-IT',{timeZone:'Europe/Rome',dateStyle:'short',timeStyle:'medium'}).format(new Date()),blocks:api?.snapshot()?.blocks?.map(b=>({id:b.id,date:b.date,from:b.from,to:b.to})),run:current?.run?{phase:current.run.phase,awaitWhy:current.run.awaitWhy,blockId:current.run.blockId}:null,phaseText:document.getElementById('phase')?.textContent,timer:document.getElementById('timer')?.textContent,startDisabled:document.getElementById('bStart')?.disabled,hash:location.hash}}).catch(e=>({diagnosticError:String(e)}));report.errors.push({engine,viewport,theme,error:String(e),stack:String(e.stack||e).slice(0,2500),diagnostic});console.error(engine,viewport,theme,String(e),JSON.stringify(diagnostic));}
    finally{await context.close();}
   }} finally{await browser.close();}
  }
