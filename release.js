@@ -4,8 +4,9 @@
 (function(root){
   "use strict";
   const doc=root.document;if(!doc)return;
-  const VERSION="2.9.4",KEY="sfocus_release_seen";
+  const VERSION="2.9.5",KEY="sfocus_release_seen";
   const NOTES=[
+    ["Simulazioni (2.9.5)","Punti e massimo sono obbligatori; lo zero esplicito è valido. Analisi mostra i punteggi registrati, non una previsione del voto finale. Lo storico non cambia."],
     ["Esporta Guard (2.9.4)","In Impostazioni prepara e scarica il file privato di orari verificato per il promemoria locale. Solo su richiesta, nessun accesso ai processi dal sito; il file va rinnovato dopo ogni cambio di piano."],
     ["Sfida lampo e notifiche (2.9.3)","Esercizi facoltativi dal banco locale dopo un margine di riposo verificato; risposte e serie autonome restano su questo dispositivo. Notifiche del timer su autorizzazione, se Focus rimane attivo."],
     ["Mappa privata (2.9.2)","Se presente nel foglio collegato, la mappa degli esercizi si aggiorna automaticamente dopo verifica. Nessun dato pubblicato; import manuale ancora disponibile."],

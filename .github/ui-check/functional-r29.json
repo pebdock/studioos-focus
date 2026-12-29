@@ -1,58 +1,36 @@
 {
   "schema": "STUDIOOS_EXACT_FUNCTIONAL_REVIEW_V1",
-  "base": "1991255e19621e0f7344e9f4b4d7c66fa814e61a",
+  "base": "ab7dbef3849a49189ec1f7704bf600f7c726cb17",
   "files": {
-    "BUILD.json": {
-      "old": "ee4ce8b7428ddf509da46012a6b76d61dbb93047",
-      "new": "e3a5ddb2ab158711a2fdbf6c3a38071f3bb1ed77"
-    },
-    "sw.js": {
-      "old": "9c3c902b3125d32e441fb5bb70f0a1b09cee656f",
-      "new": "b7470fc2669d917c3c26ff55476aa23e59642e1c"
+    "app.js": {
+      "old": "5377af545319bfd5bb76636f40b219b1ca0f610d",
+      "new": "158a195d102cfd40583b5c874c6149a64e110449"
     },
     "index.html": {
-      "old": "9177b5dbc0873d33eb983c700e28cebf9b69589d",
-      "new": "89a448945046e282e01ed43e3724690edc9789a6"
-    },
-    "adapter.js": {
-      "old": "218e1cbd237770709cdf1ab051abe414aa7a5268",
-      "new": "56aeafbe7a4c1232e90bdce4823d6afeea81ecdd"
+      "old": "89a448945046e282e01ed43e3724690edc9789a6",
+      "new": "8d0e24319face2221bf63f4248761214c30eb638"
     },
     "release.js": {
-      "old": "c6ef5f614fd3042883a4ded14ffaaad3c1c58fe7",
-      "new": "eb2ef3c9d419fca8c9fde3410004aa53a79f95e6"
+      "old": "eb2ef3c9d419fca8c9fde3410004aa53a79f95e6",
+      "new": "33d08618b6148bfaca504a6899b7ff4a836e4e1f"
     },
-    "guard-export.js": {
-      "old": null,
-      "new": "6540c282cb239963178fb31f5b87380450473298"
+    "sw.js": {
+      "old": "b7470fc2669d917c3c26ff55476aa23e59642e1c",
+      "new": "6400b4ae662ae087b271991c736f3cf0ea3c2d44"
     },
-    "guard-export-ui.js": {
-      "old": null,
-      "new": "165cd6653ddb11eb33e4f67893ceeb8410fb10c7"
+    "BUILD.json": {
+      "old": "e3a5ddb2ab158711a2fdbf6c3a38071f3bb1ed77",
+      "new": "6ee6e01474dd0835f8f625d464ef9ad46c0c6285"
     }
   },
-  "new_dom_ids": [
-    "guardExport",
-    "guard-export-start",
-    "guard-export-download",
-    "guard-export-status"
-  ],
-  "new_scripts": [
-    "guard-export.js",
-    "guard-export-ui.js"
-  ],
-  "new_cache_assets": [
-    "./guard-export.js",
-    "./guard-export-ui.js"
-  ],
+  "new_dom_ids": [],
+  "new_scripts": [],
+  "new_cache_assets": [],
   "ci_support_paths": [
     "tests/ui_parity.py",
     ".github/ui-check/functional-r29.json",
     ".github/ui-check/check.cjs",
     ".github/ui-check/functional-r29.cjs",
-    ".github/ui-check/functional-r29-browser.cjs",
-    "test/guard-export.cjs",
-    "test/guard-export-ui.cjs",
-    "test/guard-export-browser.cjs"
+    "test/sim-score.cjs"
   ]
 }
