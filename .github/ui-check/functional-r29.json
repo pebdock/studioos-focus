@@ -27,6 +27,7 @@
     ".github/ui-check/functional-r29.json",
     ".github/ui-check/check.cjs",
     ".github/ui-check/functional-r29.cjs",
-    "test/exact-timer.test.js"
+    "test/exact-timer.test.js",
+    ".github/ui-check/cache-update.cjs"
   ]
 }
