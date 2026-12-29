@@ -96,6 +96,15 @@ async function installedUpgrade(browser, origin, engine, active) {
   page.on('pageerror', error => errors.push(String(error)));
   await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
   await context.addInitScript(() => {
+    // Keep an advancing non-meal clock in the document (not the service worker).
+    // Set it before seeding and hold the offset across offline/online reloads.
+    const NativeDate=globalThis.Date, key='focus-browser-cache-clock-offset';
+    let offset=Number(sessionStorage.getItem(key));
+    if(sessionStorage.getItem(key)===null||!Number.isFinite(offset)){
+      offset=NativeDate.parse('2030-01-03T09:00:00Z')-NativeDate.now();sessionStorage.setItem(key,String(offset));
+    }
+    function FixtureDate(...args){if(!new.target)return new NativeDate(NativeDate.now()+offset).toString();return Reflect.construct(NativeDate,args.length?args:[NativeDate.now()+offset],new.target)}
+    Object.setPrototypeOf(FixtureDate,NativeDate);FixtureDate.prototype=NativeDate.prototype;FixtureDate.now=()=>NativeDate.now()+offset;globalThis.Date=FixtureDate;
     if (localStorage.getItem('focus-ui-cache-seeded')) return;
     const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     const block = { id: 'R20-9001', mat: 'MDP', date, from: '00:00', to: '23:59', min: 90, arg: 'Sessione sintetica: aggiornamento PWA', cons: 'SCALETTA: 00:00–00:35 Teoria — Apri: demo.pdf — Fai: Leggi le definizioni.\nVerifica finale: spiega il risultato.' };
@@ -107,6 +116,7 @@ async function installedUpgrade(browser, origin, engine, active) {
   try {
     await page.goto(origin + '/app/?norel#focus', { waitUntil: 'load' });
     await page.waitForFunction(() => !!navigator.serviceWorker.controller && !!window.STUDIOOS_STUDY);
+    check(await page.evaluate(()=>{const d=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());return d==='2030-01-03'&&JSON.parse(localStorage.getItem('sfocus.unlinked.index')||'{}').idx?.['R20-9001']?.date===d;}), engine + ': cache fixture clock and block use the same non-meal date');
     // Allow legacy shells to finish their automatic reload after the first claim.
     await page.waitForTimeout(500);
     await page.waitForLoadState('load');
@@ -186,7 +196,8 @@ async function installedUpgrade(browser, origin, engine, active) {
     item.usedCacheClearOrReinstall = false;
   } catch (error) {
     item.error = String(error);
-    report.errors.push({ engine, activeSession: active, error: String(error) });
+    const diagnostic=await page.evaluate(async()=>{const api=window.STUDIOOS_STUDY,current=api?.current();return {now:new Date().toISOString(),rome:new Intl.DateTimeFormat('it-IT',{timeZone:'Europe/Rome',dateStyle:'short',timeStyle:'medium'}).format(new Date()),blocks:api?.snapshot()?.blocks?.map(b=>({id:b.id,date:b.date,from:b.from,to:b.to})),run:current?.run?{phase:current.run.phase,awaitWhy:current.run.awaitWhy,blockId:current.run.blockId}:null,phaseText:document.getElementById('phase')?.textContent,timer:document.getElementById('timer')?.textContent,studyDisabled:document.getElementById('bStudy')?.disabled,worker:navigator.serviceWorker.controller?.state,cacheKeys:await caches.keys()}}).catch(e=>({diagnosticError:String(e)}));
+    report.errors.push({ engine, activeSession: active, error: String(error), stack:String(error.stack||error).slice(0,2500), diagnostic });
     await page.screenshot({ path: path.join(out, `failure-cache-update-${engine}-${active ? 'active' : 'idle'}.png`), fullPage: true }).catch(() => {});
   } finally {
     report.cases.push(item);

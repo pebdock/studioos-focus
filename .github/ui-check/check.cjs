@@ -12,6 +12,7 @@ const functionalContract=require("./functional-r29.cjs").contract(base);
 const privateMapPatch=!!functionalContract?.files?.["study-suite-policy.js"]&&!!functionalContract?.files?.["study-suite.js"]&&base==="e6a96767376776350d8c754b7a77c560f4b1dbf8";
 const challengePatch=!!functionalContract?.files?.["app.js"]&&!!functionalContract?.files?.["study-suite.js"]&&base==="a2c6efe7f44d60982de85645c1fe8bcf1f6075c2";
 const guardPatch=!!functionalContract?.files?.["guard-export-ui.js"]&&!!functionalContract?.files?.["adapter.js"]&&base==="1991255e19621e0f7344e9f4b4d7c66fa814e61a";
+const timerPatch=!!functionalContract?.files?.["app.js"]&&base==="4e46755b47300522ebd62696981431fbe269c9ca";
 const scorePatch=!!functionalContract?.files?.["app.js"]&&base==="ab7dbef3849a49189ec1f7704bf600f7c726cb17";
 const functionalApproved=(name,original,candidate)=>!!functionalContract&&functionalContract.files[name]?.old===gitBlobHash(original)&&functionalContract.files[name]?.new===gitBlobHash(candidate);
 report.reviewedFunctionalRelease=!!functionalContract;
@@ -115,12 +116,21 @@ async function seed(page,theme){
   d.getElementById('dMatList').innerHTML=fixture.mats;
  },{fixture,theme});
 }
+async function timerFailure(page,error){const state=await page.evaluate(()=>{const api=window.STUDIOOS_STUDY,current=api?.current(),snap=api?.snapshot();return {now:new Date().toISOString(),rome:new Intl.DateTimeFormat('it-IT',{timeZone:'Europe/Rome',dateStyle:'short',timeStyle:'medium'}).format(new Date()),blocks:snap?.blocks?.map(b=>({id:b.id,date:b.date,from:b.from,to:b.to})),run:current?.run?{phase:current.run.phase,awaitWhy:current.run.awaitWhy,blockId:current.run.blockId}:null,phaseText:document.getElementById('phase')?.textContent,timer:document.getElementById('timer')?.textContent,studyDisabled:document.getElementById('bStudy')?.disabled,hash:location.hash}}).catch(e=>({diagnosticError:String(e)}));return {state,stack:String(error.stack||error).slice(0,2500)}}
 async function timerSmoke(browser,origin){
  const summaries=[];
  for(const variant of ['before','after']){
   const context=await browser.newContext({viewport:{width:1440,height:900},colorScheme:'light',serviceWorkers:'block'});
   await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
   await context.addInitScript(()=>{
+   // Set the advancing clock before seeding; init script ordering across APIs is unspecified.
+    const NativeDate=globalThis.Date, key='focus-browser-clock-offset';
+    let offset=Number(sessionStorage.getItem(key));
+    if(sessionStorage.getItem(key)===null||!Number.isFinite(offset)){
+     offset=NativeDate.parse('2030-01-03T09:00:00Z')-NativeDate.now();sessionStorage.setItem(key,String(offset));
+    }
+    function FixtureDate(...args){if(!new.target)return new NativeDate(NativeDate.now()+offset).toString();return Reflect.construct(NativeDate,args.length?args:[NativeDate.now()+offset],new.target)}
+    Object.setPrototypeOf(FixtureDate,NativeDate);FixtureDate.prototype=NativeDate.prototype;FixtureDate.now=()=>NativeDate.now()+offset;globalThis.Date=FixtureDate;
    if(localStorage.getItem('focus-ui-test-seeded'))return;
    const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
    const block={id:'R20-9001',row:2,mat:'MDP',date:day,from:'00:00',to:'23:59',min:90,arg:'Sessione sintetica per test',stato:'Da iniziare',fatti:0,mats:'demo.pdf · pp. 1–4',cons:'SCALETTA: 09:00–09:35 Teoria — Apri: demo.pdf — Fai: Leggi le definizioni; pausa 09:35–09:40; 09:40–10:30 Esercizi — Apri: demo.pdf — Fai: Risolvi due esercizi\nVerifica finale: spiega il risultato senza consultare la soluzione.'};
@@ -133,6 +143,7 @@ async function timerSmoke(browser,origin){
   const item={variant,viewport:'1440x900',theme:'light'};
   try{
    await page.goto(origin+'/'+variant+'/?norel#focus',{waitUntil:'load'});
+   check(await page.evaluate(()=>{const fmt=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit'});const d=fmt.format(new Date());return d==='2030-01-03'&&JSON.parse(localStorage.getItem('sfocus.unlinked.index')||'{}').idx?.['R20-9001']?.date===d;}),'Advancing fixture clock and cached block day match');
    await page.waitForFunction(()=>window.STUDIOOS_STUDY?.snapshot().blocks.some(b=>b.id==='R20-9001')&&!document.getElementById('bStudy').disabled);
    await page.locator('#bStudy').click();
    if (await page.locator('#mConc.on').isVisible()) {
@@ -214,7 +225,7 @@ async function timerSmoke(browser,origin){
    }
    check(errors.length===0,'functional '+variant+': no page exceptions: '+errors.join('; '));
    item.ok=true;item.summary=summary;summaries.push(summary);
-  }catch(error){item.ok=false;item.error=String(error);report.errors.push({functional:variant,error:String(error)});await page.screenshot({path:path.join(out,'failure-functional-'+variant+'.png'),fullPage:true}).catch(()=>{});}
+  }catch(error){item.ok=false;item.error=String(error);report.errors.push({functional:variant,error:String(error),diagnostic:await timerFailure(page,error)});await page.screenshot({path:path.join(out,'failure-functional-'+variant+'.png'),fullPage:true}).catch(()=>{});}
   finally{report.functional.push(item);await context.close();}
  }
  if(summaries.length===2)check(JSON.stringify(summaries[0])===JSON.stringify(summaries[1]),'functional: before/after timer, notes, checklist, interruption, confirmation, discard and routing parity');
@@ -301,7 +312,15 @@ async function touchTimer(browser,origin,engine,theme){
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(String(e)));
  await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
  await context.addInitScript(({theme})=>{
-  if(localStorage.getItem('focus-touch-test-seeded'))return;
+  // Set the advancing clock before seeding; init script ordering across APIs is unspecified.
+    const NativeDate=globalThis.Date, key='focus-browser-clock-offset';
+    let offset=Number(sessionStorage.getItem(key));
+    if(sessionStorage.getItem(key)===null||!Number.isFinite(offset)){
+     offset=NativeDate.parse('2030-01-03T09:00:00Z')-NativeDate.now();sessionStorage.setItem(key,String(offset));
+    }
+    function FixtureDate(...args){if(!new.target)return new NativeDate(NativeDate.now()+offset).toString();return Reflect.construct(NativeDate,args.length?args:[NativeDate.now()+offset],new.target)}
+    Object.setPrototypeOf(FixtureDate,NativeDate);FixtureDate.prototype=NativeDate.prototype;FixtureDate.now=()=>NativeDate.now()+offset;globalThis.Date=FixtureDate;
+   if(localStorage.getItem('focus-touch-test-seeded'))return;
   const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   const block={id:'R20-9001',row:2,mat:'MDP',date,from:'00:00',to:'23:59',min:90,arg:'Sessione sintetica per test touch',stato:'Da iniziare',fatti:0,mats:'demo.pdf · pp. 1–4',cons:'SCALETTA: 09:00–09:35 Teoria — Apri: demo.pdf — Fai: Leggi le definizioni; pausa 09:35–09:40; 09:40–10:30 Esercizi — Apri: demo.pdf — Fai: Risolvi due esercizi\nVerifica finale: spiega il risultato senza consultare la soluzione.'};
   localStorage.setItem('sfocus.unlinked.index',JSON.stringify({at:Date.now(),idx:{[block.id]:block}}));
@@ -320,6 +339,7 @@ async function touchTimer(browser,origin,engine,theme){
  },expected);await page.evaluate(()=>new Promise(resolve=>{let y=scrollY,changed=performance.now();function sample(){const now=performance.now();if(y!==scrollY){y=scrollY;changed=now}if(now-changed>=200)resolve();else requestAnimationFrame(sample)}requestAnimationFrame(sample)}));};
  try{
   await page.goto(origin+'/after/?norel#focus',{waitUntil:'load'});
+   check(await page.evaluate(()=>{const fmt=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit'});const d=fmt.format(new Date());return d==='2030-01-03'&&JSON.parse(localStorage.getItem('sfocus.unlinked.index')||'{}').idx?.['R20-9001']?.date===d;}),'Advancing fixture clock and cached block day match');
   await page.waitForFunction(()=>window.STUDIOOS_STUDY?.snapshot().blocks.some(b=>b.id==='R20-9001')&&!document.getElementById('bStudy').disabled);
   await hit('bStudy','Inizia a studiare');await page.locator('#bStudy').tap();
   if (await page.locator('#mConc.on').isVisible()) {
@@ -363,7 +383,7 @@ async function touchTimer(browser,origin,engine,theme){
   await page.waitForFunction(()=>!window.STUDIOOS_STUDY.current().run&&window.STUDIOOS_STUDY.snapshot().runs.some(r=>r.status==='confirmed'));
   extraCheck(await page.evaluate(()=>window.STUDIOOS_STUDY.snapshot().runs.some(r=>r.status==='discarded')&&window.STUDIOOS_STUDY.snapshot().runs.some(r=>r.status==='confirmed')),engine+'/'+theme+': touch actions preserve discarded and confirmed terminal outcomes');
   extraCheck(errors.length===0,engine+'/'+theme+': no page exceptions: '+errors.join('; '));item.ok=true;
- }catch(error){item.error=String(error);report.errors.push({touch:engine,theme,error:String(error)});await page.screenshot({path:path.join(out,`failure-touch-${engine}-${theme}.png`),fullPage:true}).catch(()=>{});}
+ }catch(error){item.error=String(error);report.errors.push({touch:engine,theme,error:String(error),diagnostic:await timerFailure(page,error)});await page.screenshot({path:path.join(out,`failure-touch-${engine}-${theme}.png`),fullPage:true}).catch(()=>{});}
  finally{report.touch.push(item);await context.close();}
 }
 async function informationParity(browser,origin){
@@ -414,6 +434,7 @@ async function informationParity(browser,origin){
    if(normalized.includes(text)||classDateClarifications.some(([oldText,newText])=>text.includes(oldText)&&normalized.includes(text.replace(oldText,newText))))return true;
    if(scorePatch&&/^Scenario con programma completato: \d+ prove a tempo previste; la stima si basa solo sui punteggi che registri, non sulle ore\.$/.test(text)&&normalized.includes(text.replace(/^Scenario con programma completato: (\d+) prove a tempo previste;.*$/,"$1 prove a tempo previste · risultati di pratica, non una previsione del voto finale.")))return true;
    if(scorePatch&&[["Focus 2.9.4","Focus 2.9.5"],["Stima del voto","Punteggi delle simulazioni"],["Dati insufficienti per stimare il voto","Nessun punteggio valido registrato"]].some(([a,b])=>text.includes(a)&&normalized.includes(text.replace(a,b))))return true;
+   if(timerPatch&&text.includes("Focus 2.9.5")&&normalized.includes(text.replace("Focus 2.9.5","Focus 2.9.6")))return true;
    if(guardPatch&&text.includes('Focus 2.9.3')&&normalized.includes(text.replace('Focus 2.9.3','Focus 2.9.4')))return true;
    if(challengePatch&&[["Focus 2.9.2","Focus 2.9.3"],["Esercizi locali, solo nel tempo libero verificato.","Sfide lampo: una domanda del banco verificato, solo dopo un margine reale di riposo. Nessuna classifica o voto."],["Proponi esercizio","Sfida lampo"],["Attiva notifiche","Notifiche non disponibili"],["Attiva notifiche","Notifiche bloccate dal sistema"]].some(([a,b])=>text.includes(a)&&normalized.includes(text.replace(a,b))))return true;
    if(privateMapPatch&&text.includes('Focus 2.9.1')&&normalized.includes(text.replace('Focus 2.9.1','Focus 2.9.2')))return true;
@@ -424,7 +445,7 @@ async function informationParity(browser,origin){
   };
   const missing=before.filter(text=>!acceptedText(text)&&!((text===oldSix||text===intendedFive)&&normalized.includes(intendedFour)&&!normalized.includes(intendedFive))&&!(text.startsWith('5 esami in preparazione')&&normalized.includes(retiSummer)));
   if(functionalContract||badgePatch){
-   if(badgePatch||privateMapPatch||challengePatch||guardPatch||scorePatch){const badges=await page.evaluate(()=>({text:document.getElementById("tdExams")?.textContent||"",links:document.querySelectorAll("#tdExams a").length,news:document.getElementById("tdNews")?.textContent||""}));extraCheck(badges.text.includes("Collega e sincronizza il piano")&&badges.links===0&&!badges.news.trim(),"Unlinked exam badges and personal news fail closed");}
+   if(badgePatch||privateMapPatch||challengePatch||guardPatch||scorePatch||timerPatch){const badges=await page.evaluate(()=>({text:document.getElementById("tdExams")?.textContent||"",links:document.querySelectorAll("#tdExams a").length,news:document.getElementById("tdNews")?.textContent||""}));extraCheck(badges.text.includes("Collega e sincronizza il piano")&&badges.links===0&&!badges.news.trim(),"Unlinked exam badges and personal news fail closed");}
    extraCheck(normalized.includes("Appelli: piano sincronizzato")&&normalized.includes("Turno e iscrizione: verifica AlmaEsami.")&&classDateClarifications.slice(1).every(([,text])=>normalized.includes(text)),"Current plan exam warning and OOP turn/enrollment verification retained");
    // Analysis is derived lazily when the Week panel opens; verify rendered data, not an empty hidden placeholder.
    await page.locator("#t-settimana").click();
@@ -469,7 +490,7 @@ async function run(){
   const browser=await launcher.launch({headless:true,...(executablePath?{executablePath}:{})});
   try{
   if(engine==='chromium')await timerSmoke(browser,origin);
-  if(scorePatch)await scoreSmoke(browser,origin,engine);
+  if(scorePatch||timerPatch)await scoreSmoke(browser,origin,engine);
   for(const width of [320,375,390,430,768,1280,1440])for(const theme of ['light','dark']){
    const coarse=width<768,height=width===390?844:900,context=await browser.newContext({viewport:{width,height},colorScheme:theme,hasTouch:coarse,isMobile:coarse,serviceWorkers:'block'});
    await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
@@ -503,7 +524,8 @@ async function run(){
     item.releaseNotes??=modal.notes;
     if(functionalContract&&variant==="after"){
      check(modal.notes.length===item.releaseNotes.length+1&&JSON.stringify(modal.notes.slice(1))===JSON.stringify(item.releaseNotes),"All original release notes retained as exact suffix");
-     if(scorePatch)check(modal.notes[0].startsWith("Simulazioni (2.9.5)")&&modal.notes[0].includes("lo zero esplicito"),"Exact simulation score release note");
+     if(timerPatch)check(modal.notes[0].startsWith("Timer e orari (2.9.6)")&&modal.notes[0].includes("rispetta i pasti in ogni modalità"),"Exact timer release note");
+     else if(scorePatch)check(modal.notes[0].startsWith("Simulazioni (2.9.5)")&&modal.notes[0].includes("lo zero esplicito"),"Exact simulation score release note");
      else if(guardPatch)check(modal.notes[0].startsWith("Esporta Guard (2.9.4)")&&modal.notes[0].includes("file privato di orari verificato")&&modal.notes[0].includes("nessun accesso ai processi dal sito"),"Exact private Guard export release note");
      else if(challengePatch)check(modal.notes[0].startsWith("Sfida lampo e notifiche (2.9.3)")&&modal.notes[0].includes("margine di riposo verificato")&&modal.notes[0].includes("se Focus rimane attivo"),"Exact optional challenge and notification release note");
      else if(privateMapPatch)check(modal.notes[0].startsWith("Mappa privata (2.9.2)")&&modal.notes[0].includes("foglio collegato")&&modal.notes[0].includes("Nessun dato pubblicato")&&modal.notes[0].includes("import manuale ancora disponibile"),"Exact private map release note");

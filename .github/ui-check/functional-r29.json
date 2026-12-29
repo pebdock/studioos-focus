@@ -1,26 +1,22 @@
 {
   "schema": "STUDIOOS_EXACT_FUNCTIONAL_REVIEW_V1",
-  "base": "ab7dbef3849a49189ec1f7704bf600f7c726cb17",
+  "base": "4e46755b47300522ebd62696981431fbe269c9ca",
   "files": {
     "app.js": {
-      "old": "5377af545319bfd5bb76636f40b219b1ca0f610d",
-      "new": "158a195d102cfd40583b5c874c6149a64e110449"
-    },
-    "index.html": {
-      "old": "89a448945046e282e01ed43e3724690edc9789a6",
-      "new": "8d0e24319face2221bf63f4248761214c30eb638"
+      "old": "158a195d102cfd40583b5c874c6149a64e110449",
+      "new": "bb55269bf07931e41b4194e1a68830ac058d4c75"
     },
     "release.js": {
-      "old": "eb2ef3c9d419fca8c9fde3410004aa53a79f95e6",
-      "new": "33d08618b6148bfaca504a6899b7ff4a836e4e1f"
+      "old": "33d08618b6148bfaca504a6899b7ff4a836e4e1f",
+      "new": "371070f5501a745d28c302d47d9fa80cdb238a51"
     },
     "sw.js": {
-      "old": "b7470fc2669d917c3c26ff55476aa23e59642e1c",
-      "new": "6400b4ae662ae087b271991c736f3cf0ea3c2d44"
+      "old": "6400b4ae662ae087b271991c736f3cf0ea3c2d44",
+      "new": "36d498e10191bad252448766185bfbc8734fb7b1"
     },
     "BUILD.json": {
-      "old": "e3a5ddb2ab158711a2fdbf6c3a38071f3bb1ed77",
-      "new": "6ee6e01474dd0835f8f625d464ef9ad46c0c6285"
+      "old": "6ee6e01474dd0835f8f625d464ef9ad46c0c6285",
+      "new": "e7b46038e185d2313710cb4877a410422a6997f4"
     }
   },
   "new_dom_ids": [],
@@ -31,6 +27,8 @@
     ".github/ui-check/functional-r29.json",
     ".github/ui-check/check.cjs",
     ".github/ui-check/functional-r29.cjs",
-    "test/sim-score.cjs"
+    "test/exact-timer.test.js",
+    ".github/ui-check/cache-update.cjs",
+    ".github/ui-check/design-audit.cjs"
   ]
 }
