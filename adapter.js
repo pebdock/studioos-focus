@@ -66,6 +66,34 @@
   function hasScope(s) { var t = tokObj(); return !!(t && t.scope && t.scope.indexOf(s) >= 0); }
   /* A view can check its own fresh read without receiving credentials. */
   function readLease(sheet,arch) { var t=token(); if(!t||!hasScope(S_FILE)||sheet!==CFG.sheet||arch!==CFG.arch)return null;return function(){return !!token()&&token()===t&&hasScope(S_FILE)&&CFG.sheet===sheet&&CFG.arch===arch;}; }
+  /* Explicit read-only export of the selected plan, using the existing drive.file lease. */
+  async function guardSnapshot(sheet,arch,lease) {
+    var t=token(),ranges=["SISTEMA!A1:D70","PROGRAMMA!A6:L1000","FOCUS_MAPPA!A1:E101"];
+    function current(){var c=ls.get("cfg2",null);return !!t&&token()===t&&hasScope(S_FILE)&&sheet===CFG.sheet&&arch===CFG.arch&&c&&c.sheet===sheet&&c.arch===arch&&typeof lease==="function"&&lease();}
+    function check(){if(!current())throw new Error("Sessione Guard cambiata");}
+    check();
+    var opt={authToken:t,noRetry:true},fileUrl=DRV+"/"+enc(sheet)+"?fields=id,mimeType,modifiedTime,trashed";
+    async function meta(){check();var r=await g(fileUrl,opt);check();if(r.id!==sheet||r.mimeType!=="application/vnd.google-apps.spreadsheet"||r.trashed!==false||typeof r.modifiedTime!=="string"||!Number.isFinite(Date.parse(r.modifiedTime)))throw new Error("Revisione non verificabile");return r.modifiedTime;}
+    var before=await meta();check();
+    var q=new URLSearchParams({valueRenderOption:"FORMATTED_VALUE",majorDimension:"ROWS"});ranges.forEach(function(r){q.append("ranges",r);});
+    var body=await g(SH+enc(sheet)+"/values:batchGet?"+q.toString(),opt);check();
+    if(body.spreadsheetId!==sheet||!Array.isArray(body.valueRanges)||body.valueRanges.length!==ranges.length)throw new Error("Rilettura Guard incompleta");
+    var values=body.valueRanges.map(function(v,i){
+      var shape=/^([A-Z_]+)!([A-Z]+)([1-9]\d*):([A-Z]+)([1-9]\d*)$/,r=v&&typeof v.range==="string"?shape.exec(v.range.replace(/^'([^']+)'!/,"$1!")):null,expected=shape.exec(ranges[i]);
+      if(!r||!expected||r[1]!==expected[1]||r[2]!==expected[2]||r[3]!==expected[3]||r[4]!==expected[4]||Number(r[5])<Number(r[3])||Number(r[5])>Number(expected[5])||v.majorDimension!=="ROWS"||!Array.isArray(v.values)||v.values.length>Number(r[5])-Number(r[3])+1)throw new Error("Intervallo Guard non verificabile");
+      return v.values;
+    });
+    var after=await meta();check();if(before!==after)throw new Error("Piano cambiato durante la lettura");
+    return {modifiedTime:new Date(after).toISOString(),rules:values[0],rows:values[1],map:values[2]};
+  }
+  async function guardRevision(sheet,arch,lease) {
+    var t=token();
+    function current(){var c=ls.get("cfg2",null);return !!t&&token()===t&&hasScope(S_FILE)&&sheet===CFG.sheet&&arch===CFG.arch&&c&&c.sheet===sheet&&c.arch===arch&&typeof lease==="function"&&lease();}
+    if(!current())throw new Error("Sessione Guard cambiata");
+    var r=await g(DRV+"/"+enc(sheet)+"?fields=id,mimeType,modifiedTime,trashed",{authToken:t,noRetry:true});
+    if(!current()||r.id!==sheet||r.mimeType!=="application/vnd.google-apps.spreadsheet"||r.trashed!==false||typeof r.modifiedTime!=="string"||!Number.isFinite(Date.parse(r.modifiedTime)))throw new Error("Revisione non verificabile");
+    return new Date(r.modifiedTime).toISOString();
+  }
   function signIn(opts) {
     opts = opts || {};
     if (!/\.apps\.googleusercontent\.com$/.test(CLIENT_ID)) { setErr("Client ID OAuth non configurato in questa build."); return; }
@@ -590,7 +618,7 @@
 
   window.STUDIOOS_ADAPTER = { version: VERSION, toRfc: toRfc, signIn: signIn, signOut: signOut, configured: configured, diagnose: diagnose, checkWrite: checkWrite,
     canWrite: function () { return !CFG.readOnly && !!token(); }, refresh: function () { return loadAll(0); },
-    storagePrefix: window.STUDIOOS_DATA_PREFIX, readLease: readLease, cloudStatus: function () { return {ready:tabOK===true,readAt:lastCloudRead,writtenAt:lastCloudWrite||ls.get("cloudWriteAt",0),readOnly:CFG.readOnly}; }, _cfg: function () { return CFG; } };
+    storagePrefix: window.STUDIOOS_DATA_PREFIX, readLease: readLease, guardSnapshot: guardSnapshot, guardRevision: guardRevision, cloudStatus: function () { return {ready:tabOK===true,readAt:lastCloudRead,writtenAt:lastCloudWrite||ls.get("cloudWriteAt",0),readOnly:CFG.readOnly}; }, _cfg: function () { return CFG; } };
 })();
 
 

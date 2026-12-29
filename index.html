@@ -295,6 +295,7 @@
     <div class="row"><button class="btn" id="bTest">Prova il suono</button><button class="btn" id="bNotif">Attiva notifiche</button></div><p class="small mute">Le notifiche del timer funzionano se Focus è attivo. Su iPhone può servire l’installazione nella schermata Home; non garantiscono avvisi quando il sistema sospende l’app.</p>
     <p class="small mute">Gli avvisi suonano solo con la pagina aperta. Se il telefono sospende la pagina, al ritorno il timer si ricalcola dagli orari reali, ma l'avviso perso non suona.</p>
   </article>
+  <article class="card" id="guardExport"><h2>Guard facoltativo</h2><p class="small mute">Esporta un file privato di orari per il promemoria locale su Windows o Legion (Python). Nessun blocco di app o accesso ai processi dal sito. Il file scade entro 24 ore: non è una sincronizzazione live. Esporta di nuovo dopo ogni cambio di piano. Il promemoria dura al massimo 4 ore; da iPhone puoi scaricare e trasferire il file al PC.</p><div class="row"><button type="button" class="btn" id="guard-export-start">Esporta Guard per PC</button><a class="btn" id="guard-export-download" hidden>Scarica il file</a></div><p class="small mute" role="status" id="guard-export-status"></p></article>
   <article class="card"><h2>Aspetto</h2>
     <label for="sAtmosphere">Atmosfera</label><select id="sAtmosphere"><option value="cozy">Studio accogliente</option><option value="essential">Essenziale</option></select>
     <label for="sMotion">Movimento</label><select id="sMotion"><option value="elastic">Elastico</option><option value="soft">Morbido</option></select>
@@ -424,6 +425,8 @@
 <script src="study-suite-grade.js"></script>
 <script src="study-suite-policy.js"></script>
 <script src="study-suite.js"></script>
+<script src="guard-export.js"></script>
+<script src="guard-export-ui.js"></script>
 <script src="focus-esiti.js"></script>
 </body>
 </html>
