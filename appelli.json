@@ -1,8 +1,8 @@
 {
  "v": 1,
  "source": "Pagine pubbliche UniBo · GitHub Actions ogni 3 ore",
- "checkedAt": "2026-12-29T07:18:26.670Z",
- "changedAt": "2026-12-29T07:18:26.670Z",
+ "checkedAt": "2026-12-29T23:44:29.562Z",
+ "changedAt": "2026-12-29T23:44:29.562Z",
  "status": "ok",
  "error": null,
  "items": [
@@ -477,6 +477,20 @@
   }
  ],
  "eventi": [
+  {
+   "id": "aperta:B2561|2027-01-14|09:00|scritto",
+   "kind": "iscrizioni_aperte",
+   "subject": "MN",
+   "code": "B2561",
+   "date": "2027-01-14",
+   "time": "09:00",
+   "type": "Scritto",
+   "from": "2026-12-30",
+   "to": "2027-01-12",
+   "at": "2026-12-29T23:44:29.562Z",
+   "msg": "MN: iscrizioni aperte per il 14/01/2027 (fino al 12/01/2027)",
+   "silent": false
+  },
   {
    "id": "aperta:77776|2027-01-13|09:00|orale",
    "kind": "iscrizioni_aperte",
