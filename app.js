@@ -908,9 +908,10 @@ document.addEventListener("click",async e=>{const b=e.target.closest("[data-rv]"
   x.box=ok?Math.min(BOX.length,(x.box||0)+1):0;x.tries=(x.tries||[]).concat([{at:Date.now(),ok}]);if(x.box>=BOX.length){x.resolved=true;x.due=""}else x.due=addDays(todayIso(),BOX[ok?x.box-1:0]);
   await put("errors",x.id,x);toast(ok?(x.resolved?"Errore recuperato":"Prossimo ripasso il "+x.due.slice(8)+"/"+x.due.slice(5,7)):"Riprova domani");renderReviews();renderToday();logSoon()});
 /* ---------- R13h · simulazioni ---------- */
+function validSimScore(score,max){return typeof score==="number"&&typeof max==="number"&&Number.isFinite(score)&&Number.isFinite(max)&&score>=0&&max>0&&score<=max}
 function sims(){return Object.values(syncState).filter(o=>o&&o.type==="sim").sort((a,b)=>(a.at||0)-(b.at||0))}
-function renderSims(){const L=sims().filter(s=>s.materia!=="FIS").slice().reverse();$("smList").innerHTML=L.length?L.slice(0,20).map(s=>`<div class="sess"><span class="stripe" style="background:var(--${okMat(s.materia)||"acc"},#888)"></span><div><b>${esc(s.materia)} · ${esc(s.name||"Simulazione")}</b> · ${s.score}/${s.max}${s.min?` · ${s.min}′`:""}<div class="mute">${new Date(s.at).toLocaleDateString("it-IT")}${s.err?" · "+esc(s.err):""}</div></div><span></span></div>`).join(""):'<p class="mute">Nessuna simulazione registrata.</p>'}
-$("bSim").onclick=async()=>{const score=Number($("smScore").value),max=Number($("smMax").value||30);if(!(score>=0)||!(max>0)||score>max){toast("Inserisci punti e massimo validi");return}
+function renderSims(){const L=sims().filter(s=>s.materia!=="FIS").slice().reverse();$("smList").innerHTML=L.length?L.slice(0,20).map(s=>`<div class="sess"><span class="stripe" style="background:var(--${okMat(s.materia)||"acc"},#888)"></span><div><b>${esc(s.materia)} · ${esc(s.name||"Simulazione")}</b> · ${validSimScore(s.score,s.max)?s.score+"/"+s.max:"Punteggio da verificare"}${s.min?` · ${esc(s.min)}′`:""}<div class="mute">${new Date(s.at).toLocaleDateString("it-IT")}${s.err?" · "+esc(s.err):""}</div></div><span></span></div>`).join(""):'<p class="mute">Nessuna simulazione registrata.</p>'}
+$("bSim").onclick=async()=>{const points=$("smScore").value.trim(),maximum=$("smMax").value.trim();const score=Number(points),max=Number(maximum);if(!points||!maximum||!validSimScore(score,max)){toast("Inserisci punti e massimo validi");return}
   const id="sim_"+uid(),s={key:id,type:"sim",materia:$("smMat").value,name:$("smName").value.trim(),score,max,min:Number($("smMin").value)||null,err:$("smErr").value.trim(),at:Date.now()};await put("state",id,s);
   ["smName","smScore","smMin","smErr"].forEach(k=>$(k).value="");renderSims();renderAnalysis();toast("Simulazione registrata")};
 /* ---------- R13h · analisi ---------- */
@@ -1019,10 +1020,10 @@ function renderAnalysis(){renderProgress();if(!$("anHours"))return;const A=analy
   const conf=Object.values(runs).filter(r=>r.status==="confirmed"),by=k=>conf.filter(r=>r.outcome===k).length,errs=Object.values(errors);
   $("anEx").innerHTML=`<p>Sessioni confermate ${conf.length} · verificate autonomamente ${by("Verificato autonomamente")} · parziali o da consolidare ${by("Parziale")+by("Da consolidare")} · errori registrati ${errs.length} (recuperati ${errs.filter(e=>e.resolved).length}, da ripassare oggi ${dueErrors().length}).</p>
     <p>${DISPLAY_SUBJ.map(s=>`${s}: ${A.per[s].sims} prove a tempo nel piano, ${sims().filter(x=>x.materia===s).length} registrate`).join(" · ")}</p>`;
-  $("anGrade").innerHTML=DISPLAY_SUBJ.map(s=>{const L=sims().filter(x=>x.materia===s).map(x=>30*x.score/x.max);let t;
-    if(L.length>=2){const l=L.slice(-2),m=(l[0]+l[1])/2,h=Math.max(1.5,Math.abs(l[0]-l[1])/2);t=`≈ <b>${m.toFixed(1)}/30</b> (fascia ${Math.max(0,m-h).toFixed(0)}–${Math.min(30,m+h).toFixed(0)}) [Stima sulle ultime 2 simulazioni]`}
-    else if(L.length===1)t=`1 simulazione: ${L[0].toFixed(1)}/30 — serve almeno una seconda prova per una stima`;else t="Dati insufficienti per stimare il voto";
-    return `<p><b>${s}</b>: ${t}<br><span class="mute">Scenario con programma completato: ${A.per[s].sims} prove a tempo previste; la stima si basa solo sui punteggi che registri, non sulle ore.</span></p>`}).join("")}
+  renderSimScores(A)}
+function renderSimScores(A){$("anGrade").innerHTML=DISPLAY_SUBJ.map(s=>{const L=sims().filter(x=>x.materia===s&&validSimScore(x.score,x.max));
+  const t=L.length?L.slice(-2).map(x=>"<b>"+x.score+"/"+x.max+"</b>").join(" · "):"Nessun punteggio valido registrato";
+  return `<p><b>${s}</b>: ${t}<br><span class="mute">${A.per[s].sims} prove a tempo previste · risultati di pratica, non una previsione del voto finale.</span></p>`}).join("")}
 /* ---------- dati e azioni del registro di apprendimento ---------- */
 window.STUDIOOS_STUDY={
   snapshot:()=>({blocks:planBlocks(),runs:Object.values(runs),errors:Object.values(errors),state:syncState,career,pending:queue().length,rules:planMeta.rules||{},planAt:(LS.get("index",{})||{}).at||null}),
