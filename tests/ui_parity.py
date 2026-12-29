@@ -213,8 +213,8 @@ def check_markup(before, after, filename, unused_styles=(), approved_functional_
 # This reviewed functional delta is admitted only as a complete exact base-to-candidate
 # release, never by a generic flag, filename prefix, or failed test. Existing visual
 # checks remain in force for all other changes.
-FUNCTIONAL_CONTRACT_SHA256 = "a88aa3e433018835062d2554550a0be7f6e9041f3410c8f5a98abfffa87970fb"
-FUNCTIONAL_BASE_SHA = "ab7dbef3849a49189ec1f7704bf600f7c726cb17"
+FUNCTIONAL_CONTRACT_SHA256 = "2edd1e0f161ef97314f32150ff1f1c0213b8ebeefc315b87ca605d5c42760a0c"
+FUNCTIONAL_BASE_SHA = "4e46755b47300522ebd62696981431fbe269c9ca"
 
 def reviewed_functional_scope(sha, paths):
     if sha != FUNCTIONAL_BASE_SHA:

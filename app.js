@@ -12,6 +12,12 @@ function clamp(x,a,b){return Math.max(a,Math.min(b,x))}
 function clone(o){return JSON.parse(JSON.stringify(o))}
 function workSec(r,now){return (r.segments||[]).reduce((t,[s,e])=>t+((e||now)-s),0)/1000}
 function romeMin(ms){const s=new Intl.DateTimeFormat("it-IT",{timeZone:"Europe/Rome",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(ms));const [h,m]=s.split(":").map(Number);return h*60+m}
+function mealNow(t){const lm=romeMin(t);return (lm>=720&&lm<765)||(lm>=1140&&lm<1185)}
+function mealStop(t){const lm=romeMin(t);if(mealNow(t))return t;for(const m of [720,1140,1440])if(lm<m)return Math.floor(t/MIN)*MIN+(m-lm)*MIN;return t}
+function validTimerSchedule(slots,start,end,total){if(!Array.isArray(slots)||!slots.length||slots.length>1500||!Number.isFinite(start)||!Number.isFinite(end)||!Number.isFinite(total)||total<=0)return null;
+  let last=start,n=0,work=[];for(const item of slots){const {a,b,pause}=item;if(!Number.isFinite(a)||!Number.isFinite(b)||a!==last||b<=a||a%MIN||b%MIN)return null;last=b;if(pause)continue;
+    if(mealNow(a)||b>mealStop(a))return null;n+=(b-a)/MIN;const prev=work.at(-1);if(prev&&prev[1]===a)prev[1]=b;else work.push([a,b]);if(work.at(-1)[1]-work.at(-1)[0]>150*MIN)return null;}
+  return last===end&&n===total&&work.length?work:null}
 function closeSegAt(x,t){const s=x.segments[x.segments.length-1];if(s&&!s[1])s[1]=Math.max(s[0],t)}
 /* Pausa intelligente [Stima, regole euristiche dichiarate]:
    1 scaletta del blocco (pause pianificate, spostate del ritardo d'avvio); 2 stanchezza del giorno (oltre 300/450 min cicli più brevi);
@@ -21,6 +27,9 @@ function planCycle(r,t){const c=r.cfg||{},net=workSec(r,t)/60,remain=Math.max(0,
   if(r.hardEnd&&t>=r.hardEnd)return {W:0,B:0,why:"Fine del blocco",end:true};
   const local=romeMin(t);if((local>=720&&local<765)||(local>=1140&&local<1185))return {W:0,B:0,why:"Ora del pasto",meal:true};
   if(r.plannedMin&&remain<0.5)return {W:0,B:0,why:"Netto pianificato raggiunto"};
+  if(Array.isArray(r.exactWork)&&r.exactWork.length){const i=r.exactWork.findIndex(([a,b])=>t<b);if(i<0)return {W:0,B:0,end:true,why:"Fine scaletta"};const [a,b]=r.exactWork[i];if(t<a)return {W:0,B:0,pauseUntil:a,why:"Pausa della scaletta"};
+    const e=Math.min(b,r.hardEnd||Infinity,mealStop(t)),next=r.exactWork[i+1]?.[0];return {W:Math.ceil((e-t)/MIN),B:next&&next>e?(next-e)/MIN:0,endAt:e,breakUntil:next&&next>e?next:null,why:"Scaletta: intervallo continuo"}}
+
   const inBlock=r.hardEnd&&t<r.hardEnd,slack=inBlock?(r.hardEnd-t)/MIN-remain:Infinity,cont=Math.max(0,(t-(r.lastRest||r.startedAt||t))/MIN);
   let W=c.work||50,B=c.brk||10,why="Durata impostata",note="",last=false;
   if(c.smart){const nx=(r.sched||[]).find(([a])=>a>t+15*MIN);
@@ -36,17 +45,20 @@ function planCycle(r,t){const c=r.cfg||{},net=workSec(r,t)/60,remain=Math.max(0,
   if(c.smart){const lm=romeMin(t);for(const m of [720,1140])if(lm<m&&lm+W>m-3){const w2=Math.max(0,m-lm);if(last&&remain>w2+1)note=` · mancheranno ${Math.round(remain-w2)}′ di netto, da riprendere dopo il pasto`;W=w2;B=0;why="Il ciclo finisce all'ora del pasto"}}
   if(inBlock&&t+W*MIN>r.hardEnd){const w2=Math.max(0,Math.floor((r.hardEnd-t)/MIN));note=remain>w2+1?` · mancheranno ${Math.round(remain-w2)}′ di netto`:"";W=w2;B=0;why="Ultimo ciclo prima della fine del blocco"}
   if(!inBlock&&r.hardEnd)note+=" · oltre la fine del blocco";
-  return {W:Math.round(W),B:Math.round(B),why:why+note}}
+  const cut=Math.min(t+Math.round(W)*MIN,r.hardEnd||Infinity,mealStop(t));if(cut<t+Math.round(W)*MIN){B=0;why="Il ciclo termina al limite di orario";note=""}
+  return {W:Math.max(0,Math.ceil((cut-t)/MIN)),B:Math.round(B),endAt:cut,why:why+note}}
 function startCycle(x,t){const p=planCycle(x,t);x.lastPlan=p;
-  if(p.W<=0){x.phase="await";x.phaseStart=t;x.phaseEnd=null;x.awaitWhy=p.end?"end":p.meal?"meal":"target";return x}
-  x.segments=(x.segments||[]).concat([[t,null]]);x.phase="work";x.phaseStart=t;x.phaseEnd=t+p.W*MIN;x.curBrk=p.B;x.ext=false;x.remain=null;return x}
+  if(p.W<=0){x.phase=p.pauseUntil?"break":"await";x.phaseStart=t;x.phaseEnd=p.pauseUntil||null;x.awaitWhy=p.end?"end":p.meal?"meal":p.pauseUntil?"break":"target";return x}
+  x.segments=(x.segments||[]).concat([[t,null]]);x.phase="work";x.phaseStart=t;x.phaseEnd=p.endAt??t+p.W*MIN;x.curBrk=p.B;x.curBreakUntil=p.breakUntil||null;x.ext=false;x.remain=null;return x}
 /* Stato derivato e deterministico: ogni dispositivo calcola le stesse transizioni dagli stessi dati. */
 function advance(r,now){let x=r,ch=false;
   for(let k=0;k<60&&x&&x.status==="active";k++){
-    if(x.phase==="work"&&x.cfg.auto&&x.phaseEnd&&now>=x.phaseEnd&&(!x.hardEnd||x.phaseEnd<=x.hardEnd)){x=ch?x:clone(x);ch=true;const t=x.phaseEnd;closeSegAt(x,t);x.cycle=(x.cycle||0)+1;
+    if(x.phase==="work"){const stop=Math.min(x.hardEnd||Infinity,mealStop(x.phaseStart));if(now>=stop&&(stop<=(x.phaseEnd||Infinity)||(!x.cfg.auto&&!x.exactWork))){x=ch?x:clone(x);ch=true;closeSegAt(x,stop);x.phase="await";x.phaseStart=stop;x.phaseEnd=null;x.awaitWhy=(x.hardEnd&&stop>=x.hardEnd)||romeMin(stop)===0?"end":"meal";x.remain=0;continue}}
+    if(x.phase==="work"&&(x.cfg.auto||x.exactWork)&&x.phaseEnd&&now>=x.phaseEnd&&(!x.hardEnd||x.phaseEnd<=x.hardEnd)){x=ch?x:clone(x);ch=true;const t=x.phaseEnd;closeSegAt(x,t);x.cycle=(x.cycle||0)+1;
       const B=x.curBrk||0,lm=romeMin(t),meal=(lm>=720&&lm<765)||(lm>=1140&&lm<1185);
       if(x.hardEnd&&t>=x.hardEnd){x.phase="await";x.phaseStart=t;x.phaseEnd=null;x.awaitWhy="end"}
-      else if(B>0){x.phase="break";x.phaseStart=t;x.phaseEnd=t+B*MIN;x.breaksDone=(x.breaksDone||0)+1}
+      else if(meal){x.phase="await";x.phaseStart=t;x.phaseEnd=null;x.awaitWhy="meal"}
+      else if(B>0){x.phase="break";x.phaseStart=t;x.phaseEnd=x.curBreakUntil||t+B*MIN;x.breaksDone=(x.breaksDone||0)+1}
       else if(x.plannedMin&&workSec(x,t)/60>=x.plannedMin-0.5){x.phase="await";x.phaseStart=t;x.phaseEnd=null;x.awaitWhy="target"}
       else if(meal){x.phase="await";x.phaseStart=t;x.phaseEnd=null;x.awaitWhy="meal"}
       else if(x.hardEnd&&t>=x.hardEnd-60000&&x.phaseStart<x.hardEnd){x.phase="await";x.phaseStart=t;x.phaseEnd=null;x.awaitWhy="end"}
@@ -56,10 +68,10 @@ function advance(r,now){let x=r,ch=false;
     break}
   return x}
 function actPause(x,t){if(x.phase!=="work")return x;closeSegAt(x,t);x.remain=x.phaseEnd?Math.max(0,x.phaseEnd-t):null;x.phase="paused";x.phaseStart=t;x.pauses=(x.pauses||0)+1;return x}
-function actResume(x,t){const lm=romeMin(t);if((lm>=720&&lm<765)||(lm>=1140&&lm<1185)){x.phase="await";x.phaseStart=t;x.phaseEnd=null;x.awaitWhy="meal";x.remain=0;return x}if(x.hardEnd&&t>=x.hardEnd){x.phase="await";x.phaseStart=x.hardEnd;x.phaseEnd=null;x.awaitWhy="end";return x}if((x.phase==="paused"&&t-x.phaseStart>=5*MIN)||x.phase==="await"||x.phase==="break")x.lastRest=t;if(x.phase==="paused"&&x.remain&&x.remain>60000){x.segments=x.segments.concat([[t,null]]);x.phase="work";x.phaseStart=t;x.phaseEnd=x.hardEnd?Math.min(t+x.remain,x.hardEnd):t+x.remain;x.remain=null;return x}
+function actResume(x,t){const day=v=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Rome",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(v));if(Number.isFinite(x.startedAt)&&day(x.startedAt)!==day(t)){x.phase="await";x.phaseEnd=null;x.awaitWhy="end";return x}if(x.awaitWhy==="end"&&(!x.hardEnd||t>=x.hardEnd)){return x}const lm=romeMin(t);if((lm>=720&&lm<765)||(lm>=1140&&lm<1185)){x.phase="await";x.phaseStart=t;x.phaseEnd=null;x.awaitWhy="meal";x.remain=0;return x}if(x.hardEnd&&t>=x.hardEnd){x.phase="await";x.phaseStart=x.hardEnd;x.phaseEnd=null;x.awaitWhy="end";return x}if((x.phase==="paused"&&t-x.phaseStart>=5*MIN)||x.phase==="await"||x.phase==="break")x.lastRest=t;if(x.exactWork)return startCycle(x,t);if(x.phase==="paused"&&x.remain&&x.remain>60000){x.segments=x.segments.concat([[t,null]]);x.phase="work";x.phaseStart=t;x.phaseEnd=Math.min(t+x.remain,x.hardEnd||Infinity,mealStop(t));x.remain=null;return x}
   if(x.phase==="break"&&t<x.phaseEnd){x.skipped=(x.skipped||0)+1}
   return startCycle(x,t)}
-function actExtend(x,t){const lm=x.phaseEnd?romeMin(x.phaseEnd):0;if([720,1140].some(m=>(lm<m&&lm+10>m)||(lm>=m&&lm<m+45)))return x;if(x.phase!=="work"||x.ext||!x.phaseEnd||!x.hardEnd||x.phaseEnd+10*MIN>x.hardEnd)return x;x.phaseEnd+=10*MIN;x.ext=true;x.extCount=(x.extCount||0)+1;return x}
+function actExtend(x,t){if(x.exactWork)return x;const lm=x.phaseEnd?romeMin(x.phaseEnd):0;if([720,1140].some(m=>(lm<m&&lm+10>m)||(lm>=m&&lm<m+45)))return x;if(x.phase!=="work"||x.ext||!x.phaseEnd||!x.hardEnd||x.phaseEnd+10*MIN>x.hardEnd)return x;x.phaseEnd+=10*MIN;x.ext=true;x.extCount=(x.extCount||0)+1;return x}
 /*END ENGINE*/
 const $=id=>document.getElementById(id);
 const SYNC=window.STUDIOOS_SYNC;
@@ -332,15 +344,16 @@ function planned(c){return (index[c.id]&&index[c.id].min)||Math.round((c.end-c.s
 function dayConfirmedMin(day,exclude){return Math.round(Object.values(runs).filter(r=>r.date===day&&r.status==="confirmed"&&r.runId!==exclude).reduce((t,r)=>t+workSec(r,Date.now())+(r.declaredExtraSec||0),0)/60)}
 function schedFor(c,startAt){const b=index[c.id];if(!b||!STEPS.length)return[];const shift=Math.max(0,startAt-at(b.date,b.from));
   return STEPS.filter(s=>s.pause).map(s=>[at(b.date,s.a)+shift,at(b.date,s.b)+shift])}
-async function startRun(){if(!cur||cur.rinv)return;if(cur.end&&Date.now()>=cur.end){toast("Blocco concluso: prepara un recupero verificato.");return}if(run&&run.status==="active"){toast("C'è già una sessione in corso");return}unlockAudio();const now=Date.now();
+function exactTimerFor(c){const b=index[c.id];if(!b||b.date!==todayIso()||PROGRESS.planKey(b)!==PROGRESS.planKey(b,STEPS))return null;const slots=STEPS.filter(s=>!s.verify).map(s=>({a:at(b.date,s.a),b:at(b.date,s.b),pause:!!s.pause}));return validTimerSchedule(slots,at(b.date,b.from),at(b.date,b.to),Number(b.min))}
+async function startRun(){if(!cur||cur.rinv)return;if(index[cur.id]?.date&&index[cur.id].date!==todayIso()){toast("Avvia il blocco nel giorno previsto");return}if(cur.end&&Date.now()>=cur.end){toast("Blocco concluso: prepara un recupero verificato.");return}if(run&&run.status==="active"){toast("C'è già una sessione in corso");return}unlockAudio();const now=Date.now();
   let x={runId:uid(),blockId:cur.id,date:todayIso(),materia:cur.mat,plannedMin:planned(cur),startedAt:now,segments:[],phase:"await",status:"active",device:deviceId,
     cfg:{work:settings.work,brk:settings.brk,auto:settings.auto,resume:settings.resume,smart:settings.smart},planKey:index[cur.id]?PROGRESS.planKey(index[cur.id]):null,suitePlanRevision:planMeta.rulesAt&&now-planMeta.rulesAt<=240000?String(planMeta.rules?.versione_piano||""):null,interruptions:[],pauses:0,cycle:0,breaksDone:0,skipped:0,extCount:0,declaredExtraSec:0,
-    notes:$("notes").value||"",steps:LS.get("steps."+cur.id,[]),dayBase:dayConfirmedMin(todayIso()),hardEnd:cur.end||null,sched:schedFor(cur,now),rev:0};
+    notes:$("notes").value||"",steps:LS.get("steps."+cur.id,[]),dayBase:dayConfirmedMin(todayIso()),hardEnd:cur.end||null,sched:schedFor(cur,now),exactWork:exactTimerFor(cur),rev:0};
   const sample=window.STUDIOOS_STUDY_UI?.capture("start",now);if(sample)x.learning={schema:"learning/1",samples:[sample]};
-  startCycle(x,now);lastKey=keyOf(x);await commit(x,"start");render();acquireWakeIf();buzz(18);say("Sessione avviata");window.STUDIOOS_STUDY_UI?.render();if(x.lastPlan)toast(`Ciclo di ${x.lastPlan.W}′ · ${x.lastPlan.why}`)}
+  startCycle(x,now);lastKey=keyOf(x);await commit(x,"start");render();acquireWakeIf();buzz(18);say("Sessione avviata");window.STUDIOOS_STUDY_UI?.render();if(!x.exactWork&&STEPS.some(s=>!s.pause&&!s.verify&&PROGRESS.category(s)==="exam"))toast("Scaletta non verificabile: usa un timer continuo separato per la prova a tempo.");else if(x.lastPlan)toast(`Ciclo di ${x.lastPlan.W}′ · ${x.lastPlan.why}`)}
 function act(fn,label){if(!run||run.status!=="active")return;const now=Date.now();const x=clone(advance(run,now));fn(x,now);lastKey=keyOf(x);commit(x,label);buzz(12);render()}
 function pauseRun(){if(!run)return;const d=advance(run,Date.now());if(d.phase==="work")act(actPause,"pause");else act(actResume,"resume")}
-function extendRun(){act(actExtend,"extend");toast("+10 minuti a questo ciclo")}
+function extendRun(){if(run?.exactWork){toast("Segui gli intervalli previsti dalla scaletta");return}act(actExtend,"extend");toast("+10 minuti a questo ciclo")}
 function keyOf(x){return x?x.phase+"|"+x.phaseStart:""}
 /* ---------- render: clock ticks and phase deadlines ---------- */
 const C1=2*Math.PI*132,C2=2*Math.PI*114;
@@ -468,13 +481,13 @@ function sessHTML(e,compact){const st=statusOf(e.id),b=index[e.id]||{},now=Date.
   ${e.flag?`<div class="flag">${esc(e.flag)}</div>`:""}</div>
   <button class="btn" data-open="${e.id}" ${e.rinv?"disabled":""}>Apri</button></div>`}
 function timeline(el,evs){
-  const S=Math.min(420,...evs.filter(e=>!e.rinv).map(e=>mins(hm(e.start)))),E=1410,span=E-S,p=x=>Math.max(0,Math.min(100,(x-S)/span*100));
+  const S=Math.min(420,...evs.filter(e=>!e.rinv).map(e=>mins(hm(e.start)))),E=Math.min(1439,Math.max(1410,...evs.filter(e=>!e.rinv).map(e=>mins(hm(e.end))))),span=E-S,p=x=>Math.max(0,Math.min(100,(x-S)/span*100));
   const axis=el.nextElementSibling;
   if(axis&&axis.classList.contains("tl-ax")){
     const ticks=Array.from(axis.children);
     ticks.forEach((tick,i)=>{
       const mini=el.id==="tlMini";
-      const minute=[S,600,780,960,1140,mini?1320:E][i];
+      const minute=[S,600,780,960,1140,mini&&E===1410?1320:E][i];
       if(minute==null)return;
       tick.style.insetInlineStart=p(minute)+"%";
       const label=String(Math.floor(minute/60)).padStart(2,"0")+":"+String(minute%60).padStart(2,"0");

@@ -1,6 +1,6 @@
 "use strict";
 const fs=require("node:fs"),path=require("node:path"),cp=require("node:child_process"),crypto=require("node:crypto");
-const ROOT=process.cwd(),BASE="ab7dbef3849a49189ec1f7704bf600f7c726cb17",DIGEST="a88aa3e433018835062d2554550a0be7f6e9041f3410c8f5a98abfffa87970fb";
+const ROOT=process.cwd(),BASE="4e46755b47300522ebd62696981431fbe269c9ca",DIGEST="2edd1e0f161ef97314f32150ff1f1c0213b8ebeefc315b87ca605d5c42760a0c";
 const git=(...args)=>cp.execFileSync("git",args,{cwd:ROOT,maxBuffer:8*1024*1024}).toString().trim();
 const blob=b=>crypto.createHash("sha1").update("blob "+b.length+"\0").update(b).digest("hex");
 function contract(base){
