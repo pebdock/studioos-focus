@@ -42,7 +42,7 @@ function planCycle(r,t){const c=r.cfg||{},net=workSec(r,t)/60,remain=Math.max(0,
   if(r.plannedMin&&remain<=W+10){W=Math.max(1,Math.ceil(remain));B=0;why="Ultimo ciclo: completa il netto pianificato";note="";last=true}
   if(!last&&B>0&&slack<B){const nb=Math.floor(slack);B=nb>=3?nb:0;note=B?` · pausa ridotta a ${B}′ per restare nel blocco`:""}
   if(!last&&c.smart&&B<5&&cont+W>=50){B=5;note=" · 5′ minime di pausa dopo 50′ di fila: il netto può sforare il blocco"}
-  if(c.smart){const lm=romeMin(t);for(const m of [720,1140])if(lm<m&&lm+W>m-3){const w2=Math.max(0,m-lm);if(last&&remain>w2+1)note=` · mancheranno ${Math.round(remain-w2)}′ di netto, da riprendere dopo il pasto`;W=w2;B=0;why="Il ciclo finisce all'ora del pasto"}}
+  if(c.smart){const lm=romeMin(t);for(const m of [720,1140])if(lm<m&&lm+W>=m){const w2=Math.max(0,m-lm);if(last&&remain>w2+1)note=` · mancheranno ${Math.round(remain-w2)}′ di netto, da riprendere dopo il pasto`;W=w2;B=0;why="Il ciclo finisce all'ora del pasto"}}
   if(inBlock&&t+W*MIN>r.hardEnd){const w2=Math.max(0,Math.floor((r.hardEnd-t)/MIN));note=remain>w2+1?` · mancheranno ${Math.round(remain-w2)}′ di netto`:"";W=w2;B=0;why="Ultimo ciclo prima della fine del blocco"}
   if(!inBlock&&r.hardEnd)note+=" · oltre la fine del blocco";
   const cut=Math.min(t+Math.round(W)*MIN,r.hardEnd||Infinity,mealStop(t));if(cut<t+Math.round(W)*MIN){B=0;why="Il ciclo termina al limite di orario";note=""}
@@ -68,7 +68,7 @@ function advance(r,now){let x=r,ch=false;
     break}
   return x}
 function actPause(x,t){if(x.phase!=="work")return x;closeSegAt(x,t);x.remain=x.phaseEnd?Math.max(0,x.phaseEnd-t):null;x.phase="paused";x.phaseStart=t;x.pauses=(x.pauses||0)+1;return x}
-function actResume(x,t){const day=v=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Rome",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(v));if(Number.isFinite(x.startedAt)&&day(x.startedAt)!==day(t)){x.phase="await";x.phaseEnd=null;x.awaitWhy="end";return x}if(x.awaitWhy==="end"&&(!x.hardEnd||t>=x.hardEnd)){return x}const lm=romeMin(t);if((lm>=720&&lm<765)||(lm>=1140&&lm<1185)){x.phase="await";x.phaseStart=t;x.phaseEnd=null;x.awaitWhy="meal";x.remain=0;return x}if(x.hardEnd&&t>=x.hardEnd){x.phase="await";x.phaseStart=x.hardEnd;x.phaseEnd=null;x.awaitWhy="end";return x}if((x.phase==="paused"&&t-x.phaseStart>=5*MIN)||x.phase==="await"||x.phase==="break")x.lastRest=t;if(x.exactWork)return startCycle(x,t);if(x.phase==="paused"&&x.remain&&x.remain>60000){x.segments=x.segments.concat([[t,null]]);x.phase="work";x.phaseStart=t;x.phaseEnd=Math.min(t+x.remain,x.hardEnd||Infinity,mealStop(t));x.remain=null;return x}
+function actResume(x,t){if(x.exactWork&&x.phase==="break"&&t<x.phaseEnd)return x;const day=v=>new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Rome",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(v));if(Number.isFinite(x.startedAt)&&day(x.startedAt)!==day(t)){x.phase="await";x.phaseEnd=null;x.awaitWhy="end";return x}if(x.awaitWhy==="end"&&(!x.hardEnd||t>=x.hardEnd)){return x}const lm=romeMin(t);if((lm>=720&&lm<765)||(lm>=1140&&lm<1185)){x.phase="await";x.phaseStart=t;x.phaseEnd=null;x.awaitWhy="meal";x.remain=0;return x}if(x.hardEnd&&t>=x.hardEnd){x.phase="await";x.phaseStart=x.hardEnd;x.phaseEnd=null;x.awaitWhy="end";return x}if((x.phase==="paused"&&t-x.phaseStart>=5*MIN)||x.phase==="await"||x.phase==="break")x.lastRest=t;if(x.exactWork)return startCycle(x,t);if(x.phase==="paused"&&x.remain&&x.remain>60000){x.segments=x.segments.concat([[t,null]]);x.phase="work";x.phaseStart=t;x.phaseEnd=Math.min(t+x.remain,x.hardEnd||Infinity,mealStop(t));x.remain=null;return x}
   if(x.phase==="break"&&t<x.phaseEnd){x.skipped=(x.skipped||0)+1}
   return startCycle(x,t)}
 function actExtend(x,t){if(x.exactWork)return x;const lm=x.phaseEnd?romeMin(x.phaseEnd):0;if([720,1140].some(m=>(lm<m&&lm+10>m)||(lm>=m&&lm<m+45)))return x;if(x.phase!=="work"||x.ext||!x.phaseEnd||!x.hardEnd||x.phaseEnd+10*MIN>x.hardEnd)return x;x.phaseEnd+=10*MIN;x.ext=true;x.extCount=(x.extCount||0)+1;return x}
@@ -365,7 +365,7 @@ function scheduleFrame(delay=0){
 }
 function nextFrameDelay(d,now){
   let delay=1000-now%1000;
-  if(d?.phaseEnd>now&&(d.phase==="break"||d.phase==="work"&&d.cfg.auto))delay=Math.min(delay,d.phaseEnd-now);
+  if(d?.phaseEnd>now&&(d.phase==="break"||d.phase==="work"&&(d.cfg.auto||d.exactWork)))delay=Math.min(delay,d.phaseEnd-now);
   const hardStop=d?.hardEnd+30*MIN;
   if(d?.phase==="work"&&d.hardEnd&&hardStop>now&&d.phaseStart<hardStop)delay=Math.min(delay,hardStop-now);
   return delay;
@@ -373,14 +373,14 @@ function nextFrameDelay(d,now){
 function frame(){frame.timer=null;const now=Date.now();let d=run&&run.status==="active"?advance(run,now):null;
   if(d&&d!==run){const k=keyOf(d);if(k!==lastKey){const fresh=now-(d.phaseStart||0)<15000;lastKey=k;if(fresh)onTransition(d)}
     if(!frame.pend&&(!run.by||run.by===deviceId)){frame.pend=setTimeout(()=>{frame.pend=null;if(!run||run.status!=="active")return;const dd=advance(run,Date.now());if(dd!==run&&document.visibilityState==="visible")commit(clone(dd),"auto")},400+Math.random()*2200)}}
-  if(d&&d.phase==="work"&&d.phaseEnd&&d.cfg&&d.cfg.auto){const rem=d.phaseEnd-now;if(rem<=60000&&rem>50000&&frame.warn!==d.phaseEnd){frame.warn=d.phaseEnd;if(document.visibilityState==="visible")tone("soft");toast(d.curBrk?"Pausa tra 1 minuto: chiudi il passaggio":"Fine del ciclo tra 1 minuto")}}
+  if(d&&d.phase==="work"&&d.phaseEnd&&d.cfg&&(d.cfg.auto||d.exactWork)){const rem=d.phaseEnd-now;if(rem<=60000&&rem>50000&&frame.warn!==d.phaseEnd){frame.warn=d.phaseEnd;if(document.visibilityState==="visible")tone("soft");toast(d.curBrk?"Pausa tra 1 minuto: chiudi il passaggio":"Fine del ciclo tra 1 minuto")}}
   const sec=Math.floor(now/1000);
   if(sec!==lastSec||d!==run){lastSec=sec;paintText(d,now)}
   scheduleFrame(nextFrameDelay(d,now))}
 function onTransition(d){const msg=d.phase==="break"?`Pausa di ${Math.round((d.phaseEnd-d.phaseStart)/MIN)}′`:d.phase==="work"?"Si riparte":d.awaitWhy==="target"?"Netto pianificato raggiunto: concludi o continua":d.awaitWhy==="end"?"Fine del blocco":d.awaitWhy==="meal"?"Ora del pasto: riprendi dopo":"Pausa finita: premi Riprendi";
   alarm(msg);buzz([60,80,60]);toast(msg);window.STUDIOOS_STUDY_UI?.phase(d)}
 function phaseInfo(d,now){if(!d)return {main:0,frac:0,ph:cur?(cur.rinv?"Blocco rinviato: non eseguire":"Pronto"):"Scegli una sessione",up:false};
-  if(d.phase==="work"){if(d.phaseEnd&&d.cfg.auto){const tot=d.phaseEnd-d.phaseStart,el=now-d.phaseStart;return {main:Math.max(0,(d.phaseEnd-now)/1000),frac:clamp(el/tot,0,1),ph:"Studio"}}
+  if(d.phase==="work"){if(d.phaseEnd&&(d.cfg.auto||d.exactWork)){const tot=d.phaseEnd-d.phaseStart,el=now-d.phaseStart;return {main:Math.max(0,(d.phaseEnd-now)/1000),frac:clamp(el/tot,0,1),ph:"Studio"}}
     const tot=d.phaseEnd?d.phaseEnd-d.phaseStart:d.cfg.work*MIN,el=now-d.phaseStart;return {main:el/1000,frac:clamp(el/tot,0,1),ph:el>tot?"Studio · pausa consigliata":"Studio",up:true}}
   if(d.phase==="break"){const tot=d.phaseEnd-d.phaseStart;return {main:Math.max(0,(d.phaseEnd-now)/1000),frac:clamp((now-d.phaseStart)/tot,0,1),ph:"Pausa"}}
   if(d.phase==="paused")return {main:(d.remain||0)/1000,frac:0,ph:d.autoStop?"Fermato a fine blocco":"In pausa"};
@@ -407,7 +407,7 @@ function paintText(d,now){const p=phaseInfo(d,now),pl=cur?planned(cur):(d?d.plan
   paintTimerText("netInfo","Netto "+Math.floor(net/60)+" / "+pl+" min"+(d&&d.declaredExtraSec?" (+"+Math.round(d.declaredExtraSec/60)+" dichiarati)":""));
   const breath=$("breath"),breathe=!!(d&&d.phase==="break"&&settings.breathe);
   if(breath.hidden===breathe)breath.hidden=!breathe;
-  paintTimerText("nextInfo",d?(d.phase==="work"&&d.phaseEnd?(d.cfg.auto?"pausa alle ":"pausa consigliata alle ")+hm(d.phaseEnd):d.phase==="break"?(settings.breathe?(Math.floor(now/4000)%2?"espira":"inspira")+" · ":"")+"riprendi alle "+hm(d.phaseEnd):"—"):(cur?"blocco "+hm(cur.start)+"–"+hm(cur.end):"—"));
+  paintTimerText("nextInfo",d?(d.phase==="work"&&d.phaseEnd?(d.exactWork?(d.curBrk?"pausa alle ":"fine intervallo alle "):d.cfg.auto?"pausa alle ":"pausa consigliata alle ")+hm(d.phaseEnd):d.phase==="break"?(settings.breathe?(Math.floor(now/4000)%2?"espira":"inspira")+" · ":"")+"riprendi alle "+hm(d.phaseEnd):"—"):(cur?"blocco "+hm(cur.start)+"–"+hm(cur.end):"—"));
   const pln=d&&d.lastPlan,planHTML=d?(d.phase==="work"&&pln?`Ciclo <b>${pln.W}′</b>${pln.B?` → pausa <b>${pln.B}′</b>`:" senza pausa"} · ${esc(pln.why)}`:d.phase==="break"?"Alzati, bevi, guarda lontano: niente schermi":""):"";
   if(planHTML!==timerPlanHTML){$("planInfo").innerHTML=planHTML;timerPlanHTML=planHTML}
   const active=!!d,tired=$("bTired");
@@ -415,8 +415,8 @@ function paintText(d,now){const p=phaseInfo(d,now),pl=cur?planned(cur):(d?d.plan
   paintTimerControl("bStart",active,!cur||active||!!cur?.rinv);
   for(const id of ["bPause","bInt","bDone"])paintTimerControl(id,!active,!active);
   $("bPause").classList.toggle("primary",active);
-  paintTimerText("bPause",active&&d.phase!=="work"?(d.phase==="break"?"Salta pausa":"Riprendi"):"Pausa");
-  const ex=!!(active&&d.phase==="work"&&!d.ext&&d.phaseEnd&&d.cfg.auto&&(d.phaseEnd-now)<5*MIN);
+  paintTimerText("bPause",active&&d.phase!=="work"?(d.phase==="break"?(d.exactWork?"Pausa prevista":"Salta pausa"):"Riprendi"):"Pausa");
+  const ex=!!(active&&d.phase==="work"&&!d.ext&&!d.exactWork&&d.phaseEnd&&d.cfg.auto&&(d.phaseEnd-now)<5*MIN);
   paintTimerControl("bExt",!ex,!ex);
   const title=(active?elapsed+" · ":"")+"STUDIOOS Focus";
   if(document.title!==title)document.title=title;
@@ -425,7 +425,7 @@ function paintText(d,now){const p=phaseInfo(d,now),pl=cur?planned(cur):(d?d.plan
   if(showI){
     paintTimerText("isPh",p.ph);paintTimerText("isT",elapsed);
     paintTimerText("isPause",d.phase==="work"?"❚❚":"▶");
-    const ip=$("isPause"),lab=d.phase==="work"?"Pausa":d.phase==="break"?"Salta pausa":"Riprendi";
+    const ip=$("isPause"),lab=d.phase==="work"?"Pausa":d.phase==="break"?(d.exactWork?"Pausa prevista":"Salta pausa"):"Riprendi";
     if(ip.title!==lab){ip.setAttribute("aria-label",lab);ip.title=lab}
   }
   if($("standby").classList.contains("on"))paintStandby(d,now,p,net,pl);
@@ -438,7 +438,7 @@ function nightOn(){if(settings.night==="on")return true;if(settings.night==="off
 function openStandby(){const s=$("standby");s.classList.add("on");s.classList.toggle("night",nightOn());acquireWake();try{document.documentElement.requestFullscreen&&!document.fullscreenElement&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock("landscape").catch(()=>{})}catch(e){}render()}
 function closeStandby(){$("standby").classList.remove("on","ctl");try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}if(!(run&&run.status==="active"))releaseWake()}
 function paintStandby(d,now,p,net,pl){const big=$("sbBig");
-  if(sbFace===1||!d){$("sbLblL").textContent="Ora";big.textContent=hm(now);$("sbSub").textContent=dayLabel(todayIso())}else{$("sbLblL").textContent=p.ph;big.textContent=fmt(p.main);$("sbSub").textContent=(cur?cur.mat+" · ":"")+(d.phaseEnd?(d.phase==="break"?"riprendi alle ":"pausa alle ")+hm(d.phaseEnd):"")}
+  if(sbFace===1||!d){$("sbLblL").textContent="Ora";big.textContent=hm(now);$("sbSub").textContent=dayLabel(todayIso())}else{$("sbLblL").textContent=p.ph;big.textContent=fmt(p.main);$("sbSub").textContent=(cur?cur.mat+" · ":"")+(d.phaseEnd?(d.phase==="break"?"riprendi alle ":d.exactWork&&!d.curBrk?"fine intervallo alle ":"pausa alle ")+hm(d.phaseEnd):"")}
   const mat=(d&&d.materia)||(cur&&cur.mat)||"",col=$("standby").classList.contains("night")?"#ff453a":`var(--${mat||"acc"},#0a84ff)`;
   const inner=$("sbInner");if(sbWid!==3)inner.dataset.h="";
   if(sbWid===0){$("sbLblR").textContent="Avanzamento";const r1=2*Math.PI*90,r2=2*Math.PI*70,f=p.frac,nf=pl?Math.min(1,net/60/pl):0;
@@ -447,7 +447,7 @@ function paintStandby(d,now,p,net,pl){const big=$("sbBig");
   else if(sbWid===3){$("sbLblR").textContent="Checklist";const i=curStepIdx(),it=cur?ckGet(cur.id).items||[]:[],s=STEPS[i];const nx=STEPS.find((x,j)=>j>i&&!x.pause&&(it[j]||0)!==2);
     const h=s?`<div class="sbck"><div style="color:#8e8e93">${s.a?s.a+"–"+s.b:""} ${esc(s.k||"")} · ${CK[it[i]||0]}</div><div>${esc(s.t)}</div>${s.open?`<div class="st-open"><b>Apri</b>${openHTML(s.open,cur&&cur.mat)}</div>`:""}${s.todo?`<div class="st-do"><b>Cosa fare</b>${esc(s.todo)}</div>`:""}${nx?`<div style="color:#8e8e93;margin-top:8px">Poi: ${esc(nx.t.slice(0,80))}</div>`:""}<button data-sbck="${i}">Fatto ✓</button></div>`:`<div class="sbck">${cur?"Checklist completata o assente":"Nessun blocco aperto"}</div>`;if(inner.dataset.h!==h){inner.innerHTML=h;inner.dataset.h=h}}
   else{$("sbLblR").textContent="Prossimo";const n=nextBlock();inner.innerHTML=n?`<div class="big2">${esc(n.b.from)}</div><div style="font-size:1.1rem">${esc(n.b.mat)} · ${n.b.min} min</div><div style="color:#8e8e93;max-width:28ch">${esc(n.b.arg)}</div>`:"Nessun blocco futuro"}
-  $("sbPause").textContent=d&&d.phase!=="work"?(d.phase==="break"?"Salta pausa":"Riprendi"):"Pausa";$("sbExt").hidden=!(d&&d.phase==="work"&&!d.ext&&d.phaseEnd)}
+  $("sbPause").textContent=d&&d.phase!=="work"?(d.phase==="break"?(d.exactWork?"Pausa prevista":"Salta pausa"):"Riprendi"):"Pausa";$("sbExt").hidden=!(d&&d.phase==="work"&&!d.ext&&!d.exactWork&&d.phaseEnd)}
 setInterval(()=>{const g=$("sbGrid");if($("standby").classList.contains("on")){g.style.transform=`translate(${Math.round(Math.random()*12-6)}px,${Math.round(Math.random()*12-6)}px)`;$("standby").classList.toggle("night",nightOn())}},60000);
 $("sbLeft").addEventListener("click",e=>{e.stopPropagation();sbFace=(sbFace+1)%2;render();buzz(6)});
 $("sbRight").addEventListener("click",e=>{e.stopPropagation();if(e.target.closest("a[href]"))return;const b=e.target.closest("[data-sbck]");if(b){cycleStep(+b.dataset.sbck,2);$("sbInner").dataset.h="";render();return}sbWid=(sbWid+1)%4;$("sbInner").dataset.h="";render();buzz(6)});

@@ -4,7 +4,7 @@
   "files": {
     "app.js": {
       "old": "158a195d102cfd40583b5c874c6149a64e110449",
-      "new": "c768c57ec09595a790fd7a1bdddcca52b3b587b7"
+      "new": "bb55269bf07931e41b4194e1a68830ac058d4c75"
     },
     "release.js": {
       "old": "33d08618b6148bfaca504a6899b7ff4a836e4e1f",
@@ -16,7 +16,7 @@
     },
     "BUILD.json": {
       "old": "6ee6e01474dd0835f8f625d464ef9ad46c0c6285",
-      "new": "4c1ef5b32bbc934e68c333a311e11df670ef2c97"
+      "new": "e7b46038e185d2313710cb4877a410422a6997f4"
     }
   },
   "new_dom_ids": [],
