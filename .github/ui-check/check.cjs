@@ -143,6 +143,7 @@ async function timerSmoke(browser,origin){
   const item={variant,viewport:'1440x900',theme:'light'};
   try{
    await page.goto(origin+'/'+variant+'/?norel#focus',{waitUntil:'load'});
+   check(await page.evaluate(()=>{const fmt=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit'});const d=fmt.format(new Date());return d==='2030-01-03'&&JSON.parse(localStorage.getItem('sfocus.unlinked.index')||'{}').idx?.['R20-9001']?.date===d;}),'Advancing fixture clock and cached block day match');
    await page.waitForFunction(()=>window.STUDIOOS_STUDY?.snapshot().blocks.some(b=>b.id==='R20-9001')&&!document.getElementById('bStudy').disabled);
    await page.locator('#bStudy').click();
    if (await page.locator('#mConc.on').isVisible()) {
@@ -338,6 +339,7 @@ async function touchTimer(browser,origin,engine,theme){
  },expected);await page.evaluate(()=>new Promise(resolve=>{let y=scrollY,changed=performance.now();function sample(){const now=performance.now();if(y!==scrollY){y=scrollY;changed=now}if(now-changed>=200)resolve();else requestAnimationFrame(sample)}requestAnimationFrame(sample)}));};
  try{
   await page.goto(origin+'/after/?norel#focus',{waitUntil:'load'});
+   check(await page.evaluate(()=>{const fmt=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit'});const d=fmt.format(new Date());return d==='2030-01-03'&&JSON.parse(localStorage.getItem('sfocus.unlinked.index')||'{}').idx?.['R20-9001']?.date===d;}),'Advancing fixture clock and cached block day match');
   await page.waitForFunction(()=>window.STUDIOOS_STUDY?.snapshot().blocks.some(b=>b.id==='R20-9001')&&!document.getElementById('bStudy').disabled);
   await hit('bStudy','Inizia a studiare');await page.locator('#bStudy').tap();
   if (await page.locator('#mConc.on').isVisible()) {
