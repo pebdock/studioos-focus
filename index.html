@@ -104,6 +104,7 @@
       </div>
       <p class="center small hideable" id="netInfo">Netto 0 / 0 min</p>
       <p class="plan hideable" id="planInfo"></p>
+      <p class="small mute" id="suite-window" role="status" hidden></p>
       <div class="controls hideable">
         <button class="btn primary" id="bStart" disabled>Avvia</button>
         <button class="btn" id="bPause" disabled>Pausa</button>
@@ -157,11 +158,11 @@
 </article>
 <article class="card" id="studySuite">
 <h2>Studio integrativo facoltativo</h2>
-<p class="mute">Esercizi locali, solo nel tempo libero verificato.</p>
+<p class="mute">Sfide lampo: una domanda del banco verificato, solo dopo un margine reale di riposo. Nessuna classifica o voto.</p>
 <details><summary>Importa esercizi e mappa privata</summary><label>Bank JSON <input id="suite-bank" type="file" accept=".json,application/json"></label>
 <label>Mappa attività del piano verificata <input id="suite-map" type="file" accept=".json,application/json"></label>
 <label><input id="suite-auto" type="checkbox"> Proponi automaticamente solo con margine verificato</label></details>
-<div class="row"><button id="suite-start" class="btn" disabled>Proponi esercizio</button><button id="suite-export" class="btn">Esporta log locale</button></div>
+<div class="row"><button id="suite-start" class="btn" disabled>Sfida lampo</button><button id="suite-export" class="btn">Esporta log locale</button></div>
 <p id="suite-status" class="mute" role="status"></p><div id="suite-question"></div>
 </article>
   </div>
@@ -291,7 +292,7 @@
     <label><input id="sHaptic" type="checkbox"> Vibrazione (dove il dispositivo la consente)</label>
     <label id="sFilesRow" hidden><input id="sFiles" type="checkbox"> Apri i file degli intervalli da Focus su questo PC (PDF in Zotero alla pagina indicata, esercizi nella copia di lavoro con VS Code)</label>
     <p class="small mute" id="sFilesNote" hidden>Solo su Windows, con Zotero e VS Code installati. La prima volta il browser chiede se aprire Zotero o VS Code: puoi consentirlo sempre per questo sito. Gli esercizi si aprono dalla cartella Esercizi, così gli originali restano intatti.</p>
-    <div class="row"><button class="btn" id="bTest">Prova il suono</button><button class="btn" id="bNotif">Attiva notifiche</button></div>
+    <div class="row"><button class="btn" id="bTest">Prova il suono</button><button class="btn" id="bNotif">Attiva notifiche</button></div><p class="small mute">Le notifiche del timer funzionano se Focus è attivo. Su iPhone può servire l’installazione nella schermata Home; non garantiscono avvisi quando il sistema sospende l’app.</p>
     <p class="small mute">Gli avvisi suonano solo con la pagina aperta. Se il telefono sospende la pagina, al ritorno il timer si ricalcola dagli orari reali, ma l'avviso perso non suona.</p>
   </article>
   <article class="card"><h2>Aspetto</h2>

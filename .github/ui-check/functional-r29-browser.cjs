@@ -76,4 +76,4 @@ A.deepEqual(errors,[]);await page.screenshot({path:path.join(OUT,name+".png"),fu
  if(mode==="missing"){await page.locator("#suite-map").setInputFiles({name:"synthetic-fallback.json",mimeType:"application/json",buffer:Buffer.from(syncRaw)});await page.waitForFunction(prefix=>JSON.parse(localStorage.getItem(prefix+"suiteMap")).blocks[0].protected===false,prefix);}
  A.deepEqual(errors,[])}
  report[report.length-1].privateMapAutoSync=true;report[report.length-1].privateMapFallback=true;await context.close()}finally{await browser.close()}}}
-finally{server.close();fs.writeFileSync(path.join(OUT,"report.json"),JSON.stringify(report,null,2))}console.log(JSON.stringify({ok:true,report}));})().catch(e=>{console.error(e);process.exit(1)});
+finally{server.close();fs.writeFileSync(path.join(OUT,"report.json"),JSON.stringify(report,null,2))}console.log(JSON.stringify({ok:true,report}));const cp=require("node:child_process");for(const test of ["test/focus-notifications.cjs","test/sfida-browser.cjs"])cp.execFileSync(process.execPath,[test],{cwd:ROOT,stdio:"inherit"});})().catch(e=>{console.error(e);process.exit(1)});
