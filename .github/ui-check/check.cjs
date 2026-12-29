@@ -116,12 +116,21 @@ async function seed(page,theme){
   d.getElementById('dMatList').innerHTML=fixture.mats;
  },{fixture,theme});
 }
+async function timerFailure(page,error){const state=await page.evaluate(()=>{const api=window.STUDIOOS_STUDY,current=api?.current(),snap=api?.snapshot();return {now:new Date().toISOString(),rome:new Intl.DateTimeFormat('it-IT',{timeZone:'Europe/Rome',dateStyle:'short',timeStyle:'medium'}).format(new Date()),blocks:snap?.blocks?.map(b=>({id:b.id,date:b.date,from:b.from,to:b.to})),run:current?.run?{phase:current.run.phase,awaitWhy:current.run.awaitWhy,blockId:current.run.blockId}:null,phaseText:document.getElementById('phase')?.textContent,timer:document.getElementById('timer')?.textContent,studyDisabled:document.getElementById('bStudy')?.disabled,hash:location.hash}}).catch(e=>({diagnosticError:String(e)}));return {state,stack:String(error.stack||error).slice(0,2500)}}
 async function timerSmoke(browser,origin){
  const summaries=[];
  for(const variant of ['before','after']){
   const context=await browser.newContext({viewport:{width:1440,height:900},colorScheme:'light',serviceWorkers:'block'});
   await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
   await context.addInitScript(()=>{
+   // Set the advancing clock before seeding; init script ordering across APIs is unspecified.
+    const NativeDate=globalThis.Date, key='focus-browser-clock-offset';
+    let offset=Number(sessionStorage.getItem(key));
+    if(sessionStorage.getItem(key)===null||!Number.isFinite(offset)){
+     offset=NativeDate.parse('2030-01-03T09:00:00Z')-NativeDate.now();sessionStorage.setItem(key,String(offset));
+    }
+    function FixtureDate(...args){if(!new.target)return new NativeDate(NativeDate.now()+offset).toString();return Reflect.construct(NativeDate,args.length?args:[NativeDate.now()+offset],new.target)}
+    Object.setPrototypeOf(FixtureDate,NativeDate);FixtureDate.prototype=NativeDate.prototype;FixtureDate.now=()=>NativeDate.now()+offset;globalThis.Date=FixtureDate;
    if(localStorage.getItem('focus-ui-test-seeded'))return;
    const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
    const block={id:'R20-9001',row:2,mat:'MDP',date:day,from:'00:00',to:'23:59',min:90,arg:'Sessione sintetica per test',stato:'Da iniziare',fatti:0,mats:'demo.pdf · pp. 1–4',cons:'SCALETTA: 09:00–09:35 Teoria — Apri: demo.pdf — Fai: Leggi le definizioni; pausa 09:35–09:40; 09:40–10:30 Esercizi — Apri: demo.pdf — Fai: Risolvi due esercizi\nVerifica finale: spiega il risultato senza consultare la soluzione.'};
@@ -133,9 +142,6 @@ async function timerSmoke(browser,origin){
   const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(String(e)));
   const item={variant,viewport:'1440x900',theme:'light'};
   try{
-   // Use the same non-meal clock for the legacy and current runtime; the
-   // fixture tests controls, not the runner's wall-clock availability.
-   await page.clock.install({time:new Date('2030-01-03T09:00:00Z')});
    await page.goto(origin+'/'+variant+'/?norel#focus',{waitUntil:'load'});
    await page.waitForFunction(()=>window.STUDIOOS_STUDY?.snapshot().blocks.some(b=>b.id==='R20-9001')&&!document.getElementById('bStudy').disabled);
    await page.locator('#bStudy').click();
@@ -218,7 +224,7 @@ async function timerSmoke(browser,origin){
    }
    check(errors.length===0,'functional '+variant+': no page exceptions: '+errors.join('; '));
    item.ok=true;item.summary=summary;summaries.push(summary);
-  }catch(error){item.ok=false;item.error=String(error);report.errors.push({functional:variant,error:String(error)});await page.screenshot({path:path.join(out,'failure-functional-'+variant+'.png'),fullPage:true}).catch(()=>{});}
+  }catch(error){item.ok=false;item.error=String(error);report.errors.push({functional:variant,error:String(error),diagnostic:await timerFailure(page,error)});await page.screenshot({path:path.join(out,'failure-functional-'+variant+'.png'),fullPage:true}).catch(()=>{});}
   finally{report.functional.push(item);await context.close();}
  }
  if(summaries.length===2)check(JSON.stringify(summaries[0])===JSON.stringify(summaries[1]),'functional: before/after timer, notes, checklist, interruption, confirmation, discard and routing parity');
@@ -305,7 +311,15 @@ async function touchTimer(browser,origin,engine,theme){
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(String(e)));
  await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
  await context.addInitScript(({theme})=>{
-  if(localStorage.getItem('focus-touch-test-seeded'))return;
+  // Set the advancing clock before seeding; init script ordering across APIs is unspecified.
+    const NativeDate=globalThis.Date, key='focus-browser-clock-offset';
+    let offset=Number(sessionStorage.getItem(key));
+    if(sessionStorage.getItem(key)===null||!Number.isFinite(offset)){
+     offset=NativeDate.parse('2030-01-03T09:00:00Z')-NativeDate.now();sessionStorage.setItem(key,String(offset));
+    }
+    function FixtureDate(...args){if(!new.target)return new NativeDate(NativeDate.now()+offset).toString();return Reflect.construct(NativeDate,args.length?args:[NativeDate.now()+offset],new.target)}
+    Object.setPrototypeOf(FixtureDate,NativeDate);FixtureDate.prototype=NativeDate.prototype;FixtureDate.now=()=>NativeDate.now()+offset;globalThis.Date=FixtureDate;
+   if(localStorage.getItem('focus-touch-test-seeded'))return;
   const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   const block={id:'R20-9001',row:2,mat:'MDP',date,from:'00:00',to:'23:59',min:90,arg:'Sessione sintetica per test touch',stato:'Da iniziare',fatti:0,mats:'demo.pdf · pp. 1–4',cons:'SCALETTA: 09:00–09:35 Teoria — Apri: demo.pdf — Fai: Leggi le definizioni; pausa 09:35–09:40; 09:40–10:30 Esercizi — Apri: demo.pdf — Fai: Risolvi due esercizi\nVerifica finale: spiega il risultato senza consultare la soluzione.'};
   localStorage.setItem('sfocus.unlinked.index',JSON.stringify({at:Date.now(),idx:{[block.id]:block}}));
@@ -323,10 +337,7 @@ async function touchTimer(browser,origin,engine,theme){
   return window.STUDIOOS_STUDY.current().run?.phase===expected&&!button.hidden&&!button.disabled&&button.textContent===(expected==='paused'?'Riprendi':'Pausa');
  },expected);await page.evaluate(()=>new Promise(resolve=>{let y=scrollY,changed=performance.now();function sample(){const now=performance.now();if(y!==scrollY){y=scrollY;changed=now}if(now-changed>=200)resolve();else requestAnimationFrame(sample)}requestAnimationFrame(sample)}));};
  try{
-  // Use the same non-meal clock for the legacy and current runtime; the
-   // fixture tests controls, not the runner's wall-clock availability.
-   await page.clock.install({time:new Date('2030-01-03T09:00:00Z')});
-   await page.goto(origin+'/after/?norel#focus',{waitUntil:'load'});
+  await page.goto(origin+'/after/?norel#focus',{waitUntil:'load'});
   await page.waitForFunction(()=>window.STUDIOOS_STUDY?.snapshot().blocks.some(b=>b.id==='R20-9001')&&!document.getElementById('bStudy').disabled);
   await hit('bStudy','Inizia a studiare');await page.locator('#bStudy').tap();
   if (await page.locator('#mConc.on').isVisible()) {
@@ -370,7 +381,7 @@ async function touchTimer(browser,origin,engine,theme){
   await page.waitForFunction(()=>!window.STUDIOOS_STUDY.current().run&&window.STUDIOOS_STUDY.snapshot().runs.some(r=>r.status==='confirmed'));
   extraCheck(await page.evaluate(()=>window.STUDIOOS_STUDY.snapshot().runs.some(r=>r.status==='discarded')&&window.STUDIOOS_STUDY.snapshot().runs.some(r=>r.status==='confirmed')),engine+'/'+theme+': touch actions preserve discarded and confirmed terminal outcomes');
   extraCheck(errors.length===0,engine+'/'+theme+': no page exceptions: '+errors.join('; '));item.ok=true;
- }catch(error){item.error=String(error);report.errors.push({touch:engine,theme,error:String(error)});await page.screenshot({path:path.join(out,`failure-touch-${engine}-${theme}.png`),fullPage:true}).catch(()=>{});}
+ }catch(error){item.error=String(error);report.errors.push({touch:engine,theme,error:String(error),diagnostic:await timerFailure(page,error)});await page.screenshot({path:path.join(out,`failure-touch-${engine}-${theme}.png`),fullPage:true}).catch(()=>{});}
  finally{report.touch.push(item);await context.close();}
 }
 async function informationParity(browser,origin){
