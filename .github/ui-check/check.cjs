@@ -442,13 +442,21 @@ async function informationParity(browser,origin){
 }
 async function scoreSmoke(browser,origin,engine){
  const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});await context.route("**/*",route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());const page=await context.newPage();
- try{await page.goto(origin+"/after/?norel#registro",{waitUntil:"load"});await page.waitForFunction(()=>window.STUDIOOS_STUDY&&document.getElementById("bSim").onclick);
- await page.locator("#t-registro").click();const button=page.locator("#bSim"),score=page.locator("#smScore"),maximum=page.locator("#smMax");
+ try{await page.goto(origin+"/after/?norel#registro",{waitUntil:"load"});await page.waitForFunction(()=>window.STUDIOOS_STUDY&&document.getElementById("bSim").onclick&&window.STUDIOOS_SECTIONS?.views?.["v-registro"]);
+ await page.locator("#t-registro").click();
+ const register=page.locator("#v-registro-registro");await register.click();
+ await page.waitForFunction(()=>document.getElementById("t-registro").getAttribute("aria-selected")==="true"&&document.getElementById("v-registro-registro").getAttribute("aria-selected")==="true"&&window.STUDIOOS_SECTIONS.current("v-registro")==="registro");
+ const button=page.locator("#bSim"),score=page.locator("#smScore"),maximum=page.locator("#smMax");await button.waitFor({state:"visible"});
  const state=()=>page.evaluate(()=>{const s=window.STUDIOOS_STUDY.snapshot();return JSON.stringify({sims:Object.values(s.state).filter(x=>x.type==="sim"),pending:s.pending,analysis:document.getElementById("anGrade").innerHTML})});
  await score.fill("24");await maximum.fill("30");await button.click();await page.waitForFunction(()=>document.getElementById("smList").textContent.includes("24/30"));
  const before=await state();await button.click();check(await state()===before,engine+": blank score creates no record, outbox, or analysis change");
  await score.fill("24");await maximum.fill("");await button.click();check(await state()===before,engine+": cleared maximum creates no record, outbox, or analysis change");
  await score.fill("0");await maximum.fill("30");await button.click();await page.waitForFunction(()=>document.getElementById("smList").textContent.includes("0/30"));await page.locator("#t-settimana").click();
+ await page.waitForFunction(()=>window.STUDIOOS_SECTIONS?.views?.["v-settimana"]);await page.locator("#v-settimana-piano").click();
+ await page.waitForFunction(()=>document.getElementById("t-settimana").getAttribute("aria-selected")==="true"&&document.getElementById("v-settimana-piano").getAttribute("aria-selected")==="true");
+ const details=page.locator("details").filter({has:page.locator("#anGrade")});
+ if(!(await details.evaluate(e=>e.open)))await details.locator("summary").click();
+ await page.locator("#anGrade").waitFor({state:"visible"});
  const data=await page.evaluate(()=>({records:Object.values(window.STUDIOOS_STUDY.snapshot().state).filter(x=>x.type==="sim"),analysis:document.getElementById("anGrade").textContent}));
  check(data.records.length===2&&data.records[0].score===24&&data.records[1].score===0,engine+": explicit zero accepted, historical score untouched");
  check(data.analysis.includes("24/30")&&data.analysis.includes("0/30")&&data.analysis.includes("non una previsione del voto finale")&&!data.analysis.includes("12.0/30"),engine+": analysis is raw practice scores, not normalized prediction");
@@ -459,9 +467,10 @@ async function run(){
  for(const [engine,launcher] of Object.entries({chromium,webkit})){
   const executablePath=process.env[engine==='chromium'?'UI_CHROMIUM_EXECUTABLE':'UI_WEBKIT_EXECUTABLE'];
   const browser=await launcher.launch({headless:true,...(executablePath?{executablePath}:{})});
+  try{
   if(engine==='chromium')await timerSmoke(browser,origin);
   if(scorePatch)await scoreSmoke(browser,origin,engine);
-  try{for(const width of [320,375,390,430,768,1280,1440])for(const theme of ['light','dark']){
+  for(const width of [320,375,390,430,768,1280,1440])for(const theme of ['light','dark']){
    const coarse=width<768,height=width===390?844:900,context=await browser.newContext({viewport:{width,height},colorScheme:theme,hasTouch:coarse,isMobile:coarse,serviceWorkers:'block'});
    await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
    const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(String(e)));
