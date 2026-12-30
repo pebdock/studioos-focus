@@ -20,7 +20,7 @@
     },
     "liquid.css": {
       "old": "abc08fe234ee2096e4cc582255e0d4fca105865d",
-      "new": "fe8564cd310833f1cb12e74d114bd1979fdfdb8a"
+      "new": "27b3f31ba519233ad0fd19250f2c6706752c0ebd"
     },
     "release.js": {
       "old": "371070f5501a745d28c302d47d9fa80cdb238a51",
@@ -56,7 +56,7 @@
     },
     "BUILD.json": {
       "old": "e7b46038e185d2313710cb4877a410422a6997f4",
-      "new": "9358d4506b07fcbf5413dab8bdd785873ac4dbbd"
+      "new": "7b01f8b6b69ea8304b051fcee29aa8456d4a5df3"
     },
     "test/quick-break.test.js": {
       "old": null,

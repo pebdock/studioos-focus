@@ -1078,6 +1078,7 @@ body.rm .focus-reflection { display: none; }
   .pill:not(.subj) { border-radius: var(--radius-12); }
   .glass :is(.tdkpi > div, .kpi, .coverage-metric, .sess, #steps > li:not(.pause)) { box-shadow: none; }
   .glass :is(.tdkpi > div, .kpi, .coverage-metric) { border-color: var(--line); }
+  .glass #todayCard .tdkpi > div { background: color-mix(in srgb, var(--surface-level-2) 94%, transparent); }
   .tdkpi b, .kpi b, #dayKpi b { font-weight: 720; letter-spacing: -.025em; }
 
   /* Steady ring: concentric fine scales, no moving backgrounds. */
@@ -1140,4 +1141,6 @@ body.rm .focus-reflection { display: none; }
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
+
+  .glass #todayCard .tdkpi > div { background: var(--surface-level-2); }
 }
