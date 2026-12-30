@@ -219,7 +219,7 @@ FUNCTIONAL_BASE_SHA = "4e46755b47300522ebd62696981431fbe269c9ca"
 def reviewed_functional_scope(sha, paths):
     reviewed = {
         FUNCTIONAL_BASE_SHA: (".github/ui-check/functional-r29.json", FUNCTIONAL_CONTRACT_SHA256),
-        "fae9440b081078e3cc3e188c7e9398b6e313383c": (".github/ui-check/functional-r30.json", "d296c340984d98c5fb0ee0ad93ccf22fd43c40403dc9a216dab23ddf27fca416"),
+        "fae9440b081078e3cc3e188c7e9398b6e313383c": (".github/ui-check/functional-r30.json", "e4e4ca07bd5773660426e70b576c5b1512b8414d04cebdf00d38cc309e0758d2"),
     }.get(sha)
     if reviewed is None:
         return None

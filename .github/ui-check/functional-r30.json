@@ -20,7 +20,7 @@
     },
     "liquid.css": {
       "old": "abc08fe234ee2096e4cc582255e0d4fca105865d",
-      "new": "3daf7d2e8cb7ab97cf28e6b903670429fcb3704f"
+      "new": "fe8564cd310833f1cb12e74d114bd1979fdfdb8a"
     },
     "release.js": {
       "old": "371070f5501a745d28c302d47d9fa80cdb238a51",
@@ -56,7 +56,7 @@
     },
     "BUILD.json": {
       "old": "e7b46038e185d2313710cb4877a410422a6997f4",
-      "new": "6acf0c21fb53a7e5a08a1eed240ee0029ba1bd97"
+      "new": "9358d4506b07fcbf5413dab8bdd785873ac4dbbd"
     },
     "test/quick-break.test.js": {
       "old": null,
@@ -73,6 +73,14 @@
     "test/quick-break-browser.cjs": {
       "old": null,
       "new": "7ea46b937155e3d3acddb6292743b8a0cb2975f1"
+    },
+    ".github/ui-check/functional-r29-browser.cjs": {
+      "old": "3d76b63c1b754ac17642f4e1db2088c5769ebf95",
+      "new": "834da7c83bffc87f3ed8dc2e8504f27eebc2297a"
+    },
+    "test/sfida-browser.cjs": {
+      "old": "3e0edd260364d68513638b7fbb7ae78600a90c8c",
+      "new": "85ee317d6853c76ebce035147cde4d6e19be66fd"
     }
   },
   "new_dom_ids": [

@@ -1034,6 +1034,7 @@ body.rm .focus-reflection { display: none; }
   main { max-width: 1160px; }
   .card { border-radius: var(--radius-outer); box-shadow: var(--depth-1); }
   .glass .card:not(#focusCard), .glass #focusCard { border-color: var(--line); box-shadow: var(--depth-2); }
+
   .glass :is(#todayCard, .top, #focusCard):not(.ui-glass-offscreen) {
     backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
   }
@@ -1043,6 +1044,7 @@ body.rm .focus-reflection { display: none; }
   .brand h1, .top.compact .brand h1 { font-weight: 720; letter-spacing: -.025em; }
   .brand span { font-weight: 500; }
   .glass .top { border-color: var(--line); }
+
   .glass .top :is(#lgStatus, .ui-glass-guide-open) {
     background: var(--surface-inset);
     border: 1px solid var(--line);
@@ -1053,6 +1055,7 @@ body.rm .focus-reflection { display: none; }
   h3 { font-weight: 670; }
   #todayCard .daily-greeting { color: var(--text-secondary); font-size: var(--font-12); letter-spacing: .035em; }
   #todayCard .daily-greeting svg { color: var(--accent-primary); }
+
   .ui-glass-cover, .glass .ui-glass-cover {
     background: linear-gradient(132deg, color-mix(in srgb, var(--cover-accent) 9%, var(--surface-feature)), var(--surface-feature) 78%);
     border: 1px solid var(--line);
@@ -1064,6 +1067,7 @@ body.rm .focus-reflection { display: none; }
   .cover-meta .cover-subject, .cover-duration { border-radius: var(--radius-12); }
   #todayCard h2 { font-size: clamp(1.35rem, 3vw, 1.7rem); }
   #todayCard:has(.cover-title) h2 { font-size: var(--font-13); }
+
   .glass .btn:is(.primary, .big), .glass #bStudy:not(:disabled),
   .glass #focusCard .controls > .btn.primary {
     background: var(--action-bg);
@@ -1118,6 +1122,7 @@ body.rm .focus-reflection { display: none; }
   /* Only a short transition on an explicit view or checklist action. */
   @media (prefers-reduced-motion: no-preference) {
     body:not(.rm, .oled) :is(.ui-glass-cover, #focusCard) .btn:not(:disabled):active { transform: scale(.985); }
+
     body:not(.rm, .oled) #steps li:is(.open, :focus-within) :is(.st-open, .st-do) {
       animation: atelier-reveal 180ms ease-out both;
     }

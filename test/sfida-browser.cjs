@@ -19,12 +19,14 @@ async function fixture(page,mutate={}){
  await page.evaluate(({b,map,q,run,rows,date,now,mutate})=>{
   Object.assign(window,{DATA_PREFIX:"sfocus.data.fixture",SHEET_ID:"fake",ARCH_ID:"fake",PROGRESS:window.STUDIOOS_PROGRESS,index:{[b.id]:b},runs:{a:run},run:null,planMeta:{rulesAt:now-1000,examsAt:now-1000,rules:{versione_piano:"R-test"},exams:[["2030-02-01","BD","Appello"]]},todayIso:()=>date,romeMin:()=>580,at:(d,t)=>Date.parse(d+"T"+t+":00+01:00"),fixtureNow:now,fixtureStorage:JSON.parse(JSON.stringify(rows))});
   localStorage.setItem("sfocus.pwa.cfg2",JSON.stringify({sheet:"fake",arch:"fake"}));
-  Date.now=()=>window.fixtureNow;window.LS={get:(k,d)=>window.fixtureStorage[k]??d,set:(k,v)=>{if(window.failSave)return false;window.fixtureStorage[k]=v;return true}};
+  Date.now=()=>window.fixtureNow;window.LS={get:(k,d)=>window.fixtureStorage[k]??d,set:(k,v)=>{if(window.failSave)return false;window.fixtureStorage[k]=v;localStorage.setItem(DATA_PREFIX+k,JSON.stringify(v));return true},remove:k=>{delete window.fixtureStorage[k];localStorage.removeItem(DATA_PREFIX+k)}};
   if(mutate.protected)window.fixtureStorage.suiteMap.blocks[0].protected=true;
   if(mutate.failSave)window.failSave=true;
   if(mutate.oral)window.fixtureStorage.suiteBank[0].answer={kind:"self_assess",criteria:["Definizione","Ipotesi","Esempio"],explanation:"CRITERI SEGRETI"};
   if(mutate.noMeasured)window.runs={};
   if(mutate.stale)window.fixtureStorage.index.at=now-300000;
+  // Mirror the same synthetic LS values into the account-prefixed raw storage contract.
+  for(const [k,v] of Object.entries(window.fixtureStorage))localStorage.setItem(DATA_PREFIX+k,JSON.stringify(v));
   window.setInterval=f=>{window.fixtureTick=f;return 1};
  },{b,map,q,run,rows,date,now,mutate});
  await page.addScriptTag({path:path.join(root,"study-suite.js")});
