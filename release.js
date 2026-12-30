@@ -4,8 +4,9 @@
 (function(root){
   "use strict";
   const doc=root.document;if(!doc)return;
-  const VERSION="2.9.6",KEY="sfocus_release_seen";
+  const VERSION="2.9.7",KEY="sfocus_release_seen";
   const NOTES=[
+    ["Atelier e richiami (2.9.7)","Aspetto più calmo e leggibile. Richiami facoltativi da 30–60 secondi nelle pause verificate, almeno quattro minuti di riposo; prove, pasti e contesti protetti esclusi. Banco ed esiti integrativi possono sincronizzarsi nel foglio privato collegato; gli esiti in attesa restano locali e non sono voti. Nessun recupero obbligatorio."],
     ["Timer e orari (2.9.6)","Il timer segue gli intervalli verificabili, anche quelli continui delle prove, e rispetta i pasti in ogni modalità. Le pause della scaletta non si saltano. La barra oraria mostra anche i blocchi serali."],
     ["Simulazioni (2.9.5)","Punti e massimo sono obbligatori; lo zero esplicito è valido. Analisi mostra i punteggi registrati, non una previsione del voto finale. Lo storico non cambia."],
     ["Esporta Guard (2.9.4)","In Impostazioni prepara e scarica il file privato di orari verificato per il promemoria locale. Solo su richiesta, nessun accesso ai processi dal sito; il file va rinnovato dopo ogni cambio di piano."],

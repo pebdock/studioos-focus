@@ -1,0 +1,105 @@
+{
+  "schema": "STUDIOOS_EXACT_FUNCTIONAL_REVIEW_V1",
+  "base": "fae9440b081078e3cc3e188c7e9398b6e313383c",
+  "files": {
+    "adapter.js": {
+      "old": "56aeafbe7a4c1232e90bdce4823d6afeea81ecdd",
+      "new": "2c633c733c1d2f6cff33a87a542cebbc08bf721f"
+    },
+    "app.js": {
+      "old": "bb55269bf07931e41b4194e1a68830ac058d4c75",
+      "new": "72dcae21ed88114c78a5d55f368b558720ea16a9"
+    },
+    "index.html": {
+      "old": "8d0e24319face2221bf63f4248761214c30eb638",
+      "new": "474655554f85e335373b1054c003ce4aa5c426f9"
+    },
+    "learning.css": {
+      "old": "6d70b4c7fdc47c5ea2b9ed44bb0c843644512916",
+      "new": "398b508cf5e08a204d7d304d9920a7cc312267e5"
+    },
+    "liquid.css": {
+      "old": "abc08fe234ee2096e4cc582255e0d4fca105865d",
+      "new": "27b3f31ba519233ad0fd19250f2c6706752c0ebd"
+    },
+    "release.js": {
+      "old": "371070f5501a745d28c302d47d9fa80cdb238a51",
+      "new": "d4928fc62cdb63cdf77c3df9585c921bec129bcc"
+    },
+    "sw.js": {
+      "old": "36d498e10191bad252448766185bfbc8734fb7b1",
+      "new": "fa1eaa03029963500969fcb6517a178d9676cc8e"
+    },
+    "tokens.css": {
+      "old": "ca223b8d05293cf15ed9958071557c8c479c3079",
+      "new": "16931b15a8b30fc6dfac28908dfbbe87797d93bc"
+    },
+    "ripasso/ripasso.css": {
+      "old": "13fe672d6932ac1cdbc54b89c8a372af8d3837ef",
+      "new": "8f89298d73224c04aafb393c7911132c2d9476b3"
+    },
+    "ripasso/sw.js": {
+      "old": "352824809158b85527668cdc36097ab4e0ebd2b6",
+      "new": "f2dc71a1784c9b92ec9920747b92d11a4cefd774"
+    },
+    "study-suite-policy.js": {
+      "old": "72cd974277c248bc617eb67cd07f8514faeebfa4",
+      "new": "8a2784370682421165dcbbb647676437f28c5581"
+    },
+    "study-suite.js": {
+      "old": "1d3f7f3cd130593b50adfce81784803323e79c1a",
+      "new": "b9805fcef5c46cd56fbc3c21bebde544e78bf387"
+    },
+    "sfide-esiti-core.js": {
+      "old": null,
+      "new": "9edc3ec9cc8c88c57d67098e34ba70cc1d16da1a"
+    },
+    "BUILD.json": {
+      "old": "e7b46038e185d2313710cb4877a410422a6997f4",
+      "new": "ac52ecd42d89e1bd1051f72c564431103cc41754"
+    },
+    "test/quick-break.test.js": {
+      "old": null,
+      "new": "8ead414260456838fedcf0f32aa159202d80c6cb"
+    },
+    "test/private-bank-sync.test.js": {
+      "old": null,
+      "new": "6b903c2fad4e0c5b81ac1facd16f49ef6a6b4a61"
+    },
+    "test/sfide-esiti.test.js": {
+      "old": null,
+      "new": "64dc44251a52c56e842e74eaac417fd34a533516"
+    },
+    "test/quick-break-browser.cjs": {
+      "old": null,
+      "new": "2e8db7a881e7d0d08145c8fe25da2b7ad2834bf7"
+    },
+    ".github/ui-check/functional-r29-browser.cjs": {
+      "old": "3d76b63c1b754ac17642f4e1db2088c5769ebf95",
+      "new": "834da7c83bffc87f3ed8dc2e8504f27eebc2297a"
+    },
+    "test/sfida-browser.cjs": {
+      "old": "3e0edd260364d68513638b7fbb7ae78600a90c8c",
+      "new": "991b50c2ace6949550584db8a7b3fbce0766b1dd"
+    },
+    ".github/ui-check/check.cjs": {
+      "old": "fe0328a7b23a5a9dcd53a81e41de87a7e5c3d1ba",
+      "new": "14209a162de8539ed0684e5bef28a0af28c501b1"
+    }
+  },
+  "new_dom_ids": [
+    "suite-cloud-status"
+  ],
+  "new_scripts": [
+    "sfide-esiti-core.js"
+  ],
+  "ci_support_paths": [
+    "tests/ui_parity.py",
+    ".github/workflows/ui-check.yml",
+    ".github/ui-check/functional-r30.json",
+    ".github/ui-check/functional-r29.cjs"
+  ],
+  "new_cache_assets": [
+    "./sfide-esiti-core.js"
+  ]
+}

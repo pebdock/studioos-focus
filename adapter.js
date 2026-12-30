@@ -248,9 +248,78 @@
     try{table=await esitiTable(id,session);state=E.admission(table,row);if(state==="confirmed"||state==="confirmed_conflict")return {status:state==="confirmed"?"CONFIRMED":"CONFIRMED_CHAIN_CONFLICT",event_id:row[0],duplicate_exact:table.duplicateIds.has(row[0])};if(state==="conflict")return {status:"HOLD_CONFLICT",event_id:row[0]}}catch(e){}
     return {status:"HOLD_UNCERTAIN_POST",event_id:row[0]};
   }
+/* Insert inside adapter.js closure alongside esitiOperation; no new OAuth scope. */
+var sfideChain=Promise.resolve();
+async function sfideOwner(id,session){ 
+  esitiAccount(id,session);
+  if(!hasScope(S_FILE))throw Error("scope");
+  var r=await g(DRV+"/"+enc(id)+"?fields="+enc("id,mimeType,trashed,ownedByMe,shared,permissions(id,type,role,deleted)"),{authToken:session.authToken,noRetry:true});
+  esitiAccount(id,session);
+  var p=r.permissions;
+  if(r.id!==id||r.mimeType!=="application/vnd.google-apps.spreadsheet"||r.trashed!==false||r.ownedByMe!==true||r.shared!==false||!Array.isArray(p)||p.length!==1||p[0].role!=="owner"||p[0].type!=="user"||p[0].deleted===true||typeof p[0].id!=="string"||!p[0].id)throw Error("owner");
+  return p[0].id;
+}
+async function sfideReadBinding(id){
+ var session=esitiAccount(id),owner=await sfideOwner(id,session);return {sheet:session.sheet,arch:session.arch,owner}
+}
+async function sfideRead(id,binding){
+ var session=esitiAccount(id),E=SFIDE_ESITI,owner=await sfideOwner(id,session);
+ if(binding?.sheet!==session.sheet||binding?.arch!==session.arch||binding?.owner!==owner)throw Error("binding");
+ var url=SH+enc(id)+"/values/"+enc(E.TAB+"!A1:Q"+(E.cap+2))+"?valueRenderOption=UNFORMATTED_VALUE";
+ var r=await g(url,{authToken:session.authToken,noRetry:true});
+ esitiAccount(id,session);if(await sfideOwner(id,session)!==owner)throw Error("owner_changed");
+ var t=E.table(r.values||[]);
+ // Conflicting UUIDs are not usable. Repeated same-break context is reported,
+ // and consumers must exclude it from independent samples, never delete it.
+ return {rows:[...t.byId.values()].filter(r=>!t.conflicts.has(r[0])),conflict_ids:[...t.conflicts],duplicate_exact_ids:[...t.duplicates],repeated_break_ids:[...t.repeatedBreaks],repeated_optional_ids:[...t.repeatedOptional]};
+}
+async function sfideOperation(id,row,binding,lookupOnly){
+ var session=esitiAccount(id),E=SFIDE_ESITI,P=SUITE_POLICY;
+ row=E.validate(row);
+ const stable=()=>{try{esitiAccount(id,session);return hasScope(S_FILE)}catch(e){return false}};
+ const assert=()=>{if(!stable())throw Error("session")};
+ const opt={authToken:session.authToken,noRetry:true};
+ const get=async(range,formatted=false)=>{assert();let r=await g(SH+enc(id)+"/values/"+enc(range)+"?valueRenderOption="+(formatted?"FORMATTED_VALUE":"UNFORMATTED_VALUE"),opt);assert();return r.values||[]};
+ const hash=async(raw)=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(raw))),n=>n.toString(16).padStart(2,"0")).join("");
+ const verifyOwner=async()=>{const owner=await sfideOwner(id,session);if(binding?.sheet!==session.sheet||binding?.arch!==session.arch||binding?.owner!==owner)throw Error("binding")};
+ const writeAllowed=()=>stable()&&!CFG.readOnly&&!session.readOnly;
+ return E.operate(row,{
+  stable,writeAllowed,
+  read:async()=>{await verifyOwner();return get(E.TAB+"!A1:Q"+(E.cap+2))},
+  verifySource:async(r)=>{
+   await verifyOwner();
+   const [sys,program,mapRaw,bankRaw]=await Promise.all([get("SISTEMA!A1:D70"),get("PROGRAMMA!A6:L1000",true),get("FOCUS_MAPPA!A1:E101"),r[10]==="quick_free"?Promise.resolve(null):get("FOCUS_BANCA!A1:E101")]);assert();
+   const rev=sys.filter(x=>x[0]==="versione_piano");if(rev.length!==1||rev[0][1]!==r[2])throw Error("revision");
+   const map=await P.syncPayload(mapRaw,hash);assert();if(map.map.revision!==r[2])throw Error("map_revision");
+   const matches=map.map.blocks.filter(b=>b.id===r[5]);if(matches.length!==1)throw Error("block");const m=matches[0];
+   if(m.protected||m.date!==r[6]||m.subject!==r[7]||m.source_key_sha256!==r[4])throw Error("source");
+   const rows=program.filter(v=>v[11]===r[5]);if(rows.length!==1)throw Error("source_row");const v=rows[0],b={id:v[11],date:v[0],from:v[1],to:v[2],mat:v[3],arg:v[4]||"",cons:v[5]||"",min:+v[6],mats:v[7]||"",stato:v[9]||""};
+   if(b.stato==="Rinviato"||!P.syncMatches([b],{...map.map,blocks:[m]},()=>r[4])||await hash(window.STUDIOOS_PROGRESS.planKey(b))!==r[4])throw Error("source_changed");
+   const at=(d,h)=>Date.parse(toRfc(d+"T"+h+":00","Europe/Rome")),start=at(m.date,m.from),end=at(m.date,m.to),t=Date.parse(r[1]);if(!Number.isFinite(t)||t>Date.now()+30000||t<start)throw Error("time");
+   if(r[10]==="optional"){if(t>=end-300000)throw Error("time_optional")}
+   else{const [,,a,z,mode]=r[14].split("|"),x=+a,y=+z;if(mode==="between"){
+    const next=map.map.blocks.filter(n=>n.date===m.date&&n.from>=m.to&&n.id!==m.id).sort((a,b)=>a.from.localeCompare(b.from))[0];
+    if(x!==end||!next||next.protected||at(next.date,next.from)!==y)throw Error("break_between");
+   }else{const steps=window.STUDIOOS_PROGRESS.steps(b.cons,b.min);if(!Array.isArray(steps)||!steps.some(s=>s.pause&&at(m.date,s.a)===x&&at(m.date,s.b)===y)||x<start||y>end)throw Error("break_inside")}}
+   if(bankRaw){const payload=await P.bankSyncPayload(bankRaw,hash,map.map,map.hash);assert();const q=payload.bank.find(q=>q.id===r[8]);if(payload.hash!==r[3]||!q||q.family!==r[9]||q.subject!==r[7]||(r[10]==="quick")!==!!q.quick_seconds||r[10]==="quick"&&r[13]!==""&&r[13]>q.quick_seconds||(q.answer.kind==="self_assess"?!["self_assessed","self_review"].includes(r[11]):!["correct","wrong"].includes(r[11])))throw Error("question")}
+   // Recheck immutable material manifests; any reflow during await holds the item.
+   const [sys2,program2,map2,bank2]=await Promise.all([get("SISTEMA!A1:D70"),get("PROGRAMMA!A6:L1000",true),get("FOCUS_MAPPA!A1:E101"),bankRaw?get("FOCUS_BANCA!A1:E101"):Promise.resolve(null)]);
+   if(JSON.stringify([sys,program,mapRaw,bankRaw])!==JSON.stringify([sys2,program2,map2,bank2]))throw Error("changed");
+  },
+  append:async(r)=>{await verifyOwner();esitiAccount(id,session,true);await g(SH+enc(id)+"/values/"+enc(E.TAB+"!A:Q")+":append?valueInputOption=RAW&insertDataOption=INSERT_ROWS",{...opt,method:"POST",body:JSON.stringify({majorDimension:"ROWS",values:[r]})});assert()}
+ },lookupOnly);
+}
+
   var mcp = {
     callTool: async function (server, tool, input) {
       input = input || {};
+
+ if(server==="Google Sheets" && tool==="sfide_binding")return sfideReadBinding(input.spreadsheetId);
+ if(server==="Google Sheets" && tool==="sfide_read")return sfideRead(input.spreadsheetId,input.binding);
+ if(server==="Google Sheets" && (tool==="append_sfide_esito"||tool==="lookup_sfide_esito")){
+ var task=sfideChain.then(()=>sfideOperation(input.spreadsheetId,input.row,input.binding,tool==="lookup_sfide_esito")).catch(()=>({status:"HOLD_PREWRITE",event_id:input.row?.[0]||null}));sfideChain=task.catch(()=>{});return task;
+ }
+
       if (server === "Google Sheets" && tool === "get_programma_apri_links")return programmaApriLinks(input.spreadsheetId);
       if (server === "Google Sheets" && tool === "read_focus_esiti_block")return esitiBlockRead(input.spreadsheetId,input.probes);
       if (server === "Google Sheets" && (tool === "append_focus_esito" || tool === "lookup_focus_esito")) {

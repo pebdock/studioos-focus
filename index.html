@@ -158,12 +158,12 @@
 </article>
 <article class="card" id="studySuite">
 <h2>Studio integrativo facoltativo</h2>
-<p class="mute">Sfide lampo: una domanda del banco verificato, solo dopo un margine reale di riposo. Nessuna classifica o voto.</p>
-<details><summary>Importa esercizi e mappa privata</summary><label>Bank JSON <input id="suite-bank" type="file" accept=".json,application/json"></label>
+<p class="mute">Sfide lampo facoltative: 30–60 secondi nelle pause verificate, con almeno 4 minuti di riposo; mai durante pasti, viaggi o prove continue. Nessuna classifica o voto.</p>
+<details><summary>Banco e mappa privati (sincronizzati da Sheets; importazione manuale facoltativa)</summary><label>Bank JSON <input id="suite-bank" type="file" accept=".json,application/json"></label>
 <label>Mappa attività del piano verificata <input id="suite-map" type="file" accept=".json,application/json"></label>
-<label><input id="suite-auto" type="checkbox"> Proponi automaticamente solo con margine verificato</label></details>
+<label><input id="suite-auto" type="checkbox"> Proponi automaticamente solo con pausa o margine verificati</label></details>
 <div class="row"><button id="suite-start" class="btn" disabled>Sfida lampo</button><button id="suite-export" class="btn">Esporta log locale</button></div>
-<p id="suite-status" class="mute" role="status"></p><div id="suite-question"></div>
+<p id="suite-status" class="mute" role="status"></p><p id="suite-cloud-status" class="small mute" role="status">Esiti integrativi: verifica collegamento privato…</p><div id="suite-question"></div>
 </article>
   </div>
   <div class="stack side">
@@ -424,6 +424,7 @@
 <script src="concentrazione.js"></script>
 <script src="study-suite-grade.js"></script>
 <script src="study-suite-policy.js"></script>
+<script src="sfide-esiti-core.js"></script>
 <script src="study-suite.js"></script>
 <script src="guard-export.js"></script>
 <script src="guard-export-ui.js"></script>

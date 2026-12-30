@@ -16,7 +16,7 @@ const SHEET_ID="synthetic-sheet",ARCH_ID="synthetic-arch",DATA_PREFIX=${JSON.str
 const index={${JSON.stringify(b.id)}:${JSON.stringify(b)}},cur={id:${JSON.stringify(b.id)}},run=null,at=(d,t)=>Date.parse(d+"T"+t+":00+01:00"),todayIso=()=>"${date}",romeMin=()=>580;
 const planMeta={rulesAt:Date.now(),examsAt:Date.now(),rules:{versione_piano:"R-test"},exams:[["2030-02-01","BD","Sintetico"]]};
 const PROGRESS={...window.STUDIOOS_PROGRESS,planKey:()=>"synthetic-key"},apriIndexAt=Date.now(),toast=()=>{},isWin=true,okMat=s=>["BD","MDP","MN","OOP"].includes(s)?s:"",esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),runs={demo:{blockId:cur.id,status:"confirmed",outcome:"Affrontato",suitePlanRevision:"R-test",planKey:"synthetic-key",date:"${date}",materia:"BD",plannedMin:20,confirmedAt:at("${date}","09:25"),segments:[[at("${date}","09:01"),at("${date}","09:21")]]}};
-const LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(DATA_PREFIX+k))??d}catch{return d}},set:(k,v)=>{localStorage.setItem(DATA_PREFIX+k,JSON.stringify(v));return true}};
+const LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(DATA_PREFIX+k))??d}catch{return d}},set:(k,v)=>{localStorage.setItem(DATA_PREFIX+k,JSON.stringify(v));return true},remove:k=>{localStorage.removeItem(DATA_PREFIX+k)}};
 localStorage.setItem("sfocus.pwa.cfg2",JSON.stringify({sheet:SHEET_ID,arch:ARCH_ID,readOnly:false}));LS.set("index",{at:Date.now(),idx:index});
 const mcp={},ledger=[];window.syntheticLedger=ledger;
 async function call(server,tool,input){if(input.spreadsheetId!==SHEET_ID)throw Error("scope");const E=window.STUDIOOS_ESITI,t=E.validateTable([E.HEADERS,...ledger]);
@@ -40,6 +40,7 @@ function syncHtml(mode){
  function okDate(s){return /^\\d{4}-\\d{2}-\\d{2}$/.test(s||"")?s:""}
  function okHM(s){return /^\\d{2}:\\d{2}$/.test(s||"")?s:""}
  async function sheetGet(range){window.allReads.push(range);if(range.startsWith("FOCUS_MAPPA")){window.mapReads++;return mockMode==="missing"?[]:mockManifest}
+ if(range==="FOCUS_BANCA!A1:E1")return []; // Missing private bank is a safe legacy map fallback.
  if(range.startsWith("SISTEMA"))return [["CHIAVE","VALORE"],["versione_piano","R-test"],["approved_start_datetime_local","${date}T09:00"]];
  if(range.startsWith("PROGRAMMA"))return mockRows;throw Error("unexpected range")}
  LS.set("suiteMap",${JSON.stringify(old)});LS.set("suiteBank",${JSON.stringify(bank.questions)});LS.set("suiteLog",${JSON.stringify(ledger)});
@@ -70,10 +71,10 @@ A.equal(await page.evaluate(prefix=>JSON.parse(localStorage.getItem(prefix+"suit
 A.deepEqual(errors,[]);await page.screenshot({path:path.join(OUT,name+".png"),fullPage:true});report.push({engine:name,manualFeedback:true,syntheticAppend:lock,localDrill:true,documentLinkTargets:true,externalNetwork:false});for(const mode of ["valid","bad","missing"]){await page.goto(origin+"/fixture?sync="+mode,{waitUntil:"load"});
  await page.waitForFunction(()=>window.mapReads>=1);
  if(mode==="valid"){await page.waitForFunction(prefix=>JSON.parse(localStorage.getItem(prefix+"suiteMap")||"null")?.blocks[0]?.protected===false,prefix,{timeout:15000});
- A.equal(await page.evaluate(()=>window.allReads.length),6);A.ok((await page.locator("#suite-status").textContent()).includes("Mappa privata aggiornata da Sheets"));}
+ A.deepEqual(await page.evaluate(()=>window.allReads),["FOCUS_MAPPA!A1:E101","FOCUS_BANCA!A1:E1","SISTEMA!A1:D70","PROGRAMMA!A6:L1000","SISTEMA!A1:D70","PROGRAMMA!A6:L1000","FOCUS_MAPPA!A1:E101"]);A.ok((await page.locator("#suite-status").textContent()).includes("Mappa privata aggiornata da Sheets"));}
  else{await page.waitForTimeout(100);A.equal(await page.evaluate(prefix=>JSON.parse(localStorage.getItem(prefix+"suiteMap")).blocks[0].protected,prefix),true);}
  A.deepEqual(await page.evaluate(prefix=>JSON.parse(localStorage.getItem(prefix+"suiteBank")),prefix),bank.questions);A.equal(await page.evaluate(prefix=>JSON.parse(localStorage.getItem(prefix+"suiteLog")).length,prefix),1);
- if(mode==="missing"){await page.locator("#suite-map").setInputFiles({name:"synthetic-fallback.json",mimeType:"application/json",buffer:Buffer.from(syncRaw)});await page.waitForFunction(prefix=>JSON.parse(localStorage.getItem(prefix+"suiteMap")).blocks[0].protected===false,prefix);}
+ if(mode==="missing"){await page.locator("#suite-map").setInputFiles({name:"synthetic-fallback.json",mimeType:"application/json",buffer:Buffer.from(syncRaw)});await page.waitForFunction(prefix=>JSON.parse(localStorage.getItem(prefix+"suiteMap")).blocks[0].protected===false,prefix);A.ok((await page.locator("#suite-status").textContent()).includes("Import locale riuscito"));A.equal(await page.evaluate(prefix=>localStorage.getItem(prefix+"suiteMapHash"),prefix),null);}
  A.deepEqual(errors,[])}
  report[report.length-1].privateMapAutoSync=true;report[report.length-1].privateMapFallback=true;await context.close()}finally{await browser.close()}}}
 finally{server.close();fs.writeFileSync(path.join(OUT,"report.json"),JSON.stringify(report,null,2))}console.log(JSON.stringify({ok:true,report}));const cp=require("node:child_process");for(const test of ["test/focus-notifications.cjs","test/sfida-browser.cjs","test/guard-export.cjs","test/guard-export-ui.cjs","test/guard-export-browser.cjs"])cp.execFileSync(process.execPath,[test],{cwd:ROOT,stdio:"inherit"});})().catch(e=>{console.error(e);process.exit(1)});

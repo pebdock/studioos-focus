@@ -1020,3 +1020,127 @@ body.rm .focus-reflection { display: none; }
   from { opacity: .35; transform: translateX(-50%) scale(.76); }
   to { opacity: 1; transform: translateX(-50%) scale(1); }
 }
+
+/* Atelier presentation layer. Existing DOM, state, time and actions are unchanged. */
+@media (forced-colors: none) {
+  body:not(.oled) {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--surface-canvas) 88%, var(--accent-primary)), transparent 28rem), var(--surface-canvas);
+  }
+
+  .glass:not([data-atmosphere="essential"]) body:not(.oled) {
+    background: radial-gradient(ellipse at 86% 0%, color-mix(in srgb, var(--accent-ambient-indigo) 16%, transparent), transparent 34rem), var(--surface-canvas);
+  }
+
+  main { max-width: 1160px; }
+  .card { border-radius: var(--radius-outer); box-shadow: var(--depth-1); }
+  .glass .card:not(#focusCard), .glass #focusCard { border-color: var(--line); box-shadow: var(--depth-2); }
+
+  .glass :is(#todayCard, .top, #focusCard):not(.ui-glass-offscreen) {
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturation));
+  }
+
+  .top, .top.compact { padding-block: 10px; }
+  .brand { border-inline-start: 4px solid var(--accent-primary); padding-inline-start: 10px; }
+  .brand h1, .top.compact .brand h1 { font-weight: 720; letter-spacing: -.025em; }
+  .brand span { font-weight: 500; }
+  .glass .top { border-color: var(--line); }
+
+  .glass .top :is(#lgStatus, .ui-glass-guide-open) {
+    background: var(--surface-inset);
+    border: 1px solid var(--line);
+    box-shadow: none;
+  }
+
+  h2 { font-weight: 700; }
+  h3 { font-weight: 670; }
+  #todayCard .daily-greeting { color: var(--text-secondary); font-size: var(--font-12); letter-spacing: .035em; }
+  #todayCard .daily-greeting svg { color: var(--accent-primary); }
+
+  .ui-glass-cover, .glass .ui-glass-cover {
+    background: linear-gradient(132deg, color-mix(in srgb, var(--cover-accent) 9%, var(--surface-feature)), var(--surface-feature) 78%);
+    border: 1px solid var(--line);
+    border-inline-start: 4px solid var(--cover-accent);
+    box-shadow: none;
+  }
+  .glass .ui-glass-cover::before { content: none; }
+  .cover-title { max-inline-size: 30ch; font-weight: 700; letter-spacing: -.03em; }
+  .cover-meta .cover-subject, .cover-duration { border-radius: var(--radius-12); }
+  #todayCard h2 { font-size: clamp(1.35rem, 3vw, 1.7rem); }
+  #todayCard:has(.cover-title) h2 { font-size: var(--font-13); }
+
+  .glass .btn:is(.primary, .big), .glass #bStudy:not(:disabled),
+  .glass #focusCard .controls > .btn.primary {
+    background: var(--action-bg);
+    box-shadow: var(--depth-1);
+  }
+  :is(.btn, .chipbtn, .ui-glass-guide-open, .lg-seg) { border-radius: var(--radius-12); }
+  .btn.ghost { border-color: transparent; }
+  .pill:not(.subj) { border-radius: var(--radius-12); }
+  .glass :is(.tdkpi > div, .kpi, .coverage-metric, .sess, #steps > li:not(.pause)) { box-shadow: none; }
+  .glass :is(.tdkpi > div, .kpi, .coverage-metric) { border-color: var(--line); }
+  .glass #todayCard .tdkpi > div { background: color-mix(in srgb, var(--surface-level-2) 94%, transparent); }
+  .tdkpi b, .kpi b, #dayKpi b { font-weight: 720; letter-spacing: -.025em; }
+
+  /* Steady ring: concentric fine scales, no moving backgrounds. */
+  #focusCard { border-block-start: 3px solid var(--focus-accent); }
+  .glass #focusCard { border-block-start: 3px solid var(--focus-accent); }
+  .glass .ring-wrap::before { background: radial-gradient(circle, color-mix(in srgb, var(--focus-accent) 10%, transparent), transparent 70%); }
+  #ring .track { stroke-width: 9; stroke: color-mix(in srgb, var(--focus-accent) 19%, var(--surface-inset)); }
+  #ring .ph { stroke-width: 9; opacity: 1; }
+  #ring .focus-net-track { stroke-width: 4; }
+  #ring .net { stroke-width: 5; }
+  #timer { font-weight: 640; letter-spacing: -.05em; }
+  #phase { letter-spacing: .025em; font-weight: 680; }
+  #netInfo { font-variant-numeric: tabular-nums; }
+  #steps > li.cur:not(.pause) { border-inline-start: 4px solid var(--tint); }
+  :is(#sessions, #mini) .sess.now { border-inline-start: 4px solid var(--session-accent, var(--accent-primary)); }
+  :is(.tl, .kpi, .tdkpi > div) { border-radius: var(--radius-12); }
+
+  #tabbar, .glass #tabbar { border-radius: var(--radius-24); }
+  #tabInd, .glass #tabInd { border-radius: var(--radius-18); }
+  .tab { border-radius: var(--radius-18); }
+  .glass #tabbar { border-color: var(--line); }
+  .tab svg { stroke-width: 1.8; }
+  .tab[aria-selected="true"] .tlbl { font-weight: 750; }
+  .glass #island { border-color: var(--line); }
+  body.oled #focusCard, .glass body.oled #focusCard { background: #000; border-color: #000; box-shadow: none; }
+  body.oled #ring .track { stroke: #181818; }
+
+  @media (width <= 600px) {
+    .brand { padding-inline-start: 6px; border-inline-start-width: 3px; }
+    .brand h1, .top.compact .brand h1 { font-size: 1.075rem; }
+    .ui-glass-cover { padding: clamp(12px, 3vw, 18px); }
+    .cover-title { text-wrap: pretty; }
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    body:not(.rm, .oled) .btn:not(:disabled), body:not(.rm, .oled) .tab {
+      transition: transform 120ms ease-out, background-color 160ms ease-out, border-color 160ms ease-out;
+    }
+    body:not(.rm, .oled) .btn:not(:disabled, .primary, .big):hover { background-color: var(--surface-feature); border-color: var(--line); }
+  }
+
+  /* Only a short transition on an explicit view or checklist action. */
+  @media (prefers-reduced-motion: no-preference) {
+    body:not(.rm, .oled) :is(.ui-glass-cover, #focusCard) .btn:not(:disabled):active { transform: scale(.985); }
+
+    body:not(.rm, .oled) #steps li:is(.open, :focus-within) :is(.st-open, .st-do) {
+      animation: atelier-reveal 180ms ease-out both;
+    }
+  }
+}
+
+@keyframes atelier-reveal {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass :is(#todayCard, .top, #focusCard, #tabbar, #island, .sheet > div, .ui-glass-cover) {
+    background: var(--surface-card);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .glass #todayCard .tdkpi > div { background: var(--surface-level-2); }
+}

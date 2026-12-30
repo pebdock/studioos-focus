@@ -13,6 +13,7 @@ const privateMapPatch=!!functionalContract?.files?.["study-suite-policy.js"]&&!!
 const challengePatch=!!functionalContract?.files?.["app.js"]&&!!functionalContract?.files?.["study-suite.js"]&&base==="a2c6efe7f44d60982de85645c1fe8bcf1f6075c2";
 const guardPatch=!!functionalContract?.files?.["guard-export-ui.js"]&&!!functionalContract?.files?.["adapter.js"]&&base==="1991255e19621e0f7344e9f4b4d7c66fa814e61a";
 const timerPatch=!!functionalContract?.files?.["app.js"]&&base==="4e46755b47300522ebd62696981431fbe269c9ca";
+const atelierPatch=!!functionalContract?.files?.["sfide-esiti-core.js"]&&!!functionalContract?.files?.["adapter.js"]&&base==="fae9440b081078e3cc3e188c7e9398b6e313383c";
 const scorePatch=!!functionalContract?.files?.["app.js"]&&base==="ab7dbef3849a49189ec1f7704bf600f7c726cb17";
 const functionalApproved=(name,original,candidate)=>!!functionalContract&&functionalContract.files[name]?.old===gitBlobHash(original)&&functionalContract.files[name]?.new===gitBlobHash(candidate);
 report.reviewedFunctionalRelease=!!functionalContract;
@@ -82,6 +83,7 @@ const corePattern=/^const CORE = (\[[\s\S]*?\]);$/m;
 const originalCore=JSON.parse(corePattern.exec(oldSw)[1]),candidateCore=JSON.parse(corePattern.exec(sw)[1]);
 const approvedCosmeticAssets=new Set(['./tokens.css','./ui-glass-effects.js',...(functionalContract?functionalContract.new_cache_assets:[])]);
 const additions=candidateCore.filter(name=>!originalCore.includes(name));
+if(atelierPatch)check(JSON.stringify(additions)===JSON.stringify(["./sfide-esiti-core.js"]),"Atelier cache adds exactly the reviewed integrative ledger module");
 const cacheAssetsSafe=new Set(candidateCore).size===candidateCore.length&&additions.every(name=>approvedCosmeticAssets.has(name))&&JSON.stringify(candidateCore.filter(name=>originalCore.includes(name)))===JSON.stringify(originalCore);
 const workerHandlers=source=>source.replace(cacheVersion,'const VERSION = "CACHE_VERSION";').replace(corePattern,'const CORE = APPROVED_ASSETS;');
 check(cacheAssetsSafe&&workerHandlers(sw)===workerHandlers(oldSw),'worker handlers and existing cache assets unchanged; only version and approved aesthetic assets may differ');
@@ -434,6 +436,7 @@ async function informationParity(browser,origin){
    if(normalized.includes(text)||classDateClarifications.some(([oldText,newText])=>text.includes(oldText)&&normalized.includes(text.replace(oldText,newText))))return true;
    if(scorePatch&&/^Scenario con programma completato: \d+ prove a tempo previste; la stima si basa solo sui punteggi che registri, non sulle ore\.$/.test(text)&&normalized.includes(text.replace(/^Scenario con programma completato: (\d+) prove a tempo previste;.*$/,"$1 prove a tempo previste · risultati di pratica, non una previsione del voto finale.")))return true;
    if(scorePatch&&[["Focus 2.9.4","Focus 2.9.5"],["Stima del voto","Punteggi delle simulazioni"],["Dati insufficienti per stimare il voto","Nessun punteggio valido registrato"]].some(([a,b])=>text.includes(a)&&normalized.includes(text.replace(a,b))))return true;
+   if(atelierPatch&&[["Focus 2.9.6","Focus 2.9.7"],["Sfide lampo: una domanda del banco verificato, solo dopo un margine reale di riposo. Nessuna classifica o voto.","Sfide lampo facoltative: 30–60 secondi nelle pause verificate, con almeno 4 minuti di riposo; mai durante pasti, viaggi o prove continue. Nessuna classifica o voto."],["Importa esercizi e mappa privata","Banco e mappa privati (sincronizzati da Sheets; importazione manuale facoltativa)"],["Proponi automaticamente solo con margine verificato","Proponi automaticamente solo con pausa o margine verificati"],["Nessun avvio durante una pausa protetta.","Richiami brevi solo nelle pause verificate, con almeno 4 minuti di riposo; mai durante prove o pasti."]].some(([a,b])=>text.includes(a)&&normalized.includes(text.replace(a,b))))return true;
    if(timerPatch&&text.includes("Focus 2.9.5")&&normalized.includes(text.replace("Focus 2.9.5","Focus 2.9.6")))return true;
    if(guardPatch&&text.includes('Focus 2.9.3')&&normalized.includes(text.replace('Focus 2.9.3','Focus 2.9.4')))return true;
    if(challengePatch&&[["Focus 2.9.2","Focus 2.9.3"],["Esercizi locali, solo nel tempo libero verificato.","Sfide lampo: una domanda del banco verificato, solo dopo un margine reale di riposo. Nessuna classifica o voto."],["Proponi esercizio","Sfida lampo"],["Attiva notifiche","Notifiche non disponibili"],["Attiva notifiche","Notifiche bloccate dal sistema"]].some(([a,b])=>text.includes(a)&&normalized.includes(text.replace(a,b))))return true;
@@ -445,7 +448,7 @@ async function informationParity(browser,origin){
   };
   const missing=before.filter(text=>!acceptedText(text)&&!((text===oldSix||text===intendedFive)&&normalized.includes(intendedFour)&&!normalized.includes(intendedFive))&&!(text.startsWith('5 esami in preparazione')&&normalized.includes(retiSummer)));
   if(functionalContract||badgePatch){
-   if(badgePatch||privateMapPatch||challengePatch||guardPatch||scorePatch||timerPatch){const badges=await page.evaluate(()=>({text:document.getElementById("tdExams")?.textContent||"",links:document.querySelectorAll("#tdExams a").length,news:document.getElementById("tdNews")?.textContent||""}));extraCheck(badges.text.includes("Collega e sincronizza il piano")&&badges.links===0&&!badges.news.trim(),"Unlinked exam badges and personal news fail closed");}
+   if(badgePatch||privateMapPatch||challengePatch||guardPatch||scorePatch||timerPatch||atelierPatch){const badges=await page.evaluate(()=>({text:document.getElementById("tdExams")?.textContent||"",links:document.querySelectorAll("#tdExams a").length,news:document.getElementById("tdNews")?.textContent||""}));extraCheck(badges.text.includes("Collega e sincronizza il piano")&&badges.links===0&&!badges.news.trim(),"Unlinked exam badges and personal news fail closed");}
    extraCheck(normalized.includes("Appelli: piano sincronizzato")&&normalized.includes("Turno e iscrizione: verifica AlmaEsami.")&&classDateClarifications.slice(1).every(([,text])=>normalized.includes(text)),"Current plan exam warning and OOP turn/enrollment verification retained");
    // Analysis is derived lazily when the Week panel opens; verify rendered data, not an empty hidden placeholder.
    await page.locator("#t-settimana").click();
@@ -490,7 +493,7 @@ async function run(){
   const browser=await launcher.launch({headless:true,...(executablePath?{executablePath}:{})});
   try{
   if(engine==='chromium')await timerSmoke(browser,origin);
-  if(scorePatch||timerPatch)await scoreSmoke(browser,origin,engine);
+  if(scorePatch||timerPatch||atelierPatch)await scoreSmoke(browser,origin,engine);
   for(const width of [320,375,390,430,768,1280,1440])for(const theme of ['light','dark']){
    const coarse=width<768,height=width===390?844:900,context=await browser.newContext({viewport:{width,height},colorScheme:theme,hasTouch:coarse,isMobile:coarse,serviceWorkers:'block'});
    await context.route('**/*',route=>new URL(route.request().url()).origin===origin?route.continue():route.abort());
@@ -524,7 +527,8 @@ async function run(){
     item.releaseNotes??=modal.notes;
     if(functionalContract&&variant==="after"){
      check(modal.notes.length===item.releaseNotes.length+1&&JSON.stringify(modal.notes.slice(1))===JSON.stringify(item.releaseNotes),"All original release notes retained as exact suffix");
-     if(timerPatch)check(modal.notes[0].startsWith("Timer e orari (2.9.6)")&&modal.notes[0].includes("rispetta i pasti in ogni modalità"),"Exact timer release note");
+     if(atelierPatch)check(modal.notes[0].startsWith("Atelier e richiami (2.9.7)")&&modal.notes[0].includes("almeno quattro minuti di riposo")&&modal.notes[0].includes("non sono voti")&&modal.notes[0].includes("foglio privato collegato")&&modal.notes[0].includes("Nessun recupero obbligatorio."),"Exact Atelier release note, rest and private ungraded results");
+     else if(timerPatch)check(modal.notes[0].startsWith("Timer e orari (2.9.6)")&&modal.notes[0].includes("rispetta i pasti in ogni modalità"),"Exact timer release note");
      else if(scorePatch)check(modal.notes[0].startsWith("Simulazioni (2.9.5)")&&modal.notes[0].includes("lo zero esplicito"),"Exact simulation score release note");
      else if(guardPatch)check(modal.notes[0].startsWith("Esporta Guard (2.9.4)")&&modal.notes[0].includes("file privato di orari verificato")&&modal.notes[0].includes("nessun accesso ai processi dal sito"),"Exact private Guard export release note");
      else if(challengePatch)check(modal.notes[0].startsWith("Sfida lampo e notifiche (2.9.3)")&&modal.notes[0].includes("margine di riposo verificato")&&modal.notes[0].includes("se Focus rimane attivo"),"Exact optional challenge and notification release note");
