@@ -81,6 +81,10 @@
     "test/sfida-browser.cjs": {
       "old": "3e0edd260364d68513638b7fbb7ae78600a90c8c",
       "new": "991b50c2ace6949550584db8a7b3fbce0766b1dd"
+    },
+    ".github/ui-check/check.cjs": {
+      "old": "fe0328a7b23a5a9dcd53a81e41de87a7e5c3d1ba",
+      "new": "14209a162de8539ed0684e5bef28a0af28c501b1"
     }
   },
   "new_dom_ids": [
@@ -92,6 +96,10 @@
   "ci_support_paths": [
     "tests/ui_parity.py",
     ".github/workflows/ui-check.yml",
-    ".github/ui-check/functional-r30.json"
+    ".github/ui-check/functional-r30.json",
+    ".github/ui-check/functional-r29.cjs"
+  ],
+  "new_cache_assets": [
+    "./sfide-esiti-core.js"
   ]
 }
