@@ -31,8 +31,8 @@
   --glass-grain: none;
   --glass-card-top: light-dark(rgb(255 254 248 / 94%), rgb(31 47 43 / 91%));
   --glass-card-bottom: light-dark(rgb(248 249 241 / 92%), rgb(22 37 34 / 93%));
-  --glass-dock-top: light-dark(rgb(255 255 250 / 94%), rgb(31 48 43 / 94%));
-  --glass-dock-bottom: light-dark(rgb(243 247 238 / 98%), rgb(20 31 29 / 97%));
+  --glass-dock-top: light-dark(rgb(255 255 250 / 86%), rgb(31 48 43 / 86%));
+  --glass-dock-bottom: light-dark(rgb(243 247 238 / 90%), rgb(20 31 29 / 90%));
   --glass-lens-top: light-dark(#fff, #b3dfcf50);
   --glass-lens-bottom: light-dark(#b4cebe70, #7a9e8d30);
   --glass-lens-edge: light-dark(#fff, #a5bca874);
