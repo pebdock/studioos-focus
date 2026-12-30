@@ -94,3 +94,16 @@
 
 @media(forced-colors:active){#steps .kind{color:CanvasText}#steps li:is(.open,:focus-within){background:Canvas}}
 #steps .st-open a.fopen,.sbck .st-open a.fopen{color:var(--acc);text-decoration:underline;text-underline-offset:2px;font-weight:600}
+
+/* Atelier: readable study tasks, same controls and open/closed state. */
+@media (forced-colors: none) {
+  #steps > li:not(.pause) { border-radius: var(--radius-12); }
+  #steps > li > .ckb { border-radius: var(--radius-12); }
+  #steps li:is(.open, :focus-within) .st-open { border-inline-start: 2px solid var(--accent-primary); }
+  #steps .st-title { font-weight: 650; }
+  #steps .st-do { line-height: 1.6; }
+  .topic-item summary { border-radius: var(--radius-12); }
+  .prq-notice, .prq-how { border-radius: var(--radius-12); }
+  #focusEsiti, #studySuite { border-block-start: 2px solid var(--line); }
+  #studySuite .btn { font-weight: 650; }
+}

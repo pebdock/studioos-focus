@@ -5,6 +5,10 @@ on:
       - '*.css'
       - '*.html'
       - 'learning*.js'
+      - 'study-suite*.js'
+      - 'sfide-esiti*.js'
+      - 'test/*.test.js'
+      - 'test/quick-break-browser.cjs'
       - 'app.js'
       - 'adapter.js'
       - 'liquid.js'
@@ -52,6 +56,7 @@ jobs:
         run: |
           for test in test/*.test.js; do node "$test" || exit $?; done
           node .github/ui-check/functional-r29-browser.cjs
+          node test/quick-break-browser.cjs
       - name: Verify assets and render synthetic study data
         env:
           NODE_PATH: ${{ runner.temp }}/focus-ui/node_modules

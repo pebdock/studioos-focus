@@ -287,7 +287,7 @@ function resetSeen(){try{return Number(localStorage.getItem("sfocus.resetSeen")|
 async function loadArchive(){
   const st=await getAll("state"),rs=st.find(o=>o&&o.key==="reset"),resetAt=rs?Number(rs.at)||0:0;
   if(resetAt>resetSeen()){let again=false;try{again=sessionStorage.getItem("sfocus.resetTry")===String(resetAt);sessionStorage.setItem("sfocus.resetTry",String(resetAt))}catch(e){}
-    try{Object.keys(localStorage).filter(k=>k.indexOf(DATA_PREFIX)===0&&!/(?:^|\.)cfg2?$/.test(k)&&!["suiteBank","suiteMap","suiteLog","suiteAuto","ripasso.v1"].some(s=>k===DATA_PREFIX+s)&&!k.startsWith(DATA_PREFIX+"esitiEvent.")).forEach(k=>localStorage.removeItem(k));localStorage.setItem("sfocus.resetSeen",String(resetAt))}catch(e){}
+    try{Object.keys(localStorage).filter(k=>k.indexOf(DATA_PREFIX)===0&&!/(?:^|\.)cfg2?$/.test(k)&&!["suiteBank","suiteMap","suiteLog","suiteAuto","suiteBankSynced","suiteMapHash","suiteBreakDismissed","sfideBinding","ripasso.v1"].some(s=>k===DATA_PREFIX+s)&&!k.startsWith(DATA_PREFIX+"esitiEvent.")&&!k.startsWith(DATA_PREFIX+"sfideEvent.")).forEach(k=>localStorage.removeItem(k));localStorage.setItem("sfocus.resetSeen",String(resetAt))}catch(e){}
     if(!again){location.reload();return}}
   for(const [col,tgt,key] of [["runs",runs,"runId"],["errors",errors,"id"],["state",syncState,"key"]]){
     const list=col==="state"?st:await getAll(col);for(const o of list){const k=o[key];if(resetAt&&k!=="reset"&&(Number(o.startedAt||o.createdAt||(o.run&&o.run.startedAt)||(o.endedRun&&o.endedRun.startedAt)||0)||SYNC.stamp(o))<resetAt)continue;if(k&&(!tgt[k]||SYNC.compare(col+"/"+k,o,tgt[k])>=0))tgt[k]=o}

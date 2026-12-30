@@ -416,3 +416,15 @@ body {
   .rp-opt.is-ok, .rp-opt.is-ko { border-width: 2px; }
   :focus-visible { outline: 3px solid Highlight; }
 }
+
+/* Atelier reading surface; retain all quiz flow and reveal semantics. */
+@media (forced-colors: none) {
+  body { background: var(--rp-bg); }
+  .rp-top { background: var(--rp-card); box-shadow: var(--depth-1, none); }
+  .rp-top h1 { letter-spacing: -.025em; }
+  .rp-card { border-radius: var(--radius-18, 14px); box-shadow: var(--depth-1, none); }
+  .rp-suggest { border-inline-start: 4px solid var(--rp-tint); background: var(--surface-feature, var(--rp-card)); }
+  .rp-suggest h2 { letter-spacing: -.025em; }
+  .rp-exam { border-radius: var(--radius-12, 10px); }
+  .rp-card :is(button, input:not([type="checkbox"]), select, textarea) { border-radius: var(--radius-12, 10px); }
+}

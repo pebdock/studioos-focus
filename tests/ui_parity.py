@@ -217,10 +217,14 @@ FUNCTIONAL_CONTRACT_SHA256 = "d9ccf2ba4d6533e6587f5d02c2319e739823bf42348118a8fd
 FUNCTIONAL_BASE_SHA = "4e46755b47300522ebd62696981431fbe269c9ca"
 
 def reviewed_functional_scope(sha, paths):
-    if sha != FUNCTIONAL_BASE_SHA:
+    reviewed = {
+        FUNCTIONAL_BASE_SHA: (".github/ui-check/functional-r29.json", FUNCTIONAL_CONTRACT_SHA256),
+        "fae9440b081078e3cc3e188c7e9398b6e313383c": (".github/ui-check/functional-r30.json", "d296c340984d98c5fb0ee0ad93ccf22fd43c40403dc9a216dab23ddf27fca416"),
+    }.get(sha)
+    if reviewed is None:
         return None
-    p = ROOT / ".github/ui-check/functional-r29.json"
-    if not p.is_file() or hashlib.sha256(p.read_bytes()).hexdigest() != FUNCTIONAL_CONTRACT_SHA256:
+    p = ROOT / reviewed[0]
+    if not p.is_file() or hashlib.sha256(p.read_bytes()).hexdigest() != reviewed[1]:
         return None
     c = json.loads(p.read_bytes())
     if c.get("schema") != "STUDIOOS_EXACT_FUNCTIONAL_REVIEW_V1" or c.get("base") != sha:
