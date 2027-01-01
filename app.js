@@ -175,7 +175,7 @@ async function loadIndex(){
   const folderMap=verifiedFolderMap(values);if(Date.now()-apriMetaAt>=180000){apriMetaAt=Date.now();try{const r=await call("Google Sheets","get_programma_apri_links",{spreadsheetId:SHEET_ID});apriMetadata=Array.isArray(r?.links)?new Map(r.links.map(x=>[x.row,x])):new Map()}catch(e){apriMetadata=new Map()}}const nativeApri=apriMetadata;
 if(FILES.on)loadFiles().then(()=>{if(cur)paintSteps()}).catch(()=>{});
   for(let k=0;k<values.length;k++){const v=values[k]||[],id=v[11];
-    if(!/^R20-\d{4}$/.test(id||"")||!okDate(v[0])||!okHM(v[1])||!okHM(v[2]))continue;
+    if(!/^(?:R20-\d{4}|R37-\d{8}-(?:BD|OOP|MN|MDP))$/.test(id||"")||!okDate(v[0])||!okHM(v[1])||!okHM(v[2]))continue;
     const link=nativeApri.get(k+6),safeDisplay=safeDisplayedDrive(v[8]),folder=driveFolderId(safeDisplay),displayed=folder&&folderMap.get(okMat(v[3]))!==folder?"":safeDisplay,native=link&&link.id===id&&link.label===String(v[8]||"")?safeDisplayedDrive(link.url):"";
     idx[id]={id,row:k+6,date:v[0],from:v[1],to:v[2],mat:okMat(v[3]),arg:v[4]||"",cons:v[5]||"",min:Math.max(0,Math.min(900,Number(v[6]||0)||0)),mats:v[7]||"",apri:displayed,apriText:String(v[8]||""),apriNativeMismatch:!!(native&&displayed&&native!==displayed),apriSourceCurrent:!!displayed,stato:v[9]||"",fatti:Math.max(0,Number(v[10]||0)||0)};
   }
@@ -663,7 +663,7 @@ function show(v,dir){if(window.__nt&&run&&run.status==="active")persistSession()
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{show(t.dataset.v);buzz(6)});
 const navMotionPreference=matchMedia("(prefers-reduced-motion: reduce)");
 navController=window.STUDIOOS_NAV.mount($("tabbar"),{select:v=>{show(v);buzz(6)},reducedMotion:()=>settings.rm||navMotionPreference.matches,strength:()=>settings.motion==="soft"?.45:1});
-window.addEventListener("hashchange",()=>{const h=location.hash.match(/b=(R20-\d{4})/);if(h&&index[h[1]]){openSession(h[1],index[h[1]].date);return}show(location.hash.slice(1))});
+window.addEventListener("hashchange",()=>{const h=location.hash.match(/b=((?:R20-\d{4}|R37-\d{8}-(?:BD|OOP|MN|MDP)))/);if(h&&index[h[1]]){openSession(h[1],index[h[1]].date);return}show(location.hash.slice(1))});
 // Page changes use explicit tabs; horizontal swipes keep their native behavior.
 $('tabbar').addEventListener('keydown',e=>{
   const tab=e.target.closest('.tab');if(!tab)return;let i=VIEWS.indexOf(tab.dataset.v),n=i;
@@ -805,7 +805,7 @@ setInterval(ambSync,1500);document.addEventListener("visibilitychange",ambSync);
 /* ---------- R13g · piano per la versione offline ---------- */
 $("bPlanOff").onclick=async()=>{if(!mcp){toast("Serve la connessione a Sheets");return}toast("Preparo il piano…");
   try{const [a,e,f,g,h,i]=await Promise.all([sheetGet("PROGRAMMA!A6:D1000"),sheetGet("PROGRAMMA!E6:E1000"),sheetGet("PROGRAMMA!F6:F1000"),sheetGet("PROGRAMMA!G6:G1000"),sheetGet("PROGRAMMA!H6:H1000"),sheetGet("PROGRAMMA!I6:L1000")]);
-    const blocks=[];for(let k=0;k<i.length;k++){const id=(i[k]||[])[3];if(!/^R20-\d{4}$/.test(id||""))continue;const A=a[k]||[];
+    const blocks=[];for(let k=0;k<i.length;k++){const id=(i[k]||[])[3];if(!/^(?:R20-\d{4}|R37-\d{8}-(?:BD|OOP|MN|MDP))$/.test(id||""))continue;const A=a[k]||[];
       blocks.push({id,date:A[0],from:A[1],to:A[2],mat:A[3],arg:(e[k]||[])[0]||"",cons:(f[k]||[])[0]||"",min:Number((g[k]||[])[0]||0),mats:(h[k]||[])[0]||"",apri:(i[k]||[])[0]||"",stato:(i[k]||[])[1]||"",fatti:Number((i[k]||[])[2]||0)})}
     const txt=JSON.stringify({app:"STUDIOOS Focus R13g · piano",exportedAt:new Date().toISOString(),source:SHEET_ID,blocks});
     let dl=null;try{dl=await (window.claude&&window.claude.use?window.claude.use("downloads"):null)}catch(err){dl=null}
@@ -1062,7 +1062,7 @@ const BOOT_HASH=location.hash;
   else{chip("cDb","bad","Archivio ✗ (solo locale)");syncUI(false,bc?"Sync tra schede":"Sync assente")}
   if(mcp){try{await Promise.all([loadIndex(),loadPlanMeta(true)])}catch(e){const k=Object.keys(index).length;chip("cSh",k?"warn":"bad",k?"Sheets: copia locale":"Sheets ✗")}}
   await loadDay(curDay);renderStats();renderWeek();renderRuns();renderAllErr();renderPlan();renderToday();renderProgress();renderPlanRules();dataReady=true;lastDataRefresh=Date.now();if(mcp){loadPlan();loadCareer()}if(typeof loadCloudAppelli==="function")loadCloudAppelli();
-  try{const h=BOOT_HASH.match(/b=(R20-\d{4})/);if(h&&index[h[1]]){openSession(h[1],index[h[1]].date)}}catch(e){}
+  try{const h=BOOT_HASH.match(/b=((?:R20-\d{4}|R37-\d{8}-(?:BD|OOP|MN|MDP)))/);if(h&&index[h[1]]){openSession(h[1],index[h[1]].date)}}catch(e){}
   if(run&&run.status==="active"){const b=index[run.blockId];openSession(run.blockId,b&&b.date,true);acquireWakeIf();checkGap()}
   setTimeout(()=>logNow(addDays(todayIso(),-1)),8000)})();
 

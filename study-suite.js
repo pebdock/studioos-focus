@@ -94,7 +94,7 @@
     if(b.date<oldStart.slice(0,10))continue;
     if(!okHM(b.from)||!okHM(b.to))return;
     if(b.date+"T"+b.from<oldStart)continue;
-    if(!/^R20-\d{4}$/.test(b.id||"")||!Number.isSafeInteger(b.min)||b.min<1||b.min>900||!active(b))return;
+    if(!/^(?:R20-\d{4}|R37-\d{8}-(?:BD|OOP|MN|MDP))$/.test(b.id||"")||!Number.isSafeInteger(b.min)||b.min<1||b.min>900||!active(b))return;
     live.push(b)
    }
    const indexed=Object.values(current).filter(active),hashes=new Map();
