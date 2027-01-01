@@ -11,7 +11,7 @@
  function validate(r){if(!Array.isArray(r)||r.length!==HEADERS.length)throw Error("event_shape");
   const [id,when,version,key,date,origin,block,subject,status,difficulty,problem,minutes,prior]=r;
   if(!UUID.test(id||"")||!ISO.test(when||"")||!Number.isFinite(Date.parse(when))||new Date(when).toISOString()!==when||Date.parse(when)>Date.now()+60000||!text(version,160)||!version||
-   !/^[a-f0-9]{64}$/.test(key||"")||!validDate(date)||!int(origin,1,1000000000)||!/^R20-\d{4}$/.test(block||"")||!subjects.includes(subject)||!statuses.includes(status)||
+   !/^[a-f0-9]{64}$/.test(key||"")||!validDate(date)||!int(origin,1,1000000000)||!/^(?:R20-\d{4}|R37-\d{8}-(?:BD|OOP|MN|MDP))$/.test(block||"")||!subjects.includes(subject)||!statuses.includes(status)||
    !(difficulty===""||int(difficulty,1,5))||!text(problem,500)||!(minutes===""||int(minutes,0,900))||!(prior===""||(UUID.test(prior)&&prior!==id)))throw Error("event_fields");
   return r.slice();
  }

@@ -192,7 +192,7 @@
       if(grid.startRow!==5||grid.startColumn!==8||!Array.isArray(grid.rowData)||grid.rowData.length>995)throw new Error("Metadati APRI non verificabili");
       for(var i=0;i<grid.rowData.length;i++){
         var row=(grid.rowData[i]||{}).values||[],cell=row[0]||{},block=row[3]||{},idText=String(block.formattedValue||""),h=String(cell.hyperlink||""),n=grid.startRow+i+1;
-        if(!/^R20-\d{4}$/.test(idText)||!/^https:\/\/[^\s"<>]{1,2048}$/i.test(h))continue;
+        if(!/^(?:R20-\d{4}|R37-\d{8}-(?:BD|OOP|MN|MDP))$/.test(idText)||!/^https:\/\/[^\s"<>]{1,2048}$/i.test(h))continue;
         if(seen.has(n))throw new Error("Riga APRI duplicata");seen.add(n);links.push({row:n,id:idText,label:String(cell.formattedValue||""),url:h});
       }
     }return {links};
@@ -537,7 +537,7 @@ async function sfideOperation(id,row,binding,lookupOnly){
     out.push(t ? "Google collegato · accesso valido ancora per circa " + Math.max(0, Math.round((t.exp - Date.now()) / 60000)) + " min" : "Google non collegato");
     if (t) out.push("Autorizzazioni: " + (t.scope || []).map(function (s) { return s === S_FILE ? "solo i file scelti (drive.file)" : s.replace("https://www.googleapis.com/auth/", ""); }).join(", "));
     if (CFG.sheet) {
-      try { var a = await g(SH + enc(CFG.sheet) + "/values/" + enc("PROGRAMMA!L6:L1000")); var ids = (a.values || []).filter(function (x) { return /^R20-\d{4}$/.test(x[0] || ""); }).length; out.push("Piano «" + (CFG.names && CFG.names.sheet || "D-035") + "»: " + ids + " blocchi letti ✓"); }
+      try { var a = await g(SH + enc(CFG.sheet) + "/values/" + enc("PROGRAMMA!L6:L1000")); var ids = (a.values || []).filter(function (x) { return /^(?:R20-\d{4}|R37-\d{8}-(?:BD|OOP|MN|MDP))$/.test(x[0] || ""); }).length; out.push("Piano «" + (CFG.names && CFG.names.sheet || "D-035") + "»: " + ids + " blocchi letti ✓"); }
       catch (e) { out.push("Piano: ✗ " + e.message); }
     } else out.push("Piano: non collegato");
     if (CFG.arch) {
